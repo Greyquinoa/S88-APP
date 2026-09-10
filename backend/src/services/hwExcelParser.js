@@ -18,6 +18,8 @@ const FIELD_ALIASES = {
   router_address:  ['router_address', 'routeraddress', 'router address', 'gateway', 'gateway_ip', 'gatewayip', 'default_gateway'],
   as_assignment:   ['as_assignment', 'asassignment', 'as assignment', 'automation_station', 'automationstation', 'automation station', 'as'],
   protocol:        ['protocol', 'comm_protocol', 'communication', 'bus_type', 'protocoltype', 'commtype', 'comm_type'],
+  subslot_profile: ['subslot_profile', 'subslotprofile', 'subslot profile', 'pa_profile', 'profile'],
+  subslot:         ['subslot', 'subslot_no', 'subslotno', 'subslot number'],
 };
 
 function detectColumnMap(headers) {
@@ -152,6 +154,10 @@ async function parseHwExcel(buffer, sheetName, overrideColumnMap, db) {
     const subsystemNo   = subsystemRaw != null ? parseInt(subsystemRaw, 10) : null;
     const routerAddress = get('router_address') || '';
     const asAssignment  = get('as_assignment') || '';
+    const subslotProfile = get('subslot_profile') || null;
+    const subslotRaw    = get('subslot');
+    const subslotNo     = subslotRaw != null && subslotRaw !== '' && !Number.isNaN(parseInt(subslotRaw, 10))
+      ? parseInt(subslotRaw, 10) : null;
 
     if (asAssignment) asValuesSeen.add(asAssignment);
 
@@ -188,7 +194,7 @@ async function parseHwExcel(buffer, sheetName, overrideColumnMap, db) {
 
     rawRows.push({
       rowNum, stationAddr, slot, orderNo, moduleName, tag, desc, signalType, channel, ip, stationName, subsystemNo, routerAddress, asAssignment,
-      stationMlfb,
+      stationMlfb, subslotProfile, subslotNo,
       resolvedByTier2: !!tier2Used,
       unresolved: !!unresolved,
     });
@@ -296,6 +302,10 @@ async function parseRawExcelRows(rawExcelRows, colMap, db) {
     const subsystemNo = isNaN(subsystemParsed) ? null : subsystemParsed;
     const routerAddress = get('router_address') || '';
     const asAssignment = get('as_assignment') || '';
+    const subslotProfile = get('subslot_profile') || null;
+    const subslotRaw = get('subslot');
+    const subslotNo = subslotRaw != null && subslotRaw !== '' && !Number.isNaN(parseInt(subslotRaw, 10))
+      ? parseInt(subslotRaw, 10) : null;
 
     if (asAssignment) asValuesSeen.add(asAssignment);
 
@@ -329,7 +339,7 @@ async function parseRawExcelRows(rawExcelRows, colMap, db) {
 
     rows.push({
       rowNum, stationAddr, slot, orderNo, moduleName, tag, desc, signalType, channel, ip, stationName, subsystemNo, routerAddress, asAssignment,
-      stationMlfb,
+      stationMlfb, subslotProfile, subslotNo,
       resolvedByTier2: !!tier2Used,
       unresolved: !!unresolved,
     });

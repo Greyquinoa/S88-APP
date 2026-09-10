@@ -60,6 +60,8 @@ function DataTypeBadgeRenderer(props: { value: string }) {
     DO: ["#FED7AA", "#EA580C"],
     AI: ["#D1FAE5", "#065F46"],
     AO: ["#FCA5A5", "#7F1D1D"],
+    IB: ["#D1FAE5", "#065F46"],
+    QB: ["#FCA5A5", "#7F1D1D"],
     PA: ["#E9D5FF", "#6B21A8"],
     INFRA: ["#F3F4F6", "#374151"],
     MIXED: ["#FEF3C7", "#92400E"],

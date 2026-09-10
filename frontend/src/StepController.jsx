@@ -97,9 +97,9 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
   const set = (field, value) => setForm(f => ({ ...f, [field]: value }));
 
   // ── Fieldbus handlers ────────────────────────────────────────────────────────
-  const fbStartNew = () => {
+  const fbStartNew = (protocol = 'PROFINET') => {
     setFbEditingId('new');
-    setFbDraft({ hw_controller_id: controller?.id, INT_DP_Subsystem: '', INT_Bus_DP_Address: '', T50_Fieldbus_Name: '', LINT_T_Driver: '', T15_IP_Address: '' });
+    setFbDraft({ hw_controller_id: controller?.id, INT_DP_Subsystem: '', INT_Bus_DP_Address: '', T50_Fieldbus_Name: '', LINT_T_Driver: '', T15_IP_Address: '', protocol });
   };
   const fbCancel = () => { setFbEditingId(null); setFbDraft({}); };
   const fbSave = async () => {
@@ -184,63 +184,89 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
 
       {/* Fieldbuses */}
       <div style={S.card}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-          <div style={S.cardTitle}>Fieldbuses</div>
-          <button onClick={fbStartNew}
-            style={{ fontSize: 12, color: '#2563EB', background: 'transparent', border: 'none', cursor: 'pointer', fontWeight: 500 }}>
-            + Add fieldbus
-          </button>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => fbStartNew('PROFIBUS')}
+              style={{ fontSize: 12, color: '#B45309', background: 'transparent', border: '1px solid #B45309',
+                  borderRadius: 4, padding: '3px 8px', cursor: 'pointer', fontWeight: 500 }}>
+              + PROFIBUS
+            </button>
+            <button onClick={() => fbStartNew('PROFINET')}
+              style={{ fontSize: 12, color: '#2563EB', background: 'transparent', border: '1px solid #2563EB',
+                  borderRadius: 4, padding: '3px 8px', cursor: 'pointer', fontWeight: 500 }}>
+              + PROFINET
+            </button>
+          </div>
         </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-          <thead>
-            <tr>
-              {['Subsystem No.', 'DP Address', 'Name', 'Driver', 'IP Address', ''].map(h => (
-                <th key={h} style={{ padding: '5px 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
-                    letterSpacing: '0.04em', color: 'var(--color-text-secondary)',
-                    borderBottom: '0.5px solid var(--color-border-tertiary)', textAlign: 'left' }}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {fbEditingId === 'new' && (
-              <FbEditRow draft={fbDraft} setDraft={setFbDraft} onSave={fbSave} onCancel={fbCancel} />
-            )}
-            {fieldbuses.map(fb =>
-              fbEditingId === fb.id ? (
-                <FbEditRow key={fb.id} draft={fbDraft} setDraft={setFbDraft} onSave={fbSave} onCancel={fbCancel} />
-              ) : (
-                <tr key={fb.id}>
-                  <td style={fbTd}>{fb.INT_DP_Subsystem ?? '—'}</td>
-                  <td style={fbTd}>{fb.INT_Bus_DP_Address ?? '—'}</td>
-                  <td style={fbTd}>
-                    {fb.T50_Fieldbus_Name
-                      ? `${fb.T50_Fieldbus_Name}: PROFINET IO system (${fb.INT_DP_Subsystem ?? '?'})`
-                      : '—'}
-                  </td>
-                  <td style={fbTd}>{fb.LINT_T_Driver ?? '—'}</td>
-                  <td style={fbTd}>{fb.T15_IP_Address || '—'}</td>
-                  <td style={{ ...fbTd, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button onClick={() => { setFbEditingId(fb.id); setFbDraft({ ...fb }); }}
-                      style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 10 }}>
-                      Edit
-                    </button>
-                    <button onClick={() => fbDelete(fb.id)}
-                      style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              )
-            )}
-            {fieldbuses.length === 0 && fbEditingId !== 'new' && (
-              <tr>
-                <td colSpan={6} style={{ ...fbTd, textAlign: 'center', color: 'var(--color-text-secondary)', padding: '1rem' }}>
-                  No fieldbuses yet.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        {['PROFIBUS', 'PROFINET'].map(protocol => {
+          const group = fieldbuses.filter(fb =>
+            protocol === 'PROFIBUS' ? fb.protocol === 'PROFIBUS' : fb.protocol !== 'PROFIBUS');
+          const addingHere = fbEditingId === 'new' && (fbDraft.protocol || 'PROFINET') === protocol;
+          const isDp = protocol === 'PROFIBUS';
+          return (
+            <div key={protocol} style={{ marginBottom: 16 }}>
+              <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
+                  color: isDp ? '#B45309' : '#2563EB', borderLeft: `3px solid ${isDp ? '#B45309' : '#2563EB'}`,
+                  paddingLeft: 8, marginBottom: 6 }}>
+                {isDp ? 'PROFIBUS DP' : 'PROFINET IO'}
+              </div>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: 140 }} />
+                  <col />
+                  {!isDp && <col style={{ width: 160 }} />}
+                  <col style={{ width: 110 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    {(isDp ? ['Subsystem No.', 'Name', ''] : ['Subsystem No.', 'Name', 'IP Address', '']).map(h => (
+                      <th key={h} style={{ padding: '5px 8px', fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
+                          letterSpacing: '0.04em', color: 'var(--color-text-secondary)',
+                          borderBottom: '0.5px solid var(--color-border-tertiary)', textAlign: 'left' }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {addingHere && (
+                    <FbEditRow draft={fbDraft} setDraft={setFbDraft} onSave={fbSave} onCancel={fbCancel} isDp={isDp} />
+                  )}
+                  {group.map(fb =>
+                    fbEditingId === fb.id ? (
+                      <FbEditRow key={fb.id} draft={fbDraft} setDraft={setFbDraft} onSave={fbSave} onCancel={fbCancel} isDp={isDp} />
+                    ) : (
+                      <tr key={fb.id}>
+                        <td style={fbTd}>{fb.INT_DP_Subsystem ?? '—'}</td>
+                        <td style={{ ...fbTd, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {fb.T50_Fieldbus_Name
+                            ? `${fb.T50_Fieldbus_Name}: ${isDp ? 'DP master system' : 'PROFINET IO system'} (${fb.INT_DP_Subsystem ?? '?'})`
+                            : '—'}
+                        </td>
+                        {!isDp && <td style={fbTd}>{fb.T15_IP_Address || '—'}</td>}
+                        <td style={{ ...fbTd, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          <button onClick={() => { setFbEditingId(fb.id); setFbDraft({ ...fb }); }}
+                            style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 10 }}>
+                            Edit
+                          </button>
+                          <button onClick={() => fbDelete(fb.id)}
+                            style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    )
+                  )}
+                  {group.length === 0 && !addingHere && (
+                    <tr>
+                      <td colSpan={isDp ? 3 : 4} style={{ ...fbTd, textAlign: 'center', color: 'var(--color-text-secondary)', padding: '1rem' }}>
+                        No {isDp ? 'PROFIBUS' : 'PROFINET'} fieldbuses.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          );
+        })}
       </div>
 
       {/* Process Image Partitions */}
@@ -312,23 +338,6 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
         </div>
       </div>
 
-      {/* Flags */}
-      <div style={S.card}>
-        <div style={S.cardTitle}>Flags</div>
-        <div style={{ display: 'flex', gap: 20 }}>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-            <input type="checkbox" checked={!!form.YN_Redundant}
-              onChange={e => set('YN_Redundant', e.target.checked ? 1 : 0)} />
-            Redundant
-          </label>
-          <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-            <input type="checkbox" checked={!!form.YN_Slave}
-              onChange={e => set('YN_Slave', e.target.checked ? 1 : 0)} />
-            Slave
-          </label>
-        </div>
-      </div>
-
       {/* Documentation */}
       <div style={S.card}>
         <div style={S.cardTitle}>Documentation</div>
@@ -359,7 +368,7 @@ const fbTd = {
   color: 'var(--color-text-primary)',
 };
 
-function FbEditRow({ draft, setDraft, onSave, onCancel }) {
+function FbEditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
   const set = (field, value) => setDraft(d => ({ ...d, [field]: value }));
   const ci = {
     width: '100%', border: '1px solid #93c5fd', borderRadius: 4,
@@ -372,14 +381,10 @@ function FbEditRow({ draft, setDraft, onSave, onCancel }) {
     <tr style={{ background: 'rgba(219, 234, 254, 0.3)' }}>
       <td style={td}><input style={ci} type="number" value={draft.INT_DP_Subsystem ?? ''}
         onChange={e => set('INT_DP_Subsystem', e.target.value === '' ? '' : Number(e.target.value))} /></td>
-      <td style={td}><input style={ci} type="number" value={draft.INT_Bus_DP_Address ?? ''}
-        onChange={e => set('INT_Bus_DP_Address', e.target.value === '' ? '' : Number(e.target.value))} /></td>
       <td style={td}><input style={ci} value={draft.T50_Fieldbus_Name ?? ''}
         onChange={e => set('T50_Fieldbus_Name', e.target.value)} /></td>
-      <td style={td}><input style={ci} value={draft.LINT_T_Driver ?? ''}
-        onChange={e => set('LINT_T_Driver', e.target.value)} /></td>
-      <td style={td}><input style={ci} value={draft.T15_IP_Address ?? ''}
-        onChange={e => set('T15_IP_Address', e.target.value)} /></td>
+      {!isDp && <td style={{ ...td, textAlign: 'right' }}><input style={ci} value={draft.T15_IP_Address ?? ''}
+        onChange={e => set('T15_IP_Address', e.target.value)} /></td>}
       <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
         <button onClick={onSave} style={{ fontSize: 12, color: '#16A34A', background: 'none', border: 'none',
             cursor: 'pointer', fontWeight: 500, marginRight: 10 }}>Save</button>

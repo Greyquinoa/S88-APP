@@ -1155,6 +1155,44 @@ async function ensureSchema() {
     }
   }
 
+  // Migration: add channel_groups (mixed-datatype channel layout) to hw_module_templates.
+  // Purely additive — legacy channel_count/input_bytes/output_bytes/in_identifier/
+  // out_identifier columns are NEVER dropped; they remain as auto-synced totals kept
+  // in lockstep with channel_groups by the write paths (hwConfig.js), since
+  // hwAddressEngine.js's address allocator still reads them directly.
+  await addColumnIfMissing('hw_module_templates', 'channel_groups', 'channel_groups JSONB');
+  {
+    // Lazy require: services/channelGroups.js depends on hwAddressEngine.js, neither
+    // of which depends on db.js, so this is safe — kept lazy just to match this
+    // file's existing pattern of not requiring services at module load time.
+    const { splitLegacyChannelCount } = require('./services/channelGroups');
+    const rows = await rawAll(
+      `SELECT id, channel_count, input_bytes, output_bytes, in_identifier, out_identifier
+       FROM hw_module_templates WHERE channel_groups IS NULL`
+    );
+    for (const r of rows) {
+      // A module with bytes on only one side gets its full channel_count there. A
+      // true MIXED module (bytes on both sides) historically stored channel_count as
+      // the COMBINED total across both directions, split by cfgGenerator.js's own
+      // bytesPerCh ratio — reuse that exact formula so the single-group migration
+      // reproduces the same per-direction counts, instead of double-counting by
+      // duplicating the combined total onto both sides.
+      const { inputChannels, outputChannels } = splitLegacyChannelCount(r.channel_count, r.input_bytes, r.output_bytes);
+      const groups = {
+        input: r.input_bytes > 0 ? [{
+          startByte: 1, channels: inputChannels, datatype: 'Mixed',
+          identifier: r.in_identifier || null, bytes: r.input_bytes,
+        }] : [],
+        output: r.output_bytes > 0 ? [{
+          startByte: 1, channels: outputChannels, datatype: 'Mixed',
+          identifier: r.out_identifier || null, bytes: r.output_bytes,
+        }] : [],
+      };
+      await rawRun('UPDATE hw_module_templates SET channel_groups = ? WHERE id = ?', [JSON.stringify(groups), r.id]);
+    }
+    if (rows.length > 0) console.log(`[DB] Migration: Backfilled channel_groups for ${rows.length} hw_module_templates row(s)`);
+  }
+
   // Migration: add device_name to hw_imports (PROFINET device name for the station head)
   await addColumnIfMissing('hw_imports', 'baseline_info', 'baseline_info TEXT');
 
@@ -1202,6 +1240,11 @@ async function ensureSchema() {
     updated_at          TIMESTAMPTZ DEFAULT NOW()
   )`);
   await rawRun(`CREATE INDEX IF NOT EXISTS idx_hwfb_ctrl ON hw_fieldbuses(hw_controller_id)`);
+
+  // Migration: distinguish PROFINET IO subsystems from PROFIBUS DP master
+  // subsystems, now that both are extracted from a baseline CFG into the same
+  // table. Default 'PROFINET' preserves the meaning of every pre-existing row.
+  await addColumnIfMissing('hw_fieldbuses', 'protocol', `protocol TEXT NOT NULL DEFAULT 'PROFINET'`);
 
   // Migration: hw_imports.hw_controller_id and its uniqueness constraints were
   // previously applied only to the live database via one-off scripts
@@ -2374,18 +2417,29 @@ async function createSymbolTableView() {
     await rawRun(`
       CREATE OR REPLACE VIEW symbol_table_flat AS
       SELECT
-        hw_import_id,
-        station_address,
-        station_name,
-        slot,
-        subslot_no,
-        channel,
-        tag,
-        description,
-        signal_type
-      FROM hw_signals
-      WHERE tag IS NOT NULL
-      ORDER BY station_address, slot, subslot_no, channel;
+        s.hw_import_id,
+        s.station_address,
+        s.station_name,
+        s.slot,
+        s.subslot_no,
+        s.channel,
+        s.tag,
+        s.description,
+        s.signal_type,
+        s.module_order_no,
+        -- The slot's own module_order_no is often a generic GSD device path (PA
+        -- transmitter slots) — the template that actually carries this signal's
+        -- catalogue in_identifier/out_identifier (e.g. "ID") lives under the
+        -- resolved profile instead. Same COALESCE hw_config_flat already uses.
+        COALESCE(ss.child_order_no, s.pa_profile) AS pa_profile
+      FROM hw_signals s
+      LEFT JOIN hw_slot_subslots ss
+        ON ss.hw_import_id    = s.hw_import_id
+       AND ss.station_address = s.station_address
+       AND ss.slot            = s.slot
+       AND ss.subslot_no IS NOT DISTINCT FROM s.subslot_no
+      WHERE s.tag IS NOT NULL
+      ORDER BY s.station_address, s.slot, s.subslot_no, s.channel;
     `);
   } catch (e) {
     console.error('[DB] Failed to create symbol_table_flat view:', e.message);

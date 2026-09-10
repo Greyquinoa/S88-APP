@@ -8,6 +8,7 @@ const { parseCfg, parseCfgDevices } = require('../services/cfgParser');
 const { parseHwExcel, parseRawExcelRows, suggestColumnMappingByLevenshtein }  = require('../services/hwExcelParser');
 const { allocateAddresses, findTemplate, defaultIdentifiers } = require('../services/hwAddressEngine');
 const { buildAllocatedStations } = require('../services/slotAddressMap');
+const { hwSignalToAddr, resolveHwIdentifier } = require('../connections');
 const { generateCfg, hexToIp } = require('../services/cfgGenerator');
 const { parseCfgForCatalogue } = require('../services/cfgCatalogueParser');
 const { parseMrpConfig } = require('../services/mrpCfgParser');
@@ -15,11 +16,40 @@ const { loadStationAutoSlotConfig } = require('../services/autoSlotResolver');
 const ModuleParameterExtractor = require('../services/moduleParameterExtractor');
 const ModuleParameterDb = require('../services/moduleParameterDb');
 const { findStationConflicts, loadExistingStations, buildConflictTable } = require('../services/stationUniqueness');
+const { totalsFromGroups, splitLegacyChannelCount, normalizeChannelGroups, resolveChannelInGroup } = require('../services/channelGroups');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 function err(res, code, msg, extra) { return res.status(code).json({ error: msg, ...(extra || {}) }); }
+
+// Legacy channel_count/input_bytes/output_bytes/in_identifier/out_identifier columns
+// stay in the schema (hwAddressEngine.js's address allocator reads the byte totals
+// directly) but are no longer hand-edited — they're recomputed from channel_groups
+// on every write so the two never drift apart. in_identifier/out_identifier are
+// synced from each direction's first group (kept populated for any other reader
+// that still shows a single identifier column).
+//
+// `existingChannelCount` is a fallback for a narrow but real case: GSD-PA function-
+// count slots (see cfgCatalogueParser.js's META/PA handling) store channel_count as
+// a FUNCTION count with the slot's own input/output bytes at 0 — hwAddressEngine.js's
+// funcCount logic depends on that value, but channel_groups has no concept of it
+// (no bytes ⇒ no groups ⇒ 0 channels). Only overwrite channel_count from
+// channel_groups when the groups actually describe some channels; otherwise leave
+// whatever was already stored untouched instead of silently zeroing it.
+function syncedTotalsFromChannelGroups(channelGroups, existingChannelCount) {
+  const groups = channelGroups && typeof channelGroups === 'object' ? channelGroups : { input: [], output: [] };
+  const inTotals  = totalsFromGroups(groups.input);
+  const outTotals = totalsFromGroups(groups.output);
+  const groupChannelTotal = inTotals.channels + outTotals.channels;
+  return {
+    channel_count: groupChannelTotal > 0 ? groupChannelTotal : (existingChannelCount || 0),
+    input_bytes: inTotals.bytes,
+    output_bytes: outTotals.bytes,
+    in_identifier: (groups.input && groups.input[0] && groups.input[0].identifier) || null,
+    out_identifier: (groups.output && groups.output[0] && groups.output[0].identifier) || null,
+  };
+}
 
 // ── Generic default-tree helpers (hw_default_children) ───────────────────────
 // Family-free: driven entirely by parent_order_no/position rows captured from
@@ -61,6 +91,52 @@ async function materializeDefaultTree(db, importId, addr, headOrderNo) {
   }
 }
 
+// Bring a station created from an IO List import up to the same "default complete setup" a
+// manual "+ Add Station" produces: every slot ≥ 1 the head's hw_station_auto_slots config
+// ships with (e.g. CFU-PA: DIQ8 in slot 1, PROFIBUS PA Master in slot 2) gets a hw_signals
+// module row — but only for slot numbers the sheet did NOT already fill. An Excel row naming
+// that slot wins outright (explicit override), and rows naming further slots simply extend
+// the station (transmitters in 3, 4, …). Also writes each seeded slot's identity row in
+// hw_slot_subslots (subslot_no NULL), which the subslot-replace route treats as the slot's
+// module of record ahead of hw_signals. Subslot materialization is left to the caller's
+// existing per-slot pass so seeded and sheet-defined slots go through the same code.
+// Head identity (name/ip/subsystem) is read from the station's own slot-0 row.
+async function seedStationDefaultSlots(db, importId, addr) {
+  const head = await db.prepare(
+    `SELECT station_name, ip_address, subsystem_no, module_order_no FROM hw_signals
+     WHERE hw_import_id=? AND station_address=? AND slot=0 LIMIT 1`
+  ).get(importId, addr);
+  if (!head || !head.module_order_no) return 0;
+
+  const cfg = await loadStationAutoSlotConfig(db, head.module_order_no);
+  if (!cfg || !Array.isArray(cfg.slots)) return 0;
+
+  const occupied = new Set((await db.prepare(
+    'SELECT DISTINCT slot FROM hw_signals WHERE hw_import_id=? AND station_address=?'
+  ).all(importId, addr)).map(r => r.slot));
+
+  let added = 0;
+  for (const slotCfg of cfg.slots) {
+    if (slotCfg.slot == null || slotCfg.slot === 0 || !slotCfg.order_no) continue;
+    if (occupied.has(slotCfg.slot)) continue;
+    await db.prepare(
+      `INSERT INTO hw_signals
+         (hw_import_id, station_address, station_name, ip_address, slot, module_order_no, module_name, subsystem_no)
+       VALUES (?,?,?,?,?,?,?,?)`
+    ).run(importId, addr, head.station_name, head.ip_address, slotCfg.slot, slotCfg.order_no,
+      slotCfg.label || slotCfg.order_no, head.subsystem_no);
+    const tpl = await db.prepare('SELECT hw_category FROM hw_module_templates WHERE order_no=?').get(slotCfg.order_no);
+    await db.prepare(
+      `INSERT INTO hw_slot_subslots (hw_import_id, station_address, slot, subslot_no, child_order_no, hw_category, label)
+       VALUES (?,?,?,NULL,?,?,?)
+       ON CONFLICT (hw_import_id, station_address, slot) WHERE subslot_no IS NULL
+       DO UPDATE SET child_order_no=EXCLUDED.child_order_no, hw_category=EXCLUDED.hw_category, label=EXCLUDED.label`
+    ).run(importId, addr, slotCfg.slot, slotCfg.order_no, (tpl && tpl.hw_category) || 'slot', slotCfg.label || null);
+    added++;
+  }
+  return added;
+}
+
 // Materialize a single slot's own default subslot tree (hw_default_children keyed by the
 // slot's own order_no as parent_order_no/position_kind='subslot') into hw_slot_subslots for
 // one real station instance. Shared by materializeDefaultTree (station-level, above) and
@@ -88,6 +164,94 @@ async function materializeSlotDefaultSubslots(db, importId, addr, slotNo, slotOr
     ).run(importId, addr, slotNo, ss.subslot_no, ss.child_order_no, ss.hw_category, ss.label,
       ss.is_autocreated ? null : ss.child_order_no);
   }
+}
+
+// Override a slot's function subslot(s) (the non-autocreated default position(s) with actual
+// I/O bytes — never the diagnostic/Service one) to a specific profile named from the IO List
+// Excel's subslot_profile column. The column must carry the catalogue's exact order_no (never
+// display_name — several templates in a family can share a display_name, e.g. CFU_PA "66" =
+// 'Analog Input (AI)', 'Analog Input (AI)long', 'OUT_D', so matching on it is ambiguous by
+// construction). Falls back to leaving the catalogue default in place — with a warning string
+// returned, never thrown — when the family doesn't match or the order_no isn't a subslot
+// template in it. Call AFTER materializeSlotDefaultSubslots for this slot, since it updates
+// rows that call is expected to have just written.
+//
+// `targetSubslotNo`, when given (from the Excel's subslot column), scopes the override to that
+// exact hw_default_children position instead of the "single function subslot" bytes>0 heuristic
+// — required for any module whose default tree has more than one candidate position (IO-Link's
+// 9 subslots, a 32-subslot PA "Analyzer" profile, etc.), where the profile is only meaningful
+// for the one port/subslot the Excel names, not every bytes>0 position in the slot.
+async function applySubslotProfileOverride(db, importId, addr, slotNo, slotOrderNo, profileName, targetSubslotNo = null) {
+  if (!profileName) return null;
+  const slotTpl = await db.prepare('SELECT family FROM hw_module_templates WHERE order_no=?').get(slotOrderNo);
+  if (!slotTpl || !slotTpl.family) return `Slot ${slotNo}: module "${slotOrderNo}" has no family — cannot resolve subslot profile "${profileName}".`;
+
+  const target = await db.prepare(
+    `SELECT order_no FROM hw_module_templates WHERE hw_category='subslot' AND family=? AND order_no=?`
+  ).get(slotTpl.family, profileName);
+  if (!target) {
+    return `Slot ${slotNo}: subslot profile "${profileName}" is not a valid catalogue order_no in family "${slotTpl.family}" — kept catalogue default.`;
+  }
+
+  let positions;
+  if (targetSubslotNo != null) {
+    positions = await db.prepare(
+      `SELECT position FROM hw_default_children WHERE parent_order_no=? AND position_kind='subslot' AND position=?`
+    ).all(slotOrderNo, targetSubslotNo);
+    if (!positions.length) {
+      return `Slot ${slotNo} subslot ${targetSubslotNo}: no such subslot position on module "${slotOrderNo}" — kept catalogue default.`;
+    }
+  } else {
+    positions = await db.prepare(
+      `SELECT dc.position FROM hw_default_children dc JOIN hw_module_templates t ON t.order_no = dc.child_order_no
+       WHERE dc.parent_order_no=? AND dc.position_kind='subslot' AND dc.is_autocreated=FALSE
+         AND (COALESCE(t.input_bytes,0)>0 OR COALESCE(t.output_bytes,0)>0)`
+    ).all(slotOrderNo);
+    if (!positions.length) {
+      return `Slot ${slotNo}: module "${slotOrderNo}" has no function subslot position to apply profile "${profileName}" to.`;
+    }
+  }
+
+  // `label` is denormalized display text (same treatment as the manual replace route):
+  // leaving it behind would make the row and the generated CFG describe the old profile.
+  const targetTpl = await db.prepare(
+    "SELECT display_name FROM hw_module_templates WHERE order_no=? AND hw_category='subslot' LIMIT 1"
+  ).get(target.order_no);
+  for (const p of positions) {
+    await db.prepare(
+      `UPDATE hw_slot_subslots SET child_order_no=?, pa_profile=?, label=?
+       WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no=?`
+    ).run(target.order_no, target.order_no, (targetTpl && targetTpl.display_name) || null, importId, addr, slotNo, p.position);
+  }
+  return null;
+}
+
+// Route a slot's imported channel rows (tag/description carriers, e.g. PT101_PV) into its
+// single function subslot, when it has exactly one. Import-time inserts (apply-iolist,
+// upload-iolist) write hw_signals rows with subslot_no=NULL — fine for a flat module (DIQ8),
+// but wrong for a PA-style slot whose real I/O position lives on a subslot (e.g. the "148"
+// AI profile): the Configure screen's channel panel fetches by
+// `subslot_no IS NOT DISTINCT FROM <clicked subslot>`, so a NULL-subslot signal is invisible
+// under that subslot row (manual "+ Add Station" doesn't hit this because its PATCH route
+// always writes the subslot number it was scoped to). Skipped when a slot has zero or more
+// than one function subslot — a flat module needs no reassignment, and a genuine
+// multi-function module (each subslot = a distinct function, not "the" function) is out of
+// scope here. Only touches rows that already carry a channel (never the slot's own bare
+// identity row, which stays subslot_no=NULL by design). Call AFTER materializeSlotDefaultSubslots
+// (and applySubslotProfileOverride, if used) for this slot, since it depends on that slot's
+// current default-subslot tree.
+async function assignSlotSignalsToFunctionSubslot(db, importId, addr, slotNo, slotOrderNo) {
+  if (!slotOrderNo) return;
+  const positions = await db.prepare(
+    `SELECT dc.position FROM hw_default_children dc JOIN hw_module_templates t ON t.order_no = dc.child_order_no
+     WHERE dc.parent_order_no=? AND dc.position_kind='subslot' AND dc.is_autocreated=FALSE
+       AND (COALESCE(t.input_bytes,0)>0 OR COALESCE(t.output_bytes,0)>0)`
+  ).all(slotOrderNo);
+  if (positions.length !== 1) return;
+  await db.prepare(
+    `UPDATE hw_signals SET subslot_no=?
+     WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no IS NULL AND channel IS NOT NULL`
+  ).run(positions[0].position, importId, addr, slotNo);
 }
 
 // Explode a station-auto-slots JSON config ({slots:[{slot,order_no,label,subslots:[...]}]})
@@ -180,18 +344,52 @@ router.post('/module-templates', async (req, res) => {
     const db = getDb();
     const {
       id,
-      order_no, display_name, family, signal_type, channel_count = 0,
-      input_bytes = 0, output_bytes = 0, in_addr_fmt, out_addr_fmt,
+      order_no, display_name, family, signal_type,
+      in_addr_fmt, out_addr_fmt,
       param_template, version, gsdml_file, dap_id, hw_category, subslot_defaults, port_config,
-      in_identifier, out_identifier, default_datatype,
+      default_datatype, channel_groups,
     } = req.body;
     if (!order_no || !display_name || !family) return err(res, 400, 'order_no, display_name, family required');
 
-    // SYMBOL-line identifiers: keep an explicit value (incl. intentional blank → null);
-    // when omitted entirely, fall back to the signal-type default.
-    const def = defaultIdentifiers(signal_type);
-    const inIdent  = in_identifier  !== undefined ? (in_identifier  || null) : def.in;
-    const outIdent = out_identifier !== undefined ? (out_identifier || null) : def.out;
+    // channel_groups is the source of truth for I/O layout; channel_count/input_bytes/
+    // output_bytes/in_identifier/out_identifier are recomputed from it on every write
+    // (see syncedTotalsFromChannelGroups) so hwAddressEngine.js's address allocator —
+    // which still reads the byte totals directly — always sees a consistent value.
+    // When channel_groups is omitted (older callers), fall back to legacy single-value
+    // fields plus the signal-type default identifier, exactly as before.
+    let channelGroups = channel_groups;
+    let totals;
+    if (channelGroups) {
+      // The catalogue grid's quick per-row identifier cells (IdentCell) send a patch
+      // like { in_identifier: 'X' } merged onto the full existing row — including its
+      // unchanged channel_groups. Without this, that direct edit would be silently
+      // discarded by the totals recompute below. Reconcile: an explicitly-sent
+      // in_identifier/out_identifier always wins and is pushed onto the first group.
+      if (req.body.in_identifier !== undefined && channelGroups.input && channelGroups.input[0]) {
+        channelGroups.input[0].identifier = req.body.in_identifier || null;
+      }
+      if (req.body.out_identifier !== undefined && channelGroups.output && channelGroups.output[0]) {
+        channelGroups.output[0].identifier = req.body.out_identifier || null;
+      }
+      // req.body.channel_count is the caller's full existing value (onPatchTemplate
+      // sends {...tpl, ...patch}) — used only as the func-count fallback above.
+      totals = syncedTotalsFromChannelGroups(channelGroups, req.body.channel_count);
+    } else {
+      const legacyChannelCount = req.body.channel_count || 0;
+      const legacyInputBytes = req.body.input_bytes || 0;
+      const legacyOutputBytes = req.body.output_bytes || 0;
+      const def = defaultIdentifiers(signal_type);
+      const inIdent  = req.body.in_identifier  !== undefined ? (req.body.in_identifier  || null) : def.in;
+      const outIdent = req.body.out_identifier !== undefined ? (req.body.out_identifier || null) : def.out;
+      // legacyChannelCount is a COMBINED total when both directions have bytes
+      // (matching cfgGenerator.js's isMixed ratio math) — split it, don't duplicate it.
+      const { inputChannels: legacyInCh, outputChannels: legacyOutCh } = splitLegacyChannelCount(legacyChannelCount, legacyInputBytes, legacyOutputBytes);
+      channelGroups = {
+        input: legacyInputBytes > 0 ? [{ startByte: 1, channels: legacyInCh, datatype: 'Mixed', identifier: inIdent, bytes: legacyInputBytes }] : [],
+        output: legacyOutputBytes > 0 ? [{ startByte: 1, channels: legacyOutCh, datatype: 'Mixed', identifier: outIdent, bytes: legacyOutputBytes }] : [],
+      };
+      totals = { channel_count: legacyChannelCount, input_bytes: legacyInputBytes, output_bytes: legacyOutputBytes, in_identifier: inIdent, out_identifier: outIdent };
+    }
 
     // Prefer matching by primary-key id when provided (editing a specific row).
     // The same order_no + hw_category can appear on multiple rows (e.g. Port 1 & Port 2
@@ -210,24 +408,24 @@ router.post('/module-templates', async (req, res) => {
         order_no=?, display_name=?, family=?, signal_type=?, channel_count=?,
         input_bytes=?, output_bytes=?, in_addr_fmt=?, out_addr_fmt=?,
         param_template=?, version=?, gsdml_file=?, dap_id=?, hw_category=?, subslot_defaults=?, port_config=?,
-        in_identifier=?, out_identifier=?, default_datatype=?
+        in_identifier=?, out_identifier=?, default_datatype=?, channel_groups=?
         WHERE id=?`).run(
-        order_no, display_name, family, signal_type, channel_count,
-        input_bytes, output_bytes, in_addr_fmt, out_addr_fmt,
+        order_no, display_name, family, signal_type, totals.channel_count,
+        totals.input_bytes, totals.output_bytes, in_addr_fmt, out_addr_fmt,
         param_template, version, gsdml_file, dap_id, hw_category || null, subslot_defaults || null, port_config || null,
-        inIdent, outIdent, default_datatype || null, existing.id
+        totals.in_identifier, totals.out_identifier, default_datatype || null, JSON.stringify(channelGroups), existing.id
       );
       res.json({ id: existing.id, updated: true });
     } else {
       const r = await db.prepare(`INSERT INTO hw_module_templates
         (order_no, display_name, family, signal_type, channel_count, input_bytes, output_bytes,
          in_addr_fmt, out_addr_fmt, param_template, version, gsdml_file, dap_id, hw_category, subslot_defaults, port_config,
-         in_identifier, out_identifier, default_datatype)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-        order_no, display_name, family, signal_type, channel_count,
-        input_bytes, output_bytes, in_addr_fmt, out_addr_fmt,
+         in_identifier, out_identifier, default_datatype, channel_groups)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+        order_no, display_name, family, signal_type, totals.channel_count,
+        totals.input_bytes, totals.output_bytes, in_addr_fmt, out_addr_fmt,
         param_template, version, gsdml_file, dap_id, hw_category || null, subslot_defaults || null, port_config || null,
-        inIdent, outIdent, default_datatype || null
+        totals.in_identifier, totals.out_identifier, default_datatype || null, JSON.stringify(channelGroups)
       );
       res.status(201).json({ id: r.lastInsertRowid });
     }
@@ -446,14 +644,14 @@ router.post('/module-templates/bulk-upsert', async (req, res) => {
     const insSql = db.prepare(`INSERT INTO hw_module_templates
       (order_no, display_name, family, signal_type, channel_count, input_bytes, output_bytes,
        in_addr_fmt, out_addr_fmt, param_template, version, gsdml_file, dap_id, hw_category, subslot_defaults, port_config,
-       in_identifier, out_identifier, mlfb, is_autocreated, is_removable)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
+       in_identifier, out_identifier, mlfb, is_autocreated, is_removable, channel_groups)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
 
     const updSql = db.prepare(`UPDATE hw_module_templates SET
       display_name=?, family=?, signal_type=?, channel_count=?,
       input_bytes=?, output_bytes=?, in_addr_fmt=?, out_addr_fmt=?,
       param_template=?, version=?, gsdml_file=?, dap_id=?, hw_category=?, subslot_defaults=?, port_config=?,
-      in_identifier=?, out_identifier=?, mlfb=?, is_autocreated=?, is_removable=?
+      in_identifier=?, out_identifier=?, mlfb=?, is_autocreated=?, is_removable=?, channel_groups=?
       WHERE order_no=? AND (hw_category IS NOT DISTINCT FROM ? OR hw_category=?)`);
 
     let paramRows = 0;   // ADDITIVE: count of normalized parameter rows written
@@ -468,19 +666,33 @@ router.post('/module-templates/bulk-upsert', async (req, res) => {
         ).get(d.order_no, d.hw_category || null, d.hw_category || null);
         if (existing && d.action !== 'overwrite') { skipped++; continue; }
 
+        // channel_groups is the source of truth for I/O layout. The catalogue parser
+        // (cfgCatalogueParser.js) always provides it as a single fallback group per
+        // non-empty direction; older callers without it fall back to legacy fields.
+        // d.channel_count is a COMBINED total when both directions have bytes
+        // (matching cfgGenerator.js's isMixed ratio math) — split it, don't duplicate it.
+        const { inputChannels: bulkInCh, outputChannels: bulkOutCh } = splitLegacyChannelCount(d.channel_count, d.input_bytes, d.output_bytes);
+        const channelGroups = d.channel_groups || {
+          input: (d.input_bytes || 0) > 0 ? [{ startByte: 1, channels: bulkInCh, datatype: 'Mixed', identifier: d.in_identifier || null, bytes: d.input_bytes }] : [],
+          output: (d.output_bytes || 0) > 0 ? [{ startByte: 1, channels: bulkOutCh, datatype: 'Mixed', identifier: d.out_identifier || null, bytes: d.output_bytes }] : [],
+        };
         // Identifiers: explicit value wins; otherwise default from signal type (so
-        // CFG-imported catalogue entries get I/Q/IW/QW automatically).
+        // CFG-imported catalogue entries get I/Q/IW/QW automatically). Applied to the
+        // fallback group's identifier too, then totals/identifiers are recomputed
+        // from channel_groups so everything stays consistent.
         const def = defaultIdentifiers(d.signal_type);
-        const inIdent  = d.in_identifier  !== undefined ? (d.in_identifier  || null) : def.in;
-        const outIdent = d.out_identifier !== undefined ? (d.out_identifier || null) : def.out;
+        if (channelGroups.input[0]  && !channelGroups.input[0].identifier)  channelGroups.input[0].identifier  = def.in;
+        if (channelGroups.output[0] && !channelGroups.output[0].identifier) channelGroups.output[0].identifier = def.out;
+        const totals = syncedTotalsFromChannelGroups(channelGroups, d.channel_count);
 
         const vals = [
-          d.display_name, d.family, d.signal_type || null, d.channel_count || 0,
-          d.input_bytes || 0, d.output_bytes || 0, d.in_addr_fmt || null, d.out_addr_fmt || null,
+          d.display_name, d.family, d.signal_type || null, totals.channel_count,
+          totals.input_bytes, totals.output_bytes, d.in_addr_fmt || null, d.out_addr_fmt || null,
           d.param_template || null, d.version || null, d.gsdml_file || null, d.dap_id || null,
           d.hw_category || null, d.subslot_defaults || null, d.port_config || null,
-          inIdent, outIdent, d.mlfb || null,
+          totals.in_identifier, totals.out_identifier, d.mlfb || null,
           !!d.is_autocreated, d.is_removable === undefined ? true : !!d.is_removable,
+          JSON.stringify(channelGroups),
         ];
 
         // Resolve the template id (existing on overwrite, or the new insert's rowid)
@@ -611,6 +823,17 @@ router.get('/project/:id/imports', async (req, res) => {
             .run(JSON.stringify(info), r.id);
         } catch (_) { info.pipMappings = []; }
       }
+      // Back-fill rackModules[].rack for records stored before redundant (H-system)
+      // baselines carried a per-module rack index — without it, a 2-rack CFG's
+      // modules can't be split into per-rack panels on display.
+      if (info && info.rackModules?.length && info.rackModules.every(m => m.rack === undefined) && r.baseline_cfg) {
+        try {
+          const parsed = parseCfg(r.baseline_cfg);
+          info.rackModules = parsed.rackModules || [];
+          await db.prepare('UPDATE hw_imports SET baseline_info=? WHERE id=?')
+            .run(JSON.stringify(info), r.id);
+        } catch (_) { /* leave as-is */ }
+      }
       out.push({
         id: r.id,
         excel_name: r.excel_name,
@@ -646,6 +869,7 @@ router.post('/project/:id/upload-baseline', upload.single('baseline'), async (re
       racks:         parsed.racks.length,
       rackModules:   parsed.rackModules,
       ioControllers: parsed.ioControllers,
+      dpControllers: parsed.dpControllers,
       ioSubsystems:  parsed.ioSubsystemHeaders.map(h => ({ no: h.no })),
       existingDevices: parsed.existingDevices,
       existingAddresses: parsed.existingAddresses,
@@ -662,8 +886,11 @@ router.post('/project/:id/upload-baseline', upload.single('baseline'), async (re
     const rackOrderNo = rackHeaderMatch ? rackHeaderMatch[1] : null;
     const rackName    = rackHeaderMatch ? rackHeaderMatch[2] : null;
 
-    // PS is at slot 1 in an S7-400 rack
-    const psModule = parsed.rackModules.find(m => m.slot === 1)
+    // PS is at slot 1 in an S7-400 rack. On a redundant (H-system) baseline with
+    // two RACK blocks, prefer rack 0's PS explicitly (rather than relying on
+    // regex-match order) so hw_controllers always reflects the same rack.
+    const psModule = parsed.rackModules.find(m => (m.rack ?? 0) === 0 && m.slot === 1)
+                  || parsed.rackModules.find(m => m.slot === 1)
                   || parsed.rackModules.find(m => /\bps\b/i.test(m.name));
 
     const ctrlFields = {
@@ -728,13 +955,17 @@ router.post('/project/:id/upload-baseline', upload.single('baseline'), async (re
       importId = r.lastInsertRowid;
     }
 
-    // Replace fieldbuses: one row per PN IO controller found in the CFG
+    // Replace fieldbuses: one row per PN IO controller (PROFINET) and one row
+    // per DP master port (PROFIBUS) found in the CFG.
     await db.prepare('DELETE FROM hw_fieldbuses WHERE hw_controller_id=?').run(controllerId);
     const fbIns = db.prepare(`INSERT INTO hw_fieldbuses
-      (hw_controller_id, INT_DP_Subsystem, T50_Fieldbus_Name, T15_IP_Address)
-      VALUES (?,?,?,?)`);
+      (hw_controller_id, INT_DP_Subsystem, T50_Fieldbus_Name, T15_IP_Address, INT_Bus_DP_Address, protocol)
+      VALUES (?,?,?,?,?,?)`);
     for (const c of parsed.ioControllers) {
-      await fbIns.run(controllerId, c.no, c.subnetName || null, c.ip || null);
+      await fbIns.run(controllerId, c.no, c.subnetName || null, c.ip || null, null, 'PROFINET');
+    }
+    for (const c of parsed.dpControllers) {
+      await fbIns.run(controllerId, c.no, c.subnetName || null, null, c.dpAddress ?? null, 'PROFIBUS');
     }
 
     res.json({ importId, ...baselineInfo });
@@ -1296,8 +1527,8 @@ router.post('/imports/:id/upload-iolist', upload.single('iolist'), async (req, r
       INSERT INTO hw_signals
         (hw_import_id, row_number, station_address, station_name, ip_address,
          slot, channel, module_order_no, module_name, tag, description, signal_type, subsystem_no, router_address,
-         station_mlfb, resolved_by_tier2, unresolved, as_assignment)
-      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         station_mlfb, resolved_by_tier2, unresolved, as_assignment, subslot_no)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
     `);
     const insertBatch = db.transaction(async (batch) => {
       for (const r of batch) {
@@ -1305,7 +1536,7 @@ router.post('/imports/:id/upload-iolist', upload.single('iolist'), async (req, r
           r.slot, r.channel, r.orderNo, r.moduleName, r.tag, r.desc, r.signalType,
           r.subsystemNo ?? null, r.routerAddress || null,
           r.stationMlfb || null,
-          !!r.resolvedByTier2, !!r.unresolved, r.asAssignment || null);
+          !!r.resolvedByTier2, !!r.unresolved, r.asAssignment || null, r.subslotNo ?? null);
       }
     });
     for (let i = 0; i < rows.length; i += 500) await insertBatch(rows.slice(i, i + 500));
@@ -1338,22 +1569,70 @@ router.post('/imports/:id/upload-iolist', upload.single('iolist'), async (req, r
       }
     }
 
+    // Every address in this sheet is a station being created now (the conflict check above
+    // rejected the import outright if any already existed), so nothing may already be
+    // materialized under it. Purge first: a stale tree left behind by an earlier station at
+    // the same address would otherwise be inherited wholesale, showing this station subslots
+    // belonging to a completely different module family.
+    for (const addr of incomingStations.keys()) {
+      await db.prepare('DELETE FROM hw_slot_subslots WHERE hw_import_id=? AND station_address=?')
+        .run(importId, addr);
+    }
+
+    // Every station here is new: seed its catalogue default slots (same result as manual
+    // "+ Add Station"); sheet-defined slots keep precedence.
+    let seededDefaultSlots = 0;
+    for (const addr of incomingStations.keys()) {
+      seededDefaultSlots += await seedStationDefaultSlots(db, importId, addr);
+    }
+
     // Additive: materialize each newly-created slot's own default subslot tree (a PA-profile
     // slot's default function profile + Service module) into hw_slot_subslots, generically,
     // from hw_default_children. No-op for slots with no such catalogue seed captured.
+    // Exactly one row per slot, carrying the slot's OWN module (the subslot_no IS NULL
+    // header row). Subslot-scoped signal rows hold their child's order_no, so a plain
+    // DISTINCT would yield several rows for one slot and re-run the materializers below
+    // with a child order_no as the parent — writing that child's default tree over the
+    // real subslots. Falls back to MIN for slots whose only row was moved onto a
+    // function subslot by assignSlotSignalsToFunctionSubslot (still the slot's own module).
     const newSlots = await db.prepare(
-      `SELECT DISTINCT station_address, slot, module_order_no FROM hw_signals
-       WHERE hw_import_id=? AND slot >= 1 AND module_order_no IS NOT NULL`
+      `SELECT station_address, slot,
+              COALESCE(MIN(module_order_no) FILTER (WHERE subslot_no IS NULL),
+                       MIN(module_order_no)) AS module_order_no
+       FROM hw_signals
+       WHERE hw_import_id=? AND slot >= 1 AND module_order_no IS NOT NULL
+       GROUP BY station_address, slot`
     ).all(importId);
+    // One override per distinct (addr, slot, subslotNo) — lets a slot with multiple
+    // subslots (IO-Link ports, a 32-position PA "Analyzer" profile, etc.) carry an
+    // independent subslot_profile per subslot, not just one profile per slot.
+    const profileOverrides = [];
+    {
+      const seen = new Set();
+      for (const r of rows) {
+        if (!r.subslotProfile) continue;
+        const k = `${r.stationAddr}:${r.slot}:${r.subslotNo ?? ''}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        profileOverrides.push({ addr: r.stationAddr, slot: r.slot, subslotNo: r.subslotNo ?? null, profile: r.subslotProfile });
+      }
+    }
+    const subslotWarnings = [];
     for (const s of newSlots) {
       await materializeSlotDefaultSubslots(db, importId, s.station_address, s.slot, s.module_order_no);
+      for (const o of profileOverrides) {
+        if (o.addr !== s.station_address || o.slot !== s.slot) continue;
+        const w = await applySubslotProfileOverride(db, importId, s.station_address, s.slot, s.module_order_no, o.profile, o.subslotNo);
+        if (w) subslotWarnings.push(w);
+      }
+      await assignSlotSignalsToFunctionSubslot(db, importId, s.station_address, s.slot, s.module_order_no);
     }
 
     await db.prepare('UPDATE hw_imports SET excel_name=?, status=? WHERE id=?')
       .run(req.file.originalname, 'ready', importId);
 
     res.json({ importId, stationCount: stations.size, signalCount: rows.length, colMap, resolutionStats,
-               slotConflicts: slotConflicts || [] });
+               slotConflicts: slotConflicts || [], subslotWarnings, seededDefaultSlots });
   } catch (e) { err(res, e.statusCode || 500, e.message); }
 });
 
@@ -1410,7 +1689,7 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
 
     // Build incoming map: key → parsed row
     const CMP_FIELDS = ['station_address','station_name','ip_address','subsystem_no',
-                        'slot','module_order_no','module_name','channel','tag','signal_type','description'];
+                        'slot','module_order_no','module_name','channel','tag','signal_type','description','subslot_no'];
 
     // Normalize channel for keying: infra rows (no tag, no signal type) always key as 'null'
     // regardless of whether the DB stored them as NULL or 0, to avoid phantom New+Missing pairs.
@@ -1419,22 +1698,34 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
       return channel ?? 'null';
     }
 
+    // Include subslot_no in the key only when explicitly given (non-null) — keeps the key
+    // format identical to before this feature (`addr:slot:chKey(...)`) for every existing
+    // sheet/family with no subslot column, so re-importing an unchanged CFU_PA/ET200SP sheet
+    // still produces zero diff changes. Only rows that explicitly name a subslot (IO-Link
+    // ports, multi-subslot PA profiles, etc.) get the wider key, which lets two subslots reuse
+    // the same channel number without colliding.
+    function rowKey(stationAddr, slot, subslotNo, channel, tag, signalType) {
+      const chKeyPart = chKey(channel, tag, signalType);
+      if (subslotNo != null) return `${stationAddr}:${slot}:${subslotNo}:${chKeyPart}`;
+      return `${stationAddr}:${slot}:${chKeyPart}`;
+    }
+
     const incoming = new Map();
     for (const r of rows) {
-      const key = `${r.stationAddr}:${r.slot}:${chKey(r.channel, r.tag, r.signalType)}`;
+      const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
       incoming.set(key, r);
     }
 
     // Load current DB signals
     const dbRows = await db.prepare(
       `SELECT station_address, station_name, ip_address, subsystem_no, router_address,
-              slot, channel, module_order_no, module_name, tag, description, signal_type
+              slot, channel, module_order_no, module_name, tag, description, signal_type, subslot_no
        FROM hw_signals WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER'`
     ).all(importId);
 
     const current = new Map();
     for (const r of dbRows) {
-      const key = `${r.station_address}:${r.slot}:${chKey(r.channel, r.tag, r.signal_type)}`;
+      const key = rowKey(r.station_address, r.slot, r.subslot_no, r.channel, r.tag, r.signal_type);
       current.set(key, r);
     }
 
@@ -1464,6 +1755,7 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
         tag:             inc.tag || null,
         signal_type:     inc.signalType || null,
         description:     inc.desc || null,
+        subslot_no:      inc.subslotNo ?? null,
       };
 
       let status;
@@ -1484,6 +1776,7 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
           tag:             cur.tag,
           signal_type:     cur.signal_type,
           description:     cur.description,
+          subslot_no:      cur.subslot_no ?? null,
         };
         for (const f of CMP_FIELDS) {
           const cv = curNorm[f] ?? null;
@@ -1504,7 +1797,8 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
                           ip_address: cur.ip_address, subsystem_no: cur.subsystem_no,
                           slot: cur.slot, module_order_no: cur.module_order_no,
                           module_name: cur.module_name, channel: cur.channel,
-                          tag: cur.tag, signal_type: cur.signal_type, description: cur.description } : null,
+                          tag: cur.tag, signal_type: cur.signal_type, description: cur.description,
+                          subslot_no: cur.subslot_no ?? null } : null,
         incoming: incomingNorm,
       });
     }
@@ -1519,6 +1813,7 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
           changes: [],
           current: { station_address: cur.station_address, station_name: cur.station_name,
                      ip_address: cur.ip_address, subsystem_no: cur.subsystem_no,
+                     subslot_no: cur.subslot_no ?? null,
                      slot: cur.slot, module_order_no: cur.module_order_no,
                      module_name: cur.module_name, channel: cur.channel,
                      tag: cur.tag, signal_type: cur.signal_type, description: cur.description },
@@ -1628,28 +1923,35 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
 
     // Build diff against current DB (same logic as preview-iolist)
     const CMP_FIELDS = ['station_address','station_name','ip_address','subsystem_no',
-                        'slot','module_order_no','module_name','channel','tag','signal_type','description'];
+                        'slot','module_order_no','module_name','channel','tag','signal_type','description','subslot_no'];
 
     function chKey(channel, tag, signalType) {
       if (!tag && !signalType) return 'null';
       return channel ?? 'null';
     }
 
+    // See preview-iolist's rowKey for why subslot_no only widens the key when explicitly given.
+    function rowKey(stationAddr, slot, subslotNo, channel, tag, signalType) {
+      const chKeyPart = chKey(channel, tag, signalType);
+      if (subslotNo != null) return `${stationAddr}:${slot}:${subslotNo}:${chKeyPart}`;
+      return `${stationAddr}:${slot}:${chKeyPart}`;
+    }
+
     const incoming = new Map();
     for (const r of rows) {
-      const key = `${r.stationAddr}:${r.slot}:${chKey(r.channel, r.tag, r.signalType)}`;
+      const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
       incoming.set(key, r);
     }
 
     const dbRows = await db.prepare(
       `SELECT station_address, station_name, ip_address, subsystem_no, router_address,
-              slot, channel, module_order_no, module_name, tag, description, signal_type
+              slot, channel, module_order_no, module_name, tag, description, signal_type, subslot_no
        FROM hw_signals WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER'`
     ).all(importId);
 
     const current = new Map();
     for (const r of dbRows) {
-      const key = `${r.station_address}:${r.slot}:${chKey(r.channel, r.tag, r.signal_type)}`;
+      const key = rowKey(r.station_address, r.slot, r.subslot_no, r.channel, r.tag, r.signal_type);
       current.set(key, r);
     }
 
@@ -1672,6 +1974,7 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
         tag:             inc.tag || null,
         signal_type:     inc.signalType || null,
         description:     inc.desc || null,
+        subslot_no:      inc.subslotNo ?? null,
       };
 
       let status;
@@ -1692,6 +1995,7 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
           tag:             cur.tag,
           signal_type:     cur.signal_type,
           description:     cur.description,
+          subslot_no:      cur.subslot_no ?? null,
         };
         for (const f of CMP_FIELDS) {
           const cv = curNorm[f] ?? null;
@@ -1712,7 +2016,8 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
                           ip_address: cur.ip_address, subsystem_no: cur.subsystem_no,
                           slot: cur.slot, module_order_no: cur.module_order_no,
                           module_name: cur.module_name, channel: cur.channel,
-                          tag: cur.tag, signal_type: cur.signal_type, description: cur.description } : null,
+                          tag: cur.tag, signal_type: cur.signal_type, description: cur.description,
+                          subslot_no: cur.subslot_no ?? null } : null,
         incoming: incomingNorm,
         resolvedByTier2: !!inc.resolvedByTier2,
         unresolved: !!inc.unresolved,
@@ -1729,6 +2034,7 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
           changes: [],
           current: { station_address: cur.station_address, station_name: cur.station_name,
                      ip_address: cur.ip_address, subsystem_no: cur.subsystem_no,
+                     subslot_no: cur.subslot_no ?? null,
                      slot: cur.slot, module_order_no: cur.module_order_no,
                      module_name: cur.module_name, channel: cur.channel,
                      tag: cur.tag, signal_type: cur.signal_type, description: cur.description },
@@ -1861,9 +2167,18 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
       return channel ?? 'null';
     }
 
+    // Include subslot_no in key only when explicitly provided (non-null). When null/undefined,
+    // use the old key format `addr:slot:chKey(...)` for backward compatibility with existing
+    // CFU_PA/ET200SP rows that have subslot_no=NULL and were keyed by channel only.
+    function rowKey(stationAddr, slot, subslotNo, channel, tag, signalType) {
+      const chKeyPart = chKey(channel, tag, signalType);
+      if (subslotNo != null) return `${stationAddr}:${slot}:${subslotNo}:${chKeyPart}`;
+      return `${stationAddr}:${slot}:${chKeyPart}`;
+    }
+
     // Load current DB signals (need tag + signal_type to normalize key)
     const dbRows = await db.prepare(
-      `SELECT station_address, slot, channel, tag, signal_type FROM hw_signals
+      `SELECT station_address, slot, subslot_no, channel, tag, signal_type FROM hw_signals
        WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER'`
     ).all(importId);
 
@@ -1871,14 +2186,16 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
     // Final stations = existing DB stations (identity from their slot-0 rows) overridden
     // by any approved incoming station of the same address, plus new approved stations.
     // Reject the whole apply on any collision.
+    const preexistingAddrs = new Set();
     {
       const finalStations = new Map();
       for (const s of await loadExistingStations(db, importId)) {
         finalStations.set(String(s.address), s);
+        preexistingAddrs.add(Number(s.address));
       }
       for (const r of parsedRows) {
         if (r.stationAddr == null) continue;
-        const key = `${r.stationAddr}:${r.slot}:${chKey(r.channel, r.tag, r.signalType)}`;
+        const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
         if (!approvedSet.has(key)) continue;
         // Approved incoming row defines/overrides this station's identity.
         finalStations.set(String(r.stationAddr), { address: r.stationAddr, name: r.stationName, ip: r.ip });
@@ -1894,17 +2211,17 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
     const apply = db.transaction(async () => {
       // Delete approved missing rows (clear FK refs to instance_ios first)
       for (const r of dbRows) {
-        const key = `${r.station_address}:${r.slot}:${chKey(r.channel, r.tag, r.signal_type)}`;
+        const key = rowKey(r.station_address, r.slot, r.subslot_no, r.channel, r.tag, r.signal_type);
         if (missingSet.has(key) && approvedSet.has(key)) {
           const hwSigs = await db.prepare(
-            `SELECT id FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ?`
-          ).all(importId, r.station_address, r.slot, r.channel ?? null);
+            `SELECT id FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ? AND subslot_no IS NOT DISTINCT FROM ?`
+          ).all(importId, r.station_address, r.slot, r.channel ?? null, r.subslot_no ?? null);
           for (const sig of hwSigs) {
             await db.prepare('UPDATE instance_ios SET hw_signal_id=NULL WHERE hw_signal_id=?').run(sig.id);
           }
           await db.prepare(
-            `DELETE FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ?`
-          ).run(importId, r.station_address, r.slot, r.channel ?? null);
+            `DELETE FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ? AND subslot_no IS NOT DISTINCT FROM ?`
+          ).run(importId, r.station_address, r.slot, r.channel ?? null, r.subslot_no ?? null);
         }
       }
 
@@ -1913,31 +2230,31 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
         INSERT INTO hw_signals
           (hw_import_id, row_number, station_address, station_name, ip_address,
            slot, channel, module_order_no, module_name, tag, description, signal_type, subsystem_no, router_address,
-           station_mlfb, resolved_by_tier2, unresolved, as_assignment)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+           station_mlfb, resolved_by_tier2, unresolved, as_assignment, subslot_no)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
       `);
 
       let rowIdx = 0;
       for (const r of parsedRows) {
-        const key = `${r.stationAddr}:${r.slot}:${chKey(r.channel, r.tag, r.signalType)}`;
+        const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
         if (!approvedSet.has(key)) { rowIdx++; continue; }
 
         // Delete existing row for this key before inserting (upsert). Clear FK refs first.
         const hwSigs = await db.prepare(
-          `SELECT id FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ?`
-        ).all(importId, r.stationAddr, r.slot, r.channel ?? null);
+          `SELECT id FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ? AND subslot_no IS NOT DISTINCT FROM ?`
+        ).all(importId, r.stationAddr, r.slot, r.channel ?? null, r.subslotNo ?? null);
         for (const sig of hwSigs) {
           await db.prepare('UPDATE instance_ios SET hw_signal_id=NULL WHERE hw_signal_id=?').run(sig.id);
         }
         await db.prepare(
-          `DELETE FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ?`
-        ).run(importId, r.stationAddr, r.slot, r.channel ?? null);
+          `DELETE FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND channel IS NOT DISTINCT FROM ? AND subslot_no IS NOT DISTINCT FROM ?`
+        ).run(importId, r.stationAddr, r.slot, r.channel ?? null, r.subslotNo ?? null);
 
         await ins.run(importId, r.rowNum ?? rowIdx, r.stationAddr, r.stationName, r.ip,
           r.slot, r.channel ?? null, r.orderNo, r.moduleName, r.tag, r.desc,
           r.signalType, r.subsystemNo ?? null, r.routerAddress || null,
           r.stationMlfb || null,
-          !!r.resolvedByTier2, !!r.unresolved, r.asAssignment || null);
+          !!r.resolvedByTier2, !!r.unresolved, r.asAssignment || null, r.subslotNo ?? null);
         rowIdx++;
       }
 
@@ -1977,6 +2294,58 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
       }
     }
 
+    // Stations that did not exist before this apply get their catalogue default slots seeded
+    // (same result as manual "+ Add Station"); sheet-defined slots keep precedence. Gated to
+    // genuinely new stations so a re-apply never resurrects a default slot the user has since
+    // deliberately removed from an existing station.
+    const stationsNow = await db.prepare(
+      'SELECT DISTINCT station_address FROM hw_signals WHERE hw_import_id=?'
+    ).all(importId);
+    let seededDefaultSlots = 0;
+    for (const s of stationsNow) {
+      if (preexistingAddrs.has(Number(s.station_address))) continue;
+      seededDefaultSlots += await seedStationDefaultSlots(db, importId, s.station_address);
+    }
+
+    // Materialize every currently-present slot's default subslot tree (previously this route
+    // never touched hw_slot_subslots at all — a PA slot's function/Service subslots simply
+    // never appeared in the project screen through this, the actual UI-wired, commit path).
+    // Idempotent for unchanged slots (ON CONFLICT DO UPDATE rewrites the same values), so it's
+    // safe to run for every slot on every apply, not just newly-added ones.
+    // One row per slot with the slot's own module — see the matching query in the
+    // apply-iolist path above for why a plain DISTINCT corrupts subslot trees here.
+    const slotsNow = await db.prepare(
+      `SELECT station_address, slot,
+              COALESCE(MIN(module_order_no) FILTER (WHERE subslot_no IS NULL),
+                       MIN(module_order_no)) AS module_order_no
+       FROM hw_signals
+       WHERE hw_import_id=? AND slot >= 1 AND module_order_no IS NOT NULL
+       GROUP BY station_address, slot`
+    ).all(importId);
+    const profileOverrides = [];
+    {
+      const seen = new Set();
+      for (const r of parsedRows) {
+        if (!r.subslotProfile) continue;
+        const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
+        if (!approvedSet.has(key)) continue;
+        const k = `${r.stationAddr}:${r.slot}:${r.subslotNo ?? ''}`;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        profileOverrides.push({ addr: r.stationAddr, slot: r.slot, subslotNo: r.subslotNo ?? null, profile: r.subslotProfile });
+      }
+    }
+    const subslotWarnings = [];
+    for (const s of slotsNow) {
+      await materializeSlotDefaultSubslots(db, importId, s.station_address, s.slot, s.module_order_no);
+      for (const o of profileOverrides) {
+        if (o.addr !== s.station_address || o.slot !== s.slot) continue;
+        const w = await applySubslotProfileOverride(db, importId, s.station_address, s.slot, s.module_order_no, o.profile, o.subslotNo);
+        if (w) subslotWarnings.push(w);
+      }
+      await assignSlotSignalsToFunctionSubslot(db, importId, s.station_address, s.slot, s.module_order_no);
+    }
+
     const signalCount = Number((await db.prepare(
       'SELECT COUNT(*) AS cnt FROM hw_signals WHERE hw_import_id=?'
     ).get(importId)).cnt);
@@ -1984,7 +2353,7 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
       'SELECT COUNT(DISTINCT station_address) AS cnt FROM hw_signals WHERE hw_import_id=?'
     ).get(importId)).cnt);
 
-    res.json({ importId, stationCount, signalCount, appliedKeys: approvedKeys.length });
+    res.json({ importId, stationCount, signalCount, appliedKeys: approvedKeys.length, subslotWarnings, seededDefaultSlots });
   } catch (e) { err(res, 500, e.message); }
 });
 
@@ -1995,15 +2364,26 @@ router.get('/imports/:id/stations', async (req, res) => {
     const db       = getDb();
     const importId = parseInt(req.params.id, 10);
 
+    // One row per physical slot position. Grouping must NOT include module_order_no:
+    // subslot-scoped signal rows deliberately carry their own child's order_no (see
+    // handlePatchSlotChannel), so a slot whose subslot channels have been configured
+    // holds several distinct module_order_no values. Grouping by it emitted one slot
+    // per value and re-attached the full subslot list to each, visibly duplicating
+    // IO-Link masters and other default-tree modules. The slot's identity is the head
+    // row (subslot_no IS NULL); subslot rows only contribute to the count.
     const signals = await db.prepare(
       `SELECT station_address, MIN(station_name) AS station_name, MIN(ip_address) AS ip_address,
-              MIN(router_address) AS router_address, slot, module_order_no,
-              MIN(module_name) AS module_name, MIN(subsystem_no) AS subsystem_no,
+              MIN(router_address) AS router_address, slot,
+              COALESCE(MIN(module_order_no) FILTER (WHERE subslot_no IS NULL),
+                       MIN(module_order_no)) AS module_order_no,
+              COALESCE(MIN(module_name) FILTER (WHERE subslot_no IS NULL),
+                       MIN(module_name)) AS module_name,
+              MIN(subsystem_no) AS subsystem_no,
               MIN(pip_no) AS pip_no, MIN(potential_group) AS potential_group,
               MIN(pa_profile) AS pa_profile, COUNT(*) AS signal_count
        FROM hw_signals
        WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER'
-       GROUP BY station_address, slot, module_order_no
+       GROUP BY station_address, slot
        ORDER BY station_address, slot`
     ).all(importId);
 
@@ -2016,7 +2396,7 @@ router.get('/imports/:id/stations', async (req, res) => {
 
     // Load per-subslot profiles
     const subslotRows = await db.prepare(
-      `SELECT station_address, slot, subslot_no, pa_profile, child_order_no, hw_category, label
+      `SELECT station_address, slot, subslot_no, pa_profile, child_order_no, hw_category, label, pip_no
        FROM hw_slot_subslots WHERE hw_import_id=? ORDER BY station_address, slot, subslot_no`
     ).all(importId);
 
@@ -2049,11 +2429,19 @@ router.get('/imports/:id/stations', async (req, res) => {
         childOrderNo: r.child_order_no || r.pa_profile || null,
         hwCategory:  r.hw_category || null,
         label:       r.label || null,
+        pipNo:       r.pip_no != null ? r.pip_no : null,
       });
     }
 
+    // The station head's identity is slot 0's own header row. Slot 0 carries interface
+    // port subslots whose channels are patchable, and those rows hold the port's
+    // order_no — a bare MIN() could return a port instead of the head, which would
+    // resolve the wrong family and mislabel every slot's isAutocreated below.
     const slot0Rows = await db.prepare(
-      `SELECT station_address, MIN(module_order_no) AS module_order_no FROM hw_signals
+      `SELECT station_address,
+              COALESCE(MIN(module_order_no) FILTER (WHERE subslot_no IS NULL),
+                       MIN(module_order_no)) AS module_order_no
+       FROM hw_signals
        WHERE hw_import_id=? AND slot=0 GROUP BY station_address`
     ).all(importId);
     const slot0Map = new Map();
@@ -2126,15 +2514,28 @@ router.get('/imports/:id/preview-addresses', async (req, res) => {
     // Same allocation the IOTag/CFG export paths use — see services/slotAddressMap.js.
     const stations = await buildAllocatedStations(db, importId);
 
-    // Return flat map: { "<stationAddr>:<slot>": { inputAddr, outputAddr, subslotAddrs? } }
+    // Return flat map: { "<stationAddr>:<slot>": { inputAddr, outputAddr, subslotAddrs?, subslots? } }
+    // `subslotAddrs` is the GSD-PA multi-function-profile shape (hwAddressEngine's
+    // per-position ssNo/inputAddr/bytes list). `subslots` is the generic shape used
+    // by any other slot whose own module carries no bytes but whose children do
+    // (e.g. an IO-Link master: the slot itself is addressless, its ports are not) —
+    // populated by hwAddressEngine.allocateSubslotAddresses directly on slot.subslots.
+    // A slot can legitimately have addressed subslots while carrying no address of
+    // its own, so it must not be skipped just because slot.inputAddr/outputAddr are null.
     const result = {};
     for (const [stAddr, station] of stations) {
       for (const [slotNo, slot] of station.slots) {
-        if (slot.inputAddr != null || slot.outputAddr != null) {
+        const addressedSubslots = Array.isArray(slot.subslots)
+          ? slot.subslots.filter(ss => ss.inputAddr != null || ss.outputAddr != null)
+          : [];
+        if (slot.inputAddr != null || slot.outputAddr != null || slot.subslotAddrs || addressedSubslots.length) {
           result[`${stAddr}:${slotNo}`] = {
             inputAddr:    slot.inputAddr,
             outputAddr:   slot.outputAddr,
             subslotAddrs: slot.subslotAddrs || null,
+            subslots: addressedSubslots.length
+              ? addressedSubslots.map(ss => ({ subslotNo: ss.subslotNo, inputAddr: ss.inputAddr ?? null, outputAddr: ss.outputAddr ?? null }))
+              : null,
           };
         }
       }
@@ -2164,6 +2565,12 @@ router.post('/imports/:id/stations/bulk-delete', async (req, res) => {
         }
         // Then delete the hw_signals
         await db.prepare('DELETE FROM hw_signals WHERE hw_import_id=? AND station_address=?')
+          .run(importId, addrInt);
+        // …and the station's materialized slot/subslot tree. Without this the rows survive
+        // the delete and are silently inherited by whatever station is next created at the
+        // same address, showing that station foreign subslots (see DELETE /stations/:addr,
+        // which has always done this — bulk-delete was the one path that did not).
+        await db.prepare('DELETE FROM hw_slot_subslots WHERE hw_import_id=? AND station_address=?')
           .run(importId, addrInt);
       }
     });
@@ -2316,9 +2723,61 @@ router.patch('/imports/:id/stations/:addr/slots/:slot/pip', async (req, res) => 
     const { pipNo } = req.body; // null = "None / Default OB1", integer = PIP number
 
     const val = pipNo == null ? null : parseInt(pipNo, 10);
+
+    // PIP only makes sense for a module with real process-image bytes — a
+    // diagnostic-only module (input_bytes=0 AND output_bytes=0) has no ADDRESS
+    // line for patchPip() to touch, so reject the assignment outright.
+    if (val != null) {
+      const sig = await db.prepare(
+        `SELECT module_order_no FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no IS NULL LIMIT 1`
+      ).get(importId, addr, slot);
+      const tpl = sig ? await db.prepare(
+        `SELECT input_bytes, output_bytes FROM hw_module_templates WHERE order_no=?`
+      ).get(sig.module_order_no) : null;
+      const hasAddr = tpl && ((tpl.input_bytes || 0) > 0 || (tpl.output_bytes || 0) > 0);
+      if (!hasAddr) return err(res, 400, `Slot ${slot}: PIP can only be assigned to a module with process-image input/output bytes.`);
+    }
+
     await db.prepare(
       'UPDATE hw_signals SET pip_no=? WHERE hw_import_id=? AND station_address=? AND slot=?'
     ).run(val, importId, addr, slot);
+    res.json({ ok: true });
+  } catch (e) { err(res, 500, e.message); }
+});
+
+// PATCH /imports/:id/stations/:addr/slots/:slot/subslots/:ssNo/pip — assign PIP to a subslot
+// Same rule as the slot-level route above: only a subslot whose own profile carries
+// input_bytes/output_bytes > 0 can take a PIP. Upserts into hw_slot_subslots since a
+// subslot may not yet have a row (e.g. a fixed default child never explicitly saved).
+router.patch('/imports/:id/stations/:addr/slots/:slot/subslots/:ssNo/pip', async (req, res) => {
+  try {
+    const db       = getDb();
+    const importId = parseInt(req.params.id,   10);
+    const addr     = parseInt(req.params.addr, 10);
+    const slot     = parseInt(req.params.slot, 10);
+    const ssNo     = parseInt(req.params.ssNo, 10);
+    const { pipNo } = req.body;
+
+    const val = pipNo == null ? null : parseInt(pipNo, 10);
+
+    if (val != null) {
+      const ss = await db.prepare(
+        `SELECT pa_profile, child_order_no FROM hw_slot_subslots WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no=?`
+      ).get(importId, addr, slot, ssNo);
+      const profileOrder = ss ? (ss.pa_profile || ss.child_order_no) : null;
+      const tpl = profileOrder ? await db.prepare(
+        `SELECT input_bytes, output_bytes FROM hw_module_templates WHERE order_no=?`
+      ).get(profileOrder) : null;
+      const hasAddr = tpl && ((tpl.input_bytes || 0) > 0 || (tpl.output_bytes || 0) > 0);
+      if (!hasAddr) return err(res, 400, `Slot ${slot}.${ssNo}: PIP can only be assigned to a subslot profile with process-image input/output bytes.`);
+    }
+
+    await db.prepare(
+      `INSERT INTO hw_slot_subslots (hw_import_id, station_address, slot, subslot_no, pip_no)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(hw_import_id, station_address, slot, subslot_no) DO UPDATE SET pip_no=excluded.pip_no`
+    ).run(importId, addr, slot, ssNo, val);
+
     res.json({ ok: true });
   } catch (e) { err(res, 500, e.message); }
 });
@@ -2772,28 +3231,38 @@ async function handleGetSlotChannels(req, res) {
        ORDER BY channel`
     ).all(importId, addr, slot, subslot);
 
-    // Get channel_count from template for this slot/subslot. Prefer a hw_signals row's
-    // module_order_no (today's behavior); when the subslot has no hw_signals row of its
-    // own (e.g. a PA/port subslot whose identity lives only in hw_slot_subslots), fall
-    // back to hw_slot_subslots.child_order_no for that subslot.
-    let slotMeta = await db.prepare(
-      `SELECT module_order_no FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no IS NOT DISTINCT FROM ? LIMIT 1`
-    ).get(importId, addr, slot, subslot);
-    if (!slotMeta && subslot != null) {
+    // Get channel_count from template for this slot/subslot.
+    // For a SUBSLOT request, hw_slot_subslots.child_order_no is the authoritative
+    // "what's plugged into this position" reference and is checked first — a
+    // subslot's hw_signals rows can carry the PARENT slot's own module_order_no
+    // instead of this subslot's (e.g. a Digital Out child under an IO-Link Master
+    // slot), which would otherwise resolve channel types/direction against the
+    // wrong module entirely. Only fall back to hw_signals.module_order_no when the
+    // subslot has no hw_slot_subslots row of its own.
+    // For a plain SLOT request (subslot === null) hw_signals.module_order_no is the
+    // slot's own identity — unchanged, no ambiguity there.
+    let slotMeta = null;
+    if (subslot != null) {
       const ss = await db.prepare(
         `SELECT child_order_no AS module_order_no FROM hw_slot_subslots WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no=?`
       ).get(importId, addr, slot, subslot);
       if (ss && ss.module_order_no) slotMeta = ss;
     }
+    if (!slotMeta) {
+      slotMeta = await db.prepare(
+        `SELECT module_order_no FROM hw_signals WHERE hw_import_id=? AND station_address=? AND slot=? AND subslot_no IS NOT DISTINCT FROM ? LIMIT 1`
+      ).get(importId, addr, slot, subslot);
+    }
 
     let channelCount = existing.length;
     let slotSignalType = null;
     let slotDefaultDatatype = null;
+    let slotChannelGroups = null;
     if (slotMeta && slotMeta.module_order_no) {
-      const tpl = await db.prepare('SELECT channel_count, signal_type, default_datatype FROM hw_module_templates WHERE order_no=?').get(slotMeta.module_order_no);
+      const tpl = await db.prepare('SELECT channel_count, signal_type, default_datatype, channel_groups FROM hw_module_templates WHERE order_no=?').get(slotMeta.module_order_no);
       console.log(`[Channels] slot=${slot} order_no="${slotMeta.module_order_no}" found_template=${!!tpl} channel_count=${tpl?.channel_count || 'N/A'}`);
       if (tpl && tpl.channel_count > 0) channelCount = tpl.channel_count;
-      if (tpl) { slotSignalType = tpl.signal_type; slotDefaultDatatype = tpl.default_datatype; }
+      if (tpl) { slotSignalType = tpl.signal_type; slotDefaultDatatype = tpl.default_datatype; slotChannelGroups = tpl.channel_groups; }
     } else {
       console.log(`[Channels] slot=${slot} no slotMeta or module_order_no is null`);
     }
@@ -2808,19 +3277,51 @@ async function handleGetSlotChannels(req, res) {
     const isMixed = slotSignalType === 'MIXED';
     const isDigitalMixed = isMixed && !slotDefaultDatatype;
     const halfCount = isDigitalMixed ? Math.floor(channelCount / 2) : 0;
+
+    // Mixed-datatype channel groups: a module split into multiple groups per direction
+    // (e.g. IO-Link 1/1 Byte: 1 Byte channel + 8 Bool channels) carries each channel's
+    // OWN datatype instead of one uniform default_datatype for the whole slot. Only
+    // diverges from the legacy uniform logic when there's actually more than one group
+    // — a single-group (or missing) channel_groups falls through unchanged.
+    const cg = normalizeChannelGroups({ channel_groups: slotChannelGroups });
+    const groupCount = cg.input.length + cg.output.length;
+    const inputChannelTotal = totalsFromGroups(cg.input).channels;
+    const outputChannelTotal = totalsFromGroups(cg.output).channels;
+
+    function legacyDefaultType(ch) {
+      if (isDigitalMixed) return ch < halfCount ? 'DI' : 'DO';
+      if (slotSignalType === 'PA' || slotSignalType === 'AI' || slotSignalType === 'AO') return slotSignalType;
+      if (isMixed && slotDefaultDatatype) return slotDefaultDatatype.toUpperCase();
+      return null;
+    }
+
+    // Input/Output flag per channel. channel_groups already carries this split (input
+    // channels numbered first, output channels after — same flat numbering CFG
+    // generation and connections.js use), so prefer it whenever it actually describes
+    // some channels. Falls back to the signal-type heuristic for slots with no
+    // addressable bytes of their own (e.g. a GSD-PA function-count slot, where
+    // "channel" means function index, not a process-image channel).
+    function resolveDirection(ch) {
+      if (inputChannelTotal + outputChannelTotal > 0) return ch < inputChannelTotal ? 'IN' : 'OUT';
+      if (isDigitalMixed) return ch < halfCount ? 'IN' : 'OUT';
+      if (slotSignalType) return /^(AO|DO|QB|Q|BO)$/i.test(slotSignalType) ? 'OUT' : 'IN';
+      return null;
+    }
+
     const byChannel = new Map(existing.map(r => [r.channel, r]));
     const channels = [];
     for (let ch = 0; ch < channelCount; ch++) {
       const row = byChannel.get(ch);
       let defaultType;
-      if (isDigitalMixed) {
-        defaultType = ch < halfCount ? 'DI' : 'DO';
-      } else if (slotSignalType === 'PA' || slotSignalType === 'AI' || slotSignalType === 'AO') {
-        defaultType = slotSignalType;
-      } else if (isMixed && slotDefaultDatatype) {
-        defaultType = slotDefaultDatatype.toUpperCase();
+      if (groupCount > 1) {
+        const dirGroups = ch < inputChannelTotal ? cg.input : cg.output;
+        const localIdx  = ch < inputChannelTotal ? ch : ch - inputChannelTotal;
+        const found = resolveChannelInGroup(dirGroups, localIdx);
+        defaultType = (found && found.group.datatype && found.group.datatype !== 'Mixed')
+          ? found.group.datatype.toUpperCase()
+          : legacyDefaultType(ch);
       } else {
-        defaultType = null;
+        defaultType = legacyDefaultType(ch);
       }
       channels.push({
         channel:     ch,
@@ -2828,11 +3329,15 @@ async function handleGetSlotChannels(req, res) {
         tag:         row ? row.tag         : null,
         description: row ? row.description : null,
         signal_type: row ? (row.signal_type || defaultType) : defaultType,
+        direction:   resolveDirection(ch),
       });
     }
     // Also append any extra rows beyond channelCount (e.g. from Excel import)
     for (const row of existing) {
-      if (row.channel >= channelCount) channels.push({ channel: row.channel, id: row.id, tag: row.tag, description: row.description, signal_type: row.signal_type });
+      if (row.channel >= channelCount) channels.push({
+        channel: row.channel, id: row.id, tag: row.tag, description: row.description, signal_type: row.signal_type,
+        direction: row.signal_type ? (/^(AO|DO|QB|Q|BO)$/i.test(row.signal_type) ? 'OUT' : 'IN') : null,
+      });
     }
 
     res.json(channels);
@@ -2850,7 +3355,7 @@ router.get('/imports/:id/all-slot-channels', async (req, res) => {
 
     // Query pre-computed view (all grouping done by PostgreSQL)
     const rows = await db.prepare(`
-      SELECT station_address, station_name, slot, channel, tag, description, signal_type
+      SELECT station_address, station_name, slot, subslot_no, channel, tag, description, signal_type, module_order_no, pa_profile
       FROM symbol_table_flat
       WHERE hw_import_id = ?
     `).all(importId);
@@ -2859,7 +3364,31 @@ router.get('/imports/:id/all-slot-channels', async (req, res) => {
       return res.json([]);
     }
 
-    // Single pass to build result structure (minimal processing)
+    // Real per-slot/subslot base addresses — the same allocator the Configure screen
+    // and CFG generation use, so a channel on a subslot (e.g. an IO-Link port) gets
+    // its actual byte address here too, not just a per-card-local channel offset.
+    const stations  = await buildAllocatedStations(db, importId);
+    const tplRows   = await db.prepare('SELECT order_no, signal_type, in_identifier, out_identifier, channel_groups FROM hw_module_templates').all();
+    const templateMap = new Map(tplRows.map(t => [t.order_no, t]));
+
+    function baseFor(stationAddr, slot, subslotNo, isOutput) {
+      const station = stations.get(stationAddr);
+      const slotObj = station && station.slots.get(slot);
+      if (!slotObj) return 0;
+      if (subslotNo != null && Array.isArray(slotObj.subslots)) {
+        const ss = slotObj.subslots.find(s => s.subslotNo === subslotNo);
+        if (ss) {
+          const b = isOutput ? ss.outputAddr : ss.inputAddr;
+          if (b != null) return b;
+        }
+      }
+      const b = isOutput ? slotObj.outputAddr : slotObj.inputAddr;
+      return b != null ? b : 0;
+    }
+
+    // Single pass to build result structure. Channels are grouped by (slot, subslot_no)
+    // — two subslots of the same slot (e.g. IO-Link port 4 and port 5) each get their
+    // own bucket instead of colliding under one "slot" entry.
     const stationMap = new Map();
 
     for (const row of rows) {
@@ -2872,15 +3401,27 @@ router.get('/imports/:id/all-slot-channels', async (req, res) => {
       }
 
       const station = stationMap.get(row.station_address);
-      if (!station.slots.has(row.slot)) {
-        station.slots.set(row.slot, { slot: row.slot, channels: [] });
+      const slotKey = `${row.slot}:${row.subslot_no == null ? '' : row.subslot_no}`;
+      if (!station.slots.has(slotKey)) {
+        station.slots.set(slotKey, { slot: row.slot, subslot: row.subslot_no, channels: [] });
       }
 
-      station.slots.get(row.slot).channels.push({
+      const isOutput   = row.signal_type && /^(AO|DO|Q|BO|QB)$/i.test(row.signal_type);
+      // A PA transmitter slot's own module_order_no is the generic GSD device path;
+      // the resolved profile (pa_profile) is the template that actually carries the
+      // catalogue's in_identifier/out_identifier (e.g. "ID"), so it takes priority.
+      const identOrderNo = row.pa_profile || row.module_order_no;
+      const identifier = resolveHwIdentifier(templateMap, identOrderNo, row.signal_type);
+      const base       = baseFor(row.station_address, row.slot, row.subslot_no, isOutput);
+      const address    = hwSignalToAddr(row.station_address, row.slot, row.channel || 0, row.signal_type, identifier, base,
+                            findTemplate(templateMap, identOrderNo));
+
+      station.slots.get(slotKey).channels.push({
         channel: row.channel,
         tag: row.tag,
         description: row.description,
         signal_type: row.signal_type,
+        address,
       });
     }
 
@@ -2889,7 +3430,8 @@ router.get('/imports/:id/all-slot-channels', async (req, res) => {
       .map(station => ({
         stationAddress: station.stationAddress,
         stationName: station.stationName,
-        slots: Array.from(station.slots.values()).sort((a, b) => a.slot - b.slot),
+        slots: Array.from(station.slots.values())
+          .sort((a, b) => a.slot - b.slot || (a.subslot || 0) - (b.subslot || 0)),
       }));
 
     res.json(result);
@@ -3002,13 +3544,16 @@ router.post('/imports/:id/generate', async (req, res) => {
 
     // Load per-subslot profiles for all stations in this import
     const subslotRows = await db.prepare(
-      'SELECT station_address, slot, subslot_no, pa_profile, label, local_address FROM hw_slot_subslots WHERE hw_import_id=? ORDER BY station_address, slot, subslot_no'
+      'SELECT station_address, slot, subslot_no, pa_profile, child_order_no, label, local_address, pip_no FROM hw_slot_subslots WHERE hw_import_id=? ORDER BY station_address, slot, subslot_no'
     ).all(importId);
     const subslotMap = new Map();
     for (const r of subslotRows) {
       const key = `${r.station_address}:${r.slot}`;
       if (!subslotMap.has(key)) subslotMap.set(key, []);
-      subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null, label: r.label || null, localAddress: r.local_address != null ? r.local_address : null, symbols: [] });
+      // pa_profile is only populated for non-AUTOCREATED (user-selectable) positions —
+      // a FIXED default child carries its identity only in child_order_no, so the
+      // allocator (paProfile||childOrderNo) needs both to address every real subslot.
+      subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null, childOrderNo: r.child_order_no || null, label: r.label || null, localAddress: r.local_address != null ? r.local_address : null, pipNo: r.pip_no != null ? r.pip_no : null, symbols: [] });
     }
 
     const controllerId = hwImport.hw_controller_id || null;
@@ -3071,6 +3616,37 @@ router.post('/imports/:id/generate', async (req, res) => {
         if (ss) {
           ss.symbols.push({ channel: sig.channel, tag: sig.tag, desc: sig.description, signalType: sig.signal_type });
         }
+        // Fallback identity candidate: a module (e.g. a single-profile PA transmitter)
+        // whose lone hw_signals row got auto-routed from subslot_no=NULL to its one
+        // function subslot (assignSlotSignalsToFunctionSubslot) never satisfies the
+        // "subslot_no IS NULL" gate above, so the slot would otherwise keep its
+        // initialized null identity. Its module_order_no is still the slot's own
+        // (un-patched) device — unlike a genuine subslot child (e.g. an IO-Link port)
+        // whose module_order_no was rewritten to the child's own order_no via
+        // handlePatchSlotChannel — so only capture from rows that still match the
+        // slot's un-patched value.
+        const childOrderNo = ss ? ss.childOrderNo : null;
+        if (!slotObj._identityFallback && sig.module_order_no && sig.module_order_no !== childOrderNo) {
+          slotObj._identityFallback = sig;
+        }
+      }
+    }
+
+    // Backfill identity for slots that never had a subslot_no==NULL row to capture it
+    // from (see the fallback candidate collection above) — generic, applies to any
+    // single-function-subslot module, not just CFU_PA.
+    for (const station of stations.values()) {
+      for (const slotObj of station.slots.values()) {
+        if (slotObj.orderNo == null && slotObj._identityFallback) {
+          const sig = slotObj._identityFallback;
+          slotObj.orderNo        = sig.module_order_no;
+          slotObj.name           = sig.module_name;
+          slotObj.pipNo          = sig.pip_no != null ? sig.pip_no : null;
+          slotObj.potentialGroup = sig.potential_group != null ? sig.potential_group : null;
+          slotObj.paProfile      = sig.pa_profile || null;
+          slotObj.mlfb           = sig.station_mlfb || null;
+        }
+        delete slotObj._identityFallback;
       }
     }
 
@@ -3115,15 +3691,15 @@ router.get('/imports/:id/cfgs/:cfgId/download', async (req, res) => {
     const importId = parseInt(req.params.id, 10);
     const cfgId    = parseInt(req.params.cfgId, 10);
     const row      = await db.prepare(`
-      SELECT cfg.cfg_text, ctrl.T16_Controller_TagName
+      SELECT cfg.cfg_text, ctrl.T16_Controller_TagName AS tag_name
       FROM hw_generated_cfgs cfg
       JOIN hw_imports imp ON imp.id = cfg.hw_import_id
-      LEFT JOIN hw_controllers ctrl ON ctrl.project_id = imp.project_id
-      WHERE cfg.id = ?`).get(cfgId);
+      LEFT JOIN hw_controllers ctrl ON ctrl.id = imp.hw_controller_id
+      WHERE cfg.id = ? AND cfg.hw_import_id = ?`).get(cfgId, importId);
     if (!row) return err(res, 404, 'CFG not found');
 
-    const tagName = row.T16_Controller_TagName || 'HW_Config';
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    const tagName = row.tag_name || 'HW_Config';
+    res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', `attachment; filename="${tagName}.cfg"`);
     res.send(row.cfg_text);
   } catch (e) { err(res, 500, e.message); }
@@ -4195,130 +4771,8 @@ router.post('/imports/:id/import', upload.single('file'), async (req, res) => {
   } catch (e) { err(res, 500, e.message); }
 });
 
-// GET /hw-config/templates/io-list-excel — Download Excel template with AS01 IOLink/CFU configuration
-router.get('/templates/io-list-excel', async (req, res) => {
-  try {
-    const db = getDb();
-
-    // Get AS01 channel-level data (all signals with tags for IOLink/CFU)
-    const signals = await db.prepare(`
-      SELECT
-        s.station_address,
-        s.station_name,
-        s.ip_address,
-        s.subsystem_no,
-        s.router_address,
-        s.slot,
-        s.module_order_no,
-        s.module_name,
-        s.tag,
-        s.signal_type,
-        s.description
-      FROM hw_signals s
-      WHERE s.station_name LIKE '%AS01%'
-        AND s.slot > 0
-      ORDER BY s.station_address, s.slot, s.tag
-    `).all();
-
-    // Create workbook
-    const workbook = new ExcelJS.Workbook();
-    const worksheet = workbook.addWorksheet('HW IO List');
-
-    // Define headers matching the export structure
-    const headers = [
-      'Station Address',
-      'Station Name',
-      'IP Address',
-      'Subsystem No',
-      'Router Address',
-      'Slot',
-      'Module Order No',
-      'Module Name',
-      'Channel',
-      'Tag',
-      'Signal Type',
-      'Description'
-    ];
-
-    // Add header row with styling
-    const headerRow = worksheet.addRow(headers);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF366092' } };
-
-    // Set column widths
-    worksheet.columns = [
-      { width: 16 },
-      { width: 18 },
-      { width: 15 },
-      { width: 12 },
-      { width: 15 },
-      { width: 6 },
-      { width: 28 },
-      { width: 22 },
-      { width: 8 },
-      { width: 20 },
-      { width: 14 },
-      { width: 24 }
-    ];
-
-    // Freeze header row
-    worksheet.views = [{ state: 'frozen', ySplit: 1 }];
-
-    // Add AS01 signal/channel data
-    let channelNum = 0;
-    let lastSlot = null;
-    for (const sig of signals) {
-      if (sig.slot !== lastSlot) {
-        channelNum = 0;
-        lastSlot = sig.slot;
-      }
-
-      worksheet.addRow([
-        sig.station_address,       // Station Address
-        sig.station_name,          // Station Name
-        sig.ip_address || '',      // IP Address
-        sig.subsystem_no || '',    // Subsystem No
-        sig.router_address || '',  // Router Address
-        sig.slot,                  // Slot
-        sig.module_order_no || '', // Module Order No
-        sig.module_name || '',     // Module Name
-        sig.tag ? channelNum : '', // Channel (only if tag exists)
-        sig.tag || '',             // Tag
-        sig.signal_type || '',     // Signal Type
-        sig.description || ''      // Description
-      ]);
-
-      if (sig.tag) channelNum++;
-    }
-
-    // Add 10 blank rows for user to fill
-    const firstSig = signals[0];
-    if (firstSig) {
-      for (let i = 0; i < 10; i++) {
-        worksheet.addRow([
-          firstSig.station_address,
-          firstSig.station_name,
-          firstSig.ip_address || '',
-          firstSig.subsystem_no || '',
-          firstSig.router_address || '',
-          '', // Slot
-          '', // Module Order No
-          '', // Module Name
-          '', // Channel
-          '', // Tag
-          '', // Signal Type
-          ''  // Description
-        ]);
-      }
-    }
-
-    // Set response headers
-    res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    res.setHeader('Content-Disposition', `attachment; filename="HW_IO_List_AS01_Template.xlsx"`);
-
-    // Write and end response properly
-    await workbook.xlsx.write(res);
-  } catch (e) { err(res, 500, e.message); }
-});
-
 module.exports = router;
+// Default-tree helpers, exposed for scripts/tests (backfills of stations created before
+// IO-list import seeded catalogue default slots).
+module.exports.seedStationDefaultSlots = seedStationDefaultSlots;
+module.exports.materializeSlotDefaultSubslots = materializeSlotDefaultSubslots;

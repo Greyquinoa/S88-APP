@@ -374,7 +374,7 @@ export default function CatalogueGrid({
   const [quickFilter, setQuickFilter] = useState("");
   const [assignTarget, setAssignTarget] = useState(null);
   const [configureTarget, setConfigureTarget] = useState(null);
-  const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'family'
+  const [viewMode, setViewMode] = useState('family'); // 'grid' or 'family'
 
   const allSigTypes = sigTypes && sigTypes.length ? sigTypes : SIG_TYPES;
 
@@ -588,7 +588,7 @@ export default function CatalogueGrid({
                 transition: 'color 0.3s ease'
               }}
             >
-              Grid
+              List
             </button>
 
             {/* Family button */}
@@ -697,6 +697,150 @@ export default function CatalogueGrid({
   );
 }
 
+// ── Channel Groups editor (mixed-datatype I/O layout, one repeatable table per direction) ──
+// A module's channels no longer have to share one datatype/byte-size per direction —
+// e.g. IO-Link 1/1 Byte: 9 input channels in 2 bytes, 1 channel Byte + 8 channels Bool.
+// Each row is a channel group: start byte, channel count, datatype, identifier, bytes.
+// Bytes are computed from channels × datatype size for fixed-size types; left editable
+// for 'Mixed' (the CFG-import fallback placeholder with no per-channel breakdown yet).
+
+const CHANNEL_GROUP_DATATYPES = ['Bool', 'Byte', 'Word', 'Int', 'DWord', 'Real', 'Mixed'];
+const CHANNEL_GROUP_BYTES_PER_CHANNEL = { Bool: 1 / 8, Byte: 1, Word: 2, Int: 2, DWord: 4, Real: 4, Mixed: null };
+
+function computeChannelGroupBytes(group) {
+  const perCh = CHANNEL_GROUP_BYTES_PER_CHANNEL[group.datatype];
+  if (perCh == null) return Number(group.bytes) || 0; // Mixed: no formula, keep explicit value
+  return Math.ceil((Number(group.channels) || 0) * perCh);
+}
+
+// Sum channels/bytes across one direction's group rows — used for both each
+// section's own "Total: N channels · M bytes" line and the combined Input/Output
+// byte tally shown at the bottom of the Overview tab.
+function totalsFromChannelGroupRows(rows) {
+  const list = Array.isArray(rows) ? rows : [];
+  return {
+    channels: list.reduce((s, g) => s + (Number(g.channels) || 0), 0),
+    bytes: list.reduce((s, g) => s + (Number(g.bytes) || 0), 0),
+  };
+}
+
+// Non-blocking validation, mirroring this codebase's warning-not-hard-error philosophy
+// (see cfgGenerator.js resolveIdentifier's docstring): overlapping byte ranges or
+// duplicate identifiers within a direction are flagged, not prevented outright.
+function validateChannelGroups(rows) {
+  const issues = [];
+  const ranges = rows.map(g => ({ start: Number(g.startByte) || 1, end: (Number(g.startByte) || 1) + computeChannelGroupBytes(g) }));
+  for (let i = 0; i < ranges.length; i++) {
+    for (let j = i + 1; j < ranges.length; j++) {
+      if (ranges[i].start < ranges[j].end && ranges[j].start < ranges[i].end) {
+        issues.push(`Rows ${i + 1} and ${j + 1} overlap in byte range`);
+      }
+    }
+  }
+  const idents = rows.map(g => (g.identifier || '').trim()).filter(Boolean);
+  const dupes = idents.filter((v, i) => idents.indexOf(v) !== i);
+  if (dupes.length > 0) issues.push(`Duplicate identifier: ${[...new Set(dupes)].join(', ')}`);
+  return issues;
+}
+
+const channelGroupInputStyle = {
+  width: '100%',
+  padding: '6px 6px',
+  fontSize: '13px',
+  border: '1px solid #d1d5db',
+  borderRadius: '5px',
+  fontFamily: 'ui-monospace, monospace',
+};
+
+function ChannelGroupsEditor({ direction, groups, onSave }) {
+  const [rows, setRows] = React.useState(groups || []);
+  React.useEffect(() => { setRows(groups || []); }, [groups]);
+
+  const totals = totalsFromChannelGroupRows(rows);
+  const issues = validateChannelGroups(rows);
+
+  function updateRow(idx, field, value) {
+    setRows(prev => prev.map((g, i) => {
+      if (i !== idx) return g;
+      const updated = { ...g, [field]: value };
+      if (field === 'channels' || field === 'datatype') updated.bytes = computeChannelGroupBytes(updated);
+      return updated;
+    }));
+  }
+
+  function commit(next) { onSave(next); }
+
+  function addRow() {
+    const nextStart = rows.reduce((max, g) => Math.max(max, (Number(g.startByte) || 1) + (Number(g.bytes) || 0)), 1);
+    const next = [...rows, { startByte: nextStart, channels: 0, datatype: 'Byte', identifier: '', bytes: 0 }];
+    setRows(next);
+    commit(next);
+  }
+
+  function deleteRow(idx) {
+    const next = rows.filter((_, i) => i !== idx);
+    setRows(next);
+    commit(next);
+  }
+
+  return (
+    <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 12, marginBottom: 12 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, textTransform: 'capitalize', color: '#111' }}>{direction}</div>
+      {rows.length > 0 && (
+        <div style={{ display: 'grid', gridTemplateColumns: '72px 72px 100px 84px 64px 28px', gap: 6, fontSize: 11, fontWeight: 600, color: '#6b7280', marginBottom: 4 }}>
+          <div>Start byte</div><div>Channels</div><div>Data type</div><div>Identifier</div><div>Bytes</div><div></div>
+        </div>
+      )}
+      {rows.map((g, idx) => (
+        <div key={idx} style={{ display: 'grid', gridTemplateColumns: '72px 72px 100px 84px 64px 28px', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+          <input type="number" min="1" value={g.startByte}
+            onChange={e => updateRow(idx, 'startByte', parseInt(e.target.value, 10) || 1)}
+            onBlur={() => commit(rows)}
+            style={channelGroupInputStyle} />
+          <input type="number" min="0" value={g.channels}
+            onChange={e => updateRow(idx, 'channels', parseInt(e.target.value, 10) || 0)}
+            onBlur={() => commit(rows)}
+            style={channelGroupInputStyle} />
+          <select value={g.datatype}
+            onChange={e => { updateRow(idx, 'datatype', e.target.value); }}
+            onBlur={() => commit(rows)}
+            style={channelGroupInputStyle}>
+            {CHANNEL_GROUP_DATATYPES.map(dt => <option key={dt} value={dt}>{dt}</option>)}
+          </select>
+          <input type="text" maxLength="4" value={g.identifier || ''}
+            onChange={e => updateRow(idx, 'identifier', e.target.value.toUpperCase())}
+            onBlur={() => commit(rows)}
+            placeholder="auto"
+            title="SYMBOL-line identifier for this group (e.g. I, IB, IW). Blank = inherit signal-type default."
+            style={{ ...channelGroupInputStyle, textTransform: 'uppercase' }} />
+          <input type="number" min="0" value={g.bytes}
+            onChange={e => updateRow(idx, 'bytes', parseInt(e.target.value, 10) || 0)}
+            onBlur={() => commit(rows)}
+            disabled={CHANNEL_GROUP_BYTES_PER_CHANNEL[g.datatype] != null}
+            title={CHANNEL_GROUP_BYTES_PER_CHANNEL[g.datatype] != null ? 'Computed from channels × datatype size' : 'No formula for Mixed — set explicitly'}
+            style={{ ...channelGroupInputStyle, opacity: CHANNEL_GROUP_BYTES_PER_CHANNEL[g.datatype] != null ? 0.6 : 1 }} />
+          <button className="ig-delete-btn" onClick={() => deleteRow(idx)} title="Delete row">
+            <i className="ti ti-trash" aria-hidden="true" />
+            <span className="ig-delete-sr">Delete row</span>
+          </button>
+        </div>
+      ))}
+      <button onClick={addRow}
+        style={{ fontSize: 12, padding: '4px 10px', border: '1px dashed #9ca3af', borderRadius: 6, background: 'none', cursor: 'pointer', marginTop: 4, color: '#374151' }}>
+        + Add {direction} row
+      </button>
+      <div style={{ fontSize: 12, color: '#6b7280', marginTop: 8 }}>
+        Total: {totals.channels} channel{totals.channels !== 1 ? 's' : ''} · {totals.bytes} byte{totals.bytes !== 1 ? 's' : ''}
+      </div>
+      {issues.length > 0 && (
+        <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 6 }}>
+          {issues.map((msg, i) => <div key={i}>⚠ {msg}</div>)}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Configure Modal ──────────────────────────────────────────────────────────
 
 function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssign, onAutoSlotConfig, onPatchTemplate, onClose, onAddCompat, onRemoveCompat }) {
@@ -709,12 +853,16 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
   const [showVisibilityPicker, setShowVisibilityPicker] = React.useState(false);
 
   // Editable fields state
-  const [channelCount, setChannelCount] = React.useState(data.channel_count || 0);
-  const [inputBytes, setInputBytes] = React.useState(data.input_bytes || 0);
-  const [outputBytes, setOutputBytes] = React.useState(data.output_bytes || 0);
-  const [inIdentifier, setInIdentifier] = React.useState(data.in_identifier || '');
-  const [outIdentifier, setOutIdentifier] = React.useState(data.out_identifier || '');
-  const [defaultDatatype, setDefaultDatatype] = React.useState(data.default_datatype || '');
+  const [inputGroups, setInputGroups] = React.useState((data.channel_groups && data.channel_groups.input) || []);
+  const [outputGroups, setOutputGroups] = React.useState((data.channel_groups && data.channel_groups.output) || []);
+  React.useEffect(() => {
+    setInputGroups((data.channel_groups && data.channel_groups.input) || []);
+    setOutputGroups((data.channel_groups && data.channel_groups.output) || []);
+  }, [data.channel_groups]);
+
+  function saveChannelGroups(nextInput, nextOutput) {
+    onPatchTemplate(data, { channel_groups: { input: nextInput, output: nextOutput } });
+  }
 
   const isStation = data.hw_category === 'station';
   const isSlot = data.hw_category === 'slot';
@@ -735,27 +883,6 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
       .catch(e => { console.warn("Failed to load parameters:", e); setParams(null); })
       .finally(() => setParamsLoading(false));
   }, [data.id]);
-
-  // Handle field changes and save to database
-  const handleFieldChange = (field, value) => {
-    const patch = {};
-
-    // Validate numeric fields
-    if (field === 'channel_count' || field === 'input_bytes' || field === 'output_bytes') {
-      const numValue = parseInt(value, 10);
-      if (isNaN(numValue) || numValue < 0) return;
-      patch[field] = numValue;
-    } else if (field === 'default_datatype') {
-      // PCS7 datatypes are case-sensitive PascalCase ("Word", not "WORD"), unlike
-      // the SYMBOL-line identifiers below.
-      patch[field] = value.trim() || null;
-    } else {
-      patch[field] = value.trim().toUpperCase() || null;
-    }
-
-    // Save to database
-    onPatchTemplate(data, patch);
-  };
 
   return (
     <div style={{
@@ -872,162 +999,41 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
               <div>
                 <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: '#111' }}>Module Details</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
-                  {/* Row 1: Channels (full width) */}
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Channels</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={channelCount}
-                      onChange={e => setChannelCount(e.target.value)}
-                      onBlur={e => handleFieldChange('channel_count', e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') handleFieldChange('channel_count', e.target.value);
-                        if (e.key === 'Escape') setChannelCount(data.channel_count || 0);
-                      }}
-                      style={{
-                        width: '100%',
-                        padding: '8px 8px',
-                        fontSize: '14px',
-                        border: '1px solid #d1d5db',
-                        borderRadius: '6px',
-                        fontWeight: 500,
-                      }}
-                    />
-                  </div>
+                  {/* Channel groups: repeatable per-direction tables replacing the old
+                      single Channels/Input Bytes/Output Bytes/Identifier fields, so a
+                      module can mix datatypes within one direction. */}
+                  <ChannelGroupsEditor
+                    direction="input"
+                    groups={inputGroups}
+                    onSave={(next) => { setInputGroups(next); saveChannelGroups(next, outputGroups); }}
+                  />
+                  <ChannelGroupsEditor
+                    direction="output"
+                    groups={outputGroups}
+                    onSave={(next) => { setOutputGroups(next); saveChannelGroups(inputGroups, next); }}
+                  />
 
-                  {/* Row 2: Input Bytes & Output Bytes (2 columns) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                  {/* Combined byte tally across both directions */}
+                  <div style={{
+                    display: 'flex',
+                    gap: '24px',
+                    padding: '12px 14px',
+                    background: '#f9fafb',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '8px',
+                  }}>
                     <div>
-                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Input Bytes</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={inputBytes}
-                        onChange={e => setInputBytes(e.target.value)}
-                        onBlur={e => handleFieldChange('input_bytes', e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') handleFieldChange('input_bytes', e.target.value);
-                          if (e.key === 'Escape') setInputBytes(data.input_bytes || 0);
-                        }}
-                        style={{
-                          width: '100%',
-                          padding: '8px 8px',
-                          fontSize: '14px',
-                          fontFamily: 'monospace',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '6px',
-                          fontWeight: 500,
-                        }}
-                      />
+                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280' }}>Total Input Bytes</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#111', fontFamily: 'ui-monospace, monospace' }}>
+                        {totalsFromChannelGroupRows(inputGroups).bytes}
+                      </div>
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Output Bytes</label>
-                      <input
-                        type="number"
-                        min="0"
-                        value={outputBytes}
-                        onChange={e => setOutputBytes(e.target.value)}
-                        onBlur={e => handleFieldChange('output_bytes', e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') handleFieldChange('output_bytes', e.target.value);
-                          if (e.key === 'Escape') setOutputBytes(data.output_bytes || 0);
-                        }}
-                        style={{
-                          width: '100%',
-                          padding: '8px 8px',
-                          fontSize: '14px',
-                          fontFamily: 'monospace',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '6px',
-                          fontWeight: 500,
-                        }}
-                      />
+                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280' }}>Total Output Bytes</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#111', fontFamily: 'ui-monospace, monospace' }}>
+                        {totalsFromChannelGroupRows(outputGroups).bytes}
+                      </div>
                     </div>
-                  </div>
-
-                  {/* Row 3: Output Identifier & Input Identifier (2 columns) */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                    <div>
-                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Output Identifier</label>
-                      <input
-                        type="text"
-                        maxLength="4"
-                        value={outIdentifier}
-                        onChange={e => setOutIdentifier(e.target.value.toUpperCase())}
-                        onBlur={e => handleFieldChange('out_identifier', e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') handleFieldChange('out_identifier', e.target.value);
-                          if (e.key === 'Escape') setOutIdentifier(data.out_identifier || '');
-                        }}
-                        placeholder="auto"
-                        title="SYMBOL-line output identifier (e.g. Q, QW). Blank = inherit signal-type default."
-                        style={{
-                          width: '100%',
-                          padding: '8px 8px',
-                          fontSize: '14px',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '6px',
-                          fontWeight: 500,
-                          textTransform: 'uppercase',
-                          fontFamily: 'ui-monospace, monospace',
-                        }}
-                      />
-                    </div>
-
-                    <div>
-                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Input Identifier</label>
-                      <input
-                        type="text"
-                        maxLength="4"
-                        value={inIdentifier}
-                        onChange={e => setInIdentifier(e.target.value.toUpperCase())}
-                        onBlur={e => handleFieldChange('in_identifier', e.target.value)}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') handleFieldChange('in_identifier', e.target.value);
-                          if (e.key === 'Escape') setInIdentifier(data.in_identifier || '');
-                        }}
-                        placeholder="auto"
-                        title="SYMBOL-line input identifier (e.g. I, IW). Blank = inherit signal-type default."
-                        style={{
-                          width: '100%',
-                          padding: '8px 8px',
-                          fontSize: '14px',
-                          border: '1px solid #d1d5db',
-                          borderRadius: '6px',
-                          fontWeight: 500,
-                          textTransform: 'uppercase',
-                          fontFamily: 'ui-monospace, monospace',
-                        }}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Row 4: Default DataType (full width) */}
-                  <div>
-                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#6b7280', display: 'block', marginBottom: '6px' }}>Default DataType</label>
-                    <input
-                      type="text"
-                      value={defaultDatatype}
-                      onChange={e => setDefaultDatatype(e.target.value)}
-                      onBlur={e => handleFieldChange('default_datatype', e.target.value)}
-                      onKeyDown={e => {
-                        if (e.key === 'Enter') handleFieldChange('default_datatype', e.target.value);
-                        if (e.key === 'Escape') setDefaultDatatype(data.default_datatype || '');
-                      }}
-                      placeholder="e.g. Real, Int, Bool, Word, DoubleInt"
-                      title="Default PCS7 datatype for IOTags from this module. Examples: Bool, Real, Int, Word, DoubleInt, DoubleWord, DWord. Leave blank to use fallback (Bool)."
-                      style={{
-                        width: '100%',
-                        padding: '8px 8px',
-                        fontSize: '14px',
-                        border: '1px solid #d1d5db',
-                        borderRadius: '6px',
-                        fontWeight: 500,
-                        fontFamily: 'ui-monospace, monospace',
-                      }}
-                    />
                   </div>
                 </div>
               </div>

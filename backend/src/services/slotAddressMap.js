@@ -37,14 +37,14 @@ async function buildAllocatedStations(db, importId) {
             slot, module_order_no, pip_no, pa_profile
      FROM hw_signals
      WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER'
-     ORDER BY station_address, slot`
+     ORDER BY station_address, slot, (subslot_no IS NOT NULL)`
   ).all(importId);
 
   const tplRows     = await db.prepare('SELECT * FROM hw_module_templates').all();
   const templateMap = new Map(tplRows.map(t => [t.order_no, t]));
 
   const subslotRows = await db.prepare(
-    `SELECT station_address, slot, subslot_no, pa_profile
+    `SELECT station_address, slot, subslot_no, pa_profile, child_order_no
      FROM hw_slot_subslots WHERE hw_import_id=?
      ORDER BY station_address, slot, subslot_no`
   ).all(importId);
@@ -52,7 +52,12 @@ async function buildAllocatedStations(db, importId) {
   for (const r of subslotRows) {
     const key = `${r.station_address}:${r.slot}`;
     if (!subslotMap.has(key)) subslotMap.set(key, []);
-    subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null });
+    // pa_profile is only populated for non-AUTOCREATED (user-selectable) positions —
+    // a FIXED default child (e.g. an IO-Link master's Status/Control module) carries
+    // its identity only in child_order_no, so the allocator (which resolves the
+    // template via paProfile||childOrderNo) needs both to give every real subslot an
+    // address, not just the ones a user could reassign.
+    subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null, childOrderNo: r.child_order_no || null });
   }
 
   const stations = new Map();
@@ -70,6 +75,10 @@ async function buildAllocatedStations(db, importId) {
         slots: new Map(),
       });
     }
+    // First row wins, and the ORDER BY above puts the slot's own header row
+    // (subslot_no IS NULL) ahead of its subslot rows — those carry the SUBSLOT's
+    // order_no, which would otherwise resolve the wrong template and mis-size every
+    // downstream address. Slots with no header row still fall back to their subslot row.
     if (!stations.get(addr).slots.has(sig.slot)) {
       stations.get(addr).slots.set(sig.slot, {
         slot: sig.slot, orderNo: sig.module_order_no,
@@ -97,10 +106,15 @@ async function buildAllocatedStations(db, importId) {
 
 /**
  * Per-slot base byte addresses for an import, keyed "<stationAddr>:<slot>".
- * Values: { inputAddr, outputAddr, subslotAddrs }, any of which may be null when
- * the slot uses no bytes in that direction.
+ * Values: { inputAddr, outputAddr, subslotAddrs, subslots }, any of which may be
+ * null when the slot uses no bytes in that direction.
  *
- * @returns {Promise<Map<string, {inputAddr:?number, outputAddr:?number, subslotAddrs:?Array}>>}
+ * `subslots` carries each subslot's own inputAddr/outputAddr (generic — IO-Link
+ * ports, or any other multi-subslot module — enriched in-place by
+ * allocateSubslotAddresses); `subslotAddrs` is the separate PA-profile
+ * function-subslot addressing hwAddressEngine builds for e.g. CFU_PA.
+ *
+ * @returns {Promise<Map<string, {inputAddr:?number, outputAddr:?number, subslotAddrs:?Array, subslots:?Array}>>}
  */
 async function loadSlotAddressBases(db, importId) {
   const bases = new Map();
@@ -112,6 +126,7 @@ async function loadSlotAddressBases(db, importId) {
         inputAddr:    slot.inputAddr  != null ? slot.inputAddr  : null,
         outputAddr:   slot.outputAddr != null ? slot.outputAddr : null,
         subslotAddrs: slot.subslotAddrs || null,
+        subslots:     slot.subslots || null,
       });
     }
   }
@@ -120,13 +135,24 @@ async function loadSlotAddressBases(db, importId) {
 
 /**
  * The base byte for one signal, picking the direction that matches its type.
- * Returns 0 when the slot has no allocated base, preserving the previous
- * channel-only behaviour rather than dropping the address entirely.
+ * When `subslotNo` is given and that subslot carries its own allocated address
+ * (e.g. an IO-Link port), it wins over the slot's own base — a subslot's
+ * channels are numbered from 0 within the SUBSLOT's own address range, not the
+ * slot's (mirrors hwConfig.js's /imports/:id/all-slot-channels baseFor()).
+ * Returns 0 when nothing is allocated, preserving the previous channel-only
+ * behaviour rather than dropping the address entirely.
  */
-function baseForSignal(bases, stationAddr, slot, isOutput) {
+function baseForSignal(bases, stationAddr, slot, isOutput, subslotNo = null) {
   if (!bases) return 0;
   const entry = bases.get(`${stationAddr}:${slot}`);
   if (!entry) return 0;
+  if (subslotNo != null && Array.isArray(entry.subslots)) {
+    const ss = entry.subslots.find(s => s.subslotNo === subslotNo);
+    if (ss) {
+      const ssBase = isOutput ? ss.outputAddr : ss.inputAddr;
+      if (ssBase != null) return ssBase;
+    }
+  }
   const base = isOutput ? entry.outputAddr : entry.inputAddr;
   return base != null ? base : 0;
 }
@@ -154,10 +180,10 @@ async function loadSlotAddressBasesByImport(db, projectId) {
  * Get the base byte for one signal, looking up via its hw_import_id.
  * Returns 0 when missing (preserving prior behavior).
  */
-function baseForSignalIn(basesByImport, importId, stationAddr, slot, isOutput) {
+function baseForSignalIn(basesByImport, importId, stationAddr, slot, isOutput, subslotNo = null) {
   if (!basesByImport || !importId) return 0;
   const bases = basesByImport.get(importId);
-  return baseForSignal(bases, stationAddr, slot, isOutput);
+  return baseForSignal(bases, stationAddr, slot, isOutput, subslotNo);
 }
 
 module.exports = {

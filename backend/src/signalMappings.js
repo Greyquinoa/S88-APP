@@ -49,21 +49,28 @@ async function latestHwImportId(db, projectId) {
 // Derives varDtype from: signal_mappings.var_dtype → hw_module_templates.default_datatype → null
 async function loadMappingsForProject(db, projectId) {
   const { hwSignalToAddr, resolveHwIdentifier } = require('./connections');
+  const { findTemplate } = require('./services/hwAddressEngine');
   const { loadSlotAddressBasesByImport, baseForSignalIn } = require('./services/slotAddressMap');
   const rows = await db.prepare(
     `SELECT sm.instance_name, sm.block_name, sm.var_name, sm.signal_tag, sm.var_dtype,
-            sm.signal_type, hw.station_address, hw.slot, hw.channel, hw.description,
+            sm.signal_type, hw.station_address, hw.slot, hw.subslot_no, hw.channel, hw.description,
             hw.module_order_no AS hw_module_order_no, hw.signal_type AS hw_signal_type,
             hw.hw_import_id,
+            COALESCE(ss.child_order_no, hw.pa_profile) AS pa_profile,
             tpl.default_datatype AS module_default_datatype
      FROM signal_mappings sm
      LEFT JOIN hw_signals hw ON sm.hw_signal_id = hw.id
-     LEFT JOIN hw_module_templates tpl ON hw.module_order_no = tpl.order_no
+     LEFT JOIN hw_slot_subslots ss
+       ON ss.hw_import_id    = hw.hw_import_id
+      AND ss.station_address = hw.station_address
+      AND ss.slot            = hw.slot
+      AND ss.subslot_no IS NOT DISTINCT FROM hw.subslot_no
+     LEFT JOIN hw_module_templates tpl ON COALESCE(ss.child_order_no, hw.pa_profile, hw.module_order_no) = tpl.order_no
      WHERE sm.project_id = ?`
   ).all(projectId);
   // Card catalogue for identifier resolution (same source as CFG generation), so an
   // output pin yields "Q"/"QW" instead of the input default "I".
-  const templateRows = await db.prepare('SELECT order_no, signal_type, in_identifier, out_identifier FROM hw_module_templates').all();
+  const templateRows = await db.prepare('SELECT order_no, signal_type, in_identifier, out_identifier, channel_groups FROM hw_module_templates').all();
   const templateMap = new Map(templateRows.map(t => [t.order_no, t]));
   // Per-import base addresses — keyed by importId to avoid collisions across controllers
   const basesByImport = await loadSlotAddressBasesByImport(db, projectId);
@@ -71,11 +78,16 @@ async function loadMappingsForProject(db, projectId) {
   for (const r of rows) {
     // Hardware signal_type is authoritative for direction; fall back to the mapping's.
     const sigType = r.hw_signal_type || r.signal_type;
+    // pa_profile (hw_slot_subslots.child_order_no) is the resolved catalogue profile —
+    // takes priority over hw_module_order_no, which for a PA slot is only the generic
+    // GSD device path and doesn't carry the profile's own in_identifier/default_datatype.
+    const identOrderNo = r.pa_profile || r.hw_module_order_no;
     const isOut   = sigType && /^(AO|DO|Q|BO)$/i.test(sigType);
     const ioAddress = (r.station_address != null && r.slot != null && r.channel != null)
       ? hwSignalToAddr(r.station_address, r.slot, r.channel, sigType,
-          resolveHwIdentifier(templateMap, r.hw_module_order_no, sigType),
-          baseForSignalIn(basesByImport, r.hw_import_id, r.station_address, r.slot, isOut))
+          resolveHwIdentifier(templateMap, identOrderNo, sigType),
+          baseForSignalIn(basesByImport, r.hw_import_id, r.station_address, r.slot, isOut, r.subslot_no),
+          findTemplate(templateMap, identOrderNo))
       : null;
     // Derive varDtype: explicit mapping → module default → null (xmlGenerator will use 'Bool' fallback)
     const varDtype = r.var_dtype || r.module_default_datatype || null;

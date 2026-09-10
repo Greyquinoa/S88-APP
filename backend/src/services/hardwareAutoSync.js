@@ -243,19 +243,28 @@ async function generateCfgForWorkflow(db, hwImportId) {
   const tplRows = await db.prepare('SELECT * FROM hw_module_templates').all();
   const templateMap = new Map(tplRows.map(t => [t.order_no, t]));
 
+  // The (subslot_no IS NOT NULL) tiebreak keeps each slot's own header row ahead of its
+  // subslot rows, which carry the SUBSLOT's order_no rather than the slot's module. The
+  // slot object below is populated first-row-wins, and `channel` ASC sorts NULLs last in
+  // Postgres — so without this the header row (channel IS NULL) lost to a subslot channel
+  // row and the slot resolved to the wrong template, mis-sizing every allocated address.
   const signals = await db.prepare(
-    "SELECT * FROM hw_signals WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER' ORDER BY station_address, slot, channel, row_number"
+    "SELECT * FROM hw_signals WHERE hw_import_id=? AND module_order_no != 'PLACEHOLDER' ORDER BY station_address, slot, (subslot_no IS NOT NULL), channel, row_number"
   ).all(hwImportId);
   if (signals.length === 0) throw new Error('No signals or modules configured — nothing to generate a CFG from');
 
   const subslotRows = await db.prepare(
-    'SELECT station_address, slot, subslot_no, pa_profile FROM hw_slot_subslots WHERE hw_import_id=? ORDER BY station_address, slot, subslot_no'
+    'SELECT station_address, slot, subslot_no, pa_profile, child_order_no FROM hw_slot_subslots WHERE hw_import_id=? ORDER BY station_address, slot, subslot_no'
   ).all(hwImportId);
   const subslotMap = new Map();
   for (const r of subslotRows) {
     const key = `${r.station_address}:${r.slot}`;
     if (!subslotMap.has(key)) subslotMap.set(key, []);
-    subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null });
+    // pa_profile is only populated for non-AUTOCREATED (user-selectable) positions —
+    // a FIXED default child (e.g. an IO-Link master's Status/Control module) carries
+    // its identity only in child_order_no, so the allocator (paProfile||childOrderNo)
+    // needs both to address every real subslot, not just user-reassignable ones.
+    subslotMap.get(key).push({ subslotNo: r.subslot_no, paProfile: r.pa_profile || null, childOrderNo: r.child_order_no || null });
   }
 
   const controllerId = hwImport.hw_controller_id || null;

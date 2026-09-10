@@ -164,7 +164,7 @@ class ModuleParameterExtractor {
     const simpleParamRegex = /^(?:"([^"]+)"|([A-Za-z_][\w]*))\s*,\s*"([^"]*)"$/;
     const simpleMatch = simpleParamRegex.exec(line);
     if (simpleMatch) {
-      const name = simpleMatch[1] || simpleMatch[2];
+      const name = simpleMatch[1] ? `"${simpleMatch[1]}"` : simpleMatch[2];
       // Metadata params are internal version/length markers; everything else is module-level
       const isMeta = /^(VERSION_HIGH|VERSION_LOW|VERSION|BLOCK_LENGTH|LENGTH_OF_A_FOLLOWING_CHANNEL_PARAMETER_BLOCK)$/i.test(name);
       return {

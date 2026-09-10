@@ -176,6 +176,8 @@ const HW_OPTIONAL_FIELDS = [
   { key: 'description', label: 'DESCRIPTION' },
   { key: 'subsystem_no', label: 'SUBSYSTEM NO' },
   { key: 'router_address', label: 'ROUTER ADDRESS' },
+  { key: 'subslot_profile', label: 'SUBSLOT PROFILE', desc: 'PA subslot profile — catalogue order_no of the subslot template (not the display name); sets the slot\'s default profile on import' },
+  { key: 'subslot', label: 'SUBSLOT', desc: 'Catalogue subslot number this channel occupies (matches the Configure screen/.cfg numbering, e.g. IO-Link Port 4 = subslot 5) — leave blank for single-function-subslot modules.' },
 ];
 
 // UI Styles

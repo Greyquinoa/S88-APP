@@ -10,6 +10,8 @@
 //     is_removable, parseError }
 'use strict';
 
+const { splitLegacyChannelCount } = require('./channelGroups');
+
 // ── Family derivation ─────────────────────────────────────────────────────────
 // Rules are matched in order — most specific first.
 // All rules apply ONLY inside IOSUBSYSTEM context (caller guarantees this),
@@ -706,6 +708,26 @@ function parseCfgForCatalogue(text) {
         mlfbValue = mlfbM[1];
       }
 
+      // Mixed-datatype channel groups: a CFG's LOCAL_IN/OUT_ADDRESSES only ever gives
+      // one byte length per direction — never a per-channel datatype breakdown — so
+      // import always seeds a single fallback group spanning the whole parsed range.
+      // Users split it into multiple groups afterward (Catalogue → module → Overview)
+      // for modules that actually mix datatypes (e.g. IO-Link 1/1 Byte: 1 Byte + 8 Bool
+      // channels). See services/channelGroups.js for how groups are consumed.
+      // channel_count here is a COMBINED total across both directions when a slot has
+      // both input and output bytes (matching legacy semantics elsewhere in this
+      // codebase, e.g. cfgGenerator.js's isMixed ratio math) — split it per-direction
+      // instead of duplicating the full count onto both sides.
+      const { inputChannels: cgInCh, outputChannels: cgOutCh } = splitLegacyChannelCount(channel_count, input_bytes, output_bytes);
+      const channel_groups = {
+        input: input_bytes > 0
+          ? [{ startByte: 1, channels: cgInCh, datatype: 'Mixed', identifier: null, bytes: input_bytes }]
+          : [],
+        output: output_bytes > 0
+          ? [{ startByte: 1, channels: cgOutCh, datatype: 'Mixed', identifier: null, bytes: output_bytes }]
+          : [],
+      };
+
       const candidate = {
         order_no,
         version: version || null,
@@ -719,6 +741,7 @@ function parseCfgForCatalogue(text) {
         out_addr_fmt,
         param_template,
         channel_count,
+        channel_groups, // { input: [...], output: [...] } — see channelGroups.js
         subslot_defaults, // For slots with function subslots: JSON array [{ssNo,paProfile},...] — null for others
         port_config,   // For station heads: JSON [{subslot, name, orderNo},...] of all SLOT 0 subslots
         auto_slots_seed, // For station heads: JSON {slots:[...]} full SLOT/SUBSLOT tree — seeds hw_station_auto_slots

@@ -8,7 +8,7 @@ const router = express.Router();
 
 const WRITABLE = [
   'hw_controller_id', 'INT_DP_Subsystem', 'INT_Bus_DP_Address',
-  'T50_Fieldbus_Name', 'LINT_T_Driver', 'T15_IP_Address',
+  'T50_Fieldbus_Name', 'LINT_T_Driver', 'T15_IP_Address', 'protocol',
 ];
 
 // Postgres folds unquoted identifiers to lowercase, so hw_fieldbuses columns

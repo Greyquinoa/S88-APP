@@ -684,6 +684,9 @@ export async function patchSlotChannel(importId, addr, slot, ch, data, subslot =
 export async function patchSlotPip(importId, addr, slot, pipNo) {
   return request('PATCH', `/hw-config/imports/${importId}/stations/${addr}/slots/${slot}/pip`, { pipNo });
 }
+export async function patchSlotSubslotPip(importId, addr, slot, ssNo, pipNo) {
+  return request('PATCH', `/hw-config/imports/${importId}/stations/${addr}/slots/${slot}/subslots/${ssNo}/pip`, { pipNo });
+}
 export async function patchSlotPotentialGroup(importId, addr, slot, potentialGroup) {
   return request('PATCH', `/hw-config/imports/${importId}/stations/${addr}/slots/${slot}/potential-group`, { potentialGroup });
 }

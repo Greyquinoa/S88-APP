@@ -14,8 +14,9 @@
  *     subnetNames:        string[],  // display names, e.g. ["PlantBus", "Fieldbus"]
  *     irtDomains:         string[],
  *     racks:              string[],
- *     rackModules:        [{slot, subslot, orderNo, name}],
- *     ioControllers:      [{no, subnetName, deviceName}],  // from CONTROLLER IOSUBSYSTEM lines
+ *     rackModules:        [{rack, slot, subslot, orderNo, name}],
+ *     ioControllers:      [{no, subnetName, deviceName}],  // from CONTROLLER IOSUBSYSTEM lines (PROFINET)
+ *     dpControllers:      [{no, subnetName, dpAddress}],  // from MASTER DPSUBSYSTEM lines (PROFIBUS DP)
  *     ioSubsystemHeaders: [{no, text}],  // all non-IOADDRESS IOSUBSYSTEM blocks
  *     ioSubsystemHeader:  string,    // backward-compat: first header text
  *     ioSubsystemNo:      number,    // backward-compat: first header no
@@ -37,6 +38,7 @@ function parseCfg(text) {
     racks:              [],
     rackModules:        [],
     ioControllers:      [],
+    dpControllers:      [],
     ioSubsystemHeaders: [],
     ioSubsystemHeader:  '',
     ioSubsystemNo:      100,
@@ -129,14 +131,14 @@ function parseCfg(text) {
   const fullRackText = result.racks.join('\n');
   for (const rackText of result.racks) {
     // RACK N, SLOT S, "orderNo" ["ver"], "name"
-    const slotRe = /^RACK \d+, SLOT (\d+), "([^"]+)"[^,\n]*,\s*"([^"]+)"/gm;
+    const slotRe = /^RACK (\d+), SLOT (\d+), "([^"]+)"[^,\n]*,\s*"([^"]+)"/gm;
     for (const m of rackText.matchAll(slotRe)) {
-      result.rackModules.push({ slot: parseInt(m[1]), subslot: null, orderNo: m[2], name: m[3], ip: null });
+      result.rackModules.push({ rack: parseInt(m[1]), slot: parseInt(m[2]), subslot: null, orderNo: m[3], name: m[4], ip: null });
     }
     // RACK N, SLOT S, SUBSLOT SS, "orderNo", "name"
-    const subRe = /^RACK \d+, SLOT (\d+), SUBSLOT (\d+), "([^"]+)"[^,\n]*,\s*"([^"]+)"/gm;
+    const subRe = /^RACK (\d+), SLOT (\d+), SUBSLOT (\d+), "([^"]+)"[^,\n]*,\s*"([^"]+)"/gm;
     for (const m of rackText.matchAll(subRe)) {
-      result.rackModules.push({ slot: parseInt(m[1]), subslot: parseInt(m[2]), orderNo: m[3], name: m[4], ip: null });
+      result.rackModules.push({ rack: parseInt(m[1]), slot: parseInt(m[2]), subslot: parseInt(m[3]), orderNo: m[4], name: m[5], ip: null });
     }
     // CONTROLLER IOSUBSYSTEM N, "SubnetName", IOADDRESS 0
     const ctrlRe = /CONTROLLER IOSUBSYSTEM (\d+),\s*"([^"]+)"/g;
@@ -145,6 +147,38 @@ function parseCfg(text) {
       if (!result.ioControllers.find(c => c.no === no)) {
         result.ioControllers.push({ no, subnetName: m[2] });
       }
+    }
+    // MASTER DPSUBSYSTEM N, "SubnetName", DPADDRESS n — the PROFIBUS DP master
+    // port's own subsystem line, sitting in the RACK block the same way
+    // CONTROLLER IOSUBSYSTEM does for PROFINET. Unlike the ioSubsystemHeaders
+    // enrichment path below, this doesn't depend on a top-level DPSUBSYSTEM
+    // header block being reached before the parser's break on the first
+    // device IOSUBSYSTEM — real multi-rack files can have a later rack's
+    // DPSUBSYSTEM header appear after that break point.
+    const dpRe = /^MASTER DPSUBSYSTEM (\d+),\s*"([^"]+)",\s*DPADDRESS (\d+)/gm;
+    for (const m of rackText.matchAll(dpRe)) {
+      const no = parseInt(m[1]);
+      if (!result.dpControllers.find(c => c.no === no)) {
+        result.dpControllers.push({ no, subnetName: m[2], dpAddress: parseInt(m[3]) });
+      }
+    }
+  }
+
+  // ── Enrich ioControllers with IP address from their own RACK-block segment ─
+  // The PN-IO controller's IPADDRESS (hex) sits in the same BEGIN...END block
+  // as its "CONTROLLER IOSUBSYSTEM N, ..." line — mirrors the subslot-module
+  // IP enrichment below, but keyed on subsystem number instead of slot/subslot.
+  for (const ctrl of result.ioControllers) {
+    const marker = `CONTROLLER IOSUBSYSTEM ${ctrl.no},`;
+    const start = fullRackText.indexOf(marker);
+    if (start === -1) continue;
+    const tail = fullRackText.slice(start + marker.length);
+    const boundary = tail.search(/\nRACK \d+, SLOT \d+/);
+    const segment = boundary === -1 ? tail : tail.slice(0, boundary);
+    const ipM = segment.match(/\bIPADDRESS "([0-9A-Fa-f]{8})"/);
+    if (ipM) {
+      const h = ipM[1];
+      ctrl.ip = [0, 2, 4, 6].map(i => parseInt(h.slice(i, i + 2), 16)).join('.');
     }
   }
 

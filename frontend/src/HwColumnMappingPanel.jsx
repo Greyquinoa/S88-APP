@@ -35,6 +35,8 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
     { key: 'description', label: 'Description' },
     { key: 'subsystem_no', label: 'Subsystem No' },
     { key: 'router_address', label: 'Router Address' },
+    { key: 'subslot_profile', label: 'Subslot Profile', desc: 'PA subslot profile — catalogue order_no of the subslot template (not the display name); imports set the slot\'s default profile to this value' },
+    { key: 'subslot', label: 'Subslot', desc: 'Catalogue subslot number this channel occupies (matches the Configure screen/.cfg numbering, e.g. IO-Link Port 4 = subslot 5) — leave blank for single-function-subslot modules.' },
   ];
 
   // Load raw Excel rows from DB on mount (no file re-upload needed)
@@ -103,6 +105,8 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
     subsystem_no: 'subsystemNo',
     router_address: 'routerAddress',
     as_assignment: 'asAssignment',
+    subslot_profile: 'subslotProfile',
+    subslot: 'subslotNo',
   };
 
   function handleNextStep() {

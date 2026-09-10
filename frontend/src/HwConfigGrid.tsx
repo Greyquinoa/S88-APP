@@ -46,6 +46,7 @@ export interface HwFieldbus {
   INT_DP_Subsystem: number | string;
   T50_Fieldbus_Name: string;
   T15_IP_Address?: string;
+  protocol?: string;
 }
 
 interface HwConfigGridProps {
@@ -294,9 +295,10 @@ export default function HwConfigGrid({
           const fb = p.context?.fieldbuses?.find(
             (f: HwFieldbus) => String(f.INT_DP_Subsystem) === String(no)
           );
+          const systemLabel = fb?.protocol === "PROFIBUS" ? "DP master system" : "PROFINET IO system";
           return fb
-            ? `${fb.T50_Fieldbus_Name}: PROFINET IO system (${no})`
-            : `PROFINET IO system (${no})`;
+            ? `${fb.T50_Fieldbus_Name}: ${systemLabel} (${no})`
+            : `${systemLabel} (${no})`;
         },
         cellStyle: { color: "#669" } as CellStyle,
       },

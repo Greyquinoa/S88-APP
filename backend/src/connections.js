@@ -21,6 +21,7 @@
 const { latestHwImportId } = require('./signalMappings');
 const { findTemplate, defaultIdentifiers } = require('./services/hwAddressEngine');
 const { loadSlotAddressBases, baseForSignal, loadSlotAddressBasesByImport, baseForSignalIn } = require('./services/slotAddressMap');
+const { normalizeChannelGroups, channelAddressParts, DATATYPE_BYTES_PER_CHANNEL } = require('./services/channelGroups');
 
 // Parse a project_instances.connections JSON column into rule objects.
 function parseConnections(raw) {
@@ -227,7 +228,7 @@ async function reconcileConnections(db, projectId) {
 // default. Direction (input vs output) comes from the hardware signal's own type —
 // so a DO channel correctly yields "Q", not "I".
 function resolveHwIdentifier(templateMap, moduleOrderNo, signalType) {
-  const isOutput = signalType && /^(AO|DO|Q|BO)$/i.test(signalType);
+  const isOutput = signalType && /^(AO|DO|Q|BO|QB)$/i.test(signalType);
   const dir = isOutput ? 'out' : 'in';
   const tpl = templateMap ? findTemplate(templateMap, moduleOrderNo) : null;
   const explicit = tpl ? (dir === 'out' ? tpl.out_identifier : tpl.in_identifier) : null;
@@ -238,25 +239,54 @@ function resolveHwIdentifier(templateMap, moduleOrderNo, signalType) {
 // The address is the card's allocated base byte plus the channel's offset within
 // the card:
 //   For digital signals: channel 0-7 → +0, channel 8-15 → +1, etc.
-//   For analog signals (16-bit, 2 bytes per channel): +channel * 2.
+//   For word-analog signals (AI/AO, 2 bytes per channel): +channel * 2.
+//   For byte-analog signals (IB/QB — see hwAddressEngine.isAnalog): +channel * 1,
+//   same analog address space as AI/AO but no word alignment between channels.
 //
 // `slotBase` is the slot's start byte from hwAddressEngine.allocateAddresses() —
 // the same allocation CFG SYMBOL generation uses, so both exports agree. It
 // defaults to 0, which reproduces the legacy channel-only behaviour for callers
 // that have no allocation available (and for slots the allocator left unassigned).
 //
-// `identifier` is the catalogue-resolved prefix (I/Q/IW/QW). When supplied it is used
-// verbatim — this is the single source of truth, matching CFG SYMBOL generation.
-// When omitted, the prefix is inferred from the signal direction/kind (legacy fallback).
-function hwSignalToAddr(station, slot, channel, signalType, identifier, slotBase = 0) {
+// `identifier` is the catalogue-resolved prefix (I/Q/IW/QW/IB/QB). When supplied it
+// is used verbatim — this is the single source of truth, matching CFG SYMBOL
+// generation. When omitted, the prefix is inferred from the signal direction/kind
+// (legacy fallback).
+//
+// `tpl` (optional) is the module's hw_module_templates row. When its channel_groups
+// for this signal's direction has more than one group (a module mixing datatypes
+// within one direction, e.g. IO-Link 1/1 Byte: 1 Byte channel + 8 Bool channels),
+// addressing is resolved per-group instead of the single module-wide formula below
+// — each group supplies its own identifier and byte/bit math (see channelGroups.js).
+// A single-group (or missing) channel_groups falls through to the unchanged legacy
+// formula, so every existing module's addresses are byte-for-byte identical.
+function hwSignalToAddr(station, slot, channel, signalType, identifier, slotBase = 0, tpl = null) {
   if (station == null || slot == null || channel == null) return null;
-  const isOutput = signalType && /^(AO|DO|Q|BO)$/i.test(signalType);
-  const isAnalog = signalType && /^(AI|AO)$/i.test(signalType);
-  const prefix = identifier || ((isOutput ? 'Q' : 'I') + (isAnalog ? 'W' : ''));
+  const st = signalType ? String(signalType).toUpperCase() : '';
+  const isOutput = /^(AO|DO|Q|BO|QB)$/.test(st);
   const base = Number.isFinite(slotBase) ? slotBase : 0;
-  const byte = base + (isAnalog ? channel * 2 : Math.floor(channel / 8));
+
+  if (tpl) {
+    const cg = normalizeChannelGroups(tpl);
+    const groups = isOutput ? cg.output : cg.input;
+    if (groups.length > 1) {
+      const parts = channelAddressParts(groups, signalType, channel);
+      if (parts) {
+        const bytesPerCh = DATATYPE_BYTES_PER_CHANNEL[parts.datatype];
+        const prefix = parts.identifier || identifier || (isOutput ? 'Q' : 'I');
+        const byte = base + parts.byteOffset;
+        return (bytesPerCh != null && bytesPerCh < 1) ? `${prefix} ${byte}.${parts.bitOffset}` : `${prefix} ${byte}`;
+      }
+    }
+  }
+
+  const isWordAnalog = st === 'AI' || st === 'AO';
+  const isByteAnalog = st === 'IB' || st === 'QB';
+  const isAnalog     = isWordAnalog || isByteAnalog;
+  const prefix = identifier || ((isOutput ? 'Q' : 'I') + (isWordAnalog ? 'W' : ''));
+  const byte = base + (isWordAnalog ? channel * 2 : isByteAnalog ? channel : Math.floor(channel / 8));
   const bit  = isAnalog ? 0 : channel % 8;
-  // Analog addresses use word syntax (omit bit): "IW 512", "QW 516"
+  // Analog addresses (word or byte) use unqualified syntax: "IW 512", "IB 544"
   if (isAnalog) return `${prefix} ${byte}`;
   return `${prefix} ${byte}.${bit}`;
 }
@@ -270,14 +300,20 @@ async function loadConnectionIOsForProject(db, projectId) {
   // signal type (authoritative direction) and order number (catalogue identifier).
   const rows = await db.prepare(
     `SELECT io.instance_name, io.block_name, io.var_name, io.signal_name, io.signal_type,
-            io.required, io.status, io.cascade_status, hw.station_address, hw.slot, hw.channel, hw.description,
-            hw.module_order_no AS hw_module_order_no, hw.signal_type AS hw_signal_type, hw.hw_import_id
+            io.required, io.status, io.cascade_status, hw.station_address, hw.slot, hw.subslot_no, hw.channel, hw.description,
+            hw.module_order_no AS hw_module_order_no, hw.signal_type AS hw_signal_type, hw.hw_import_id,
+            COALESCE(ss.child_order_no, hw.pa_profile) AS pa_profile
      FROM instance_ios io
      LEFT JOIN hw_signals hw ON io.hw_signal_id = hw.id
+     LEFT JOIN hw_slot_subslots ss
+       ON ss.hw_import_id    = hw.hw_import_id
+      AND ss.station_address = hw.station_address
+      AND ss.slot            = hw.slot
+      AND ss.subslot_no IS NOT DISTINCT FROM hw.subslot_no
      WHERE io.project_id = ?`
   ).all(projectId);
   // Card catalogue for identifier resolution (same source as CFG generation).
-  const templateRows = await db.prepare('SELECT order_no, signal_type, in_identifier, out_identifier, default_datatype FROM hw_module_templates').all();
+  const templateRows = await db.prepare('SELECT order_no, signal_type, in_identifier, out_identifier, default_datatype, channel_groups FROM hw_module_templates').all();
   const templateMap = new Map(templateRows.map(t => [t.order_no, t]));
   // Per-slot base addresses keyed by import to avoid collisions across controllers
   const basesByImport = await loadSlotAddressBasesByImport(db, projectId);
@@ -285,16 +321,23 @@ async function loadConnectionIOsForProject(db, projectId) {
   for (const r of rows) {
     // Hardware signal_type is authoritative for direction; fall back to the rule's.
     const sigType = r.hw_signal_type || r.signal_type;
-    const ident   = resolveHwIdentifier(templateMap, r.hw_module_order_no, sigType);
+    // For a PA-profile slot, hw_module_order_no is the generic GSD device path, not the
+    // resolved profile order number that actually carries the catalogue's in_identifier/
+    // default_datatype (e.g. CFU_PA order 148 "Analog Input (AI)short" → identifier "ID",
+    // datatype REAL) — pa_profile (from hw_slot_subslots.child_order_no) takes priority.
+    const identOrderNo = r.pa_profile || r.hw_module_order_no;
+    const identTpl = findTemplate(templateMap, identOrderNo);
+    const ident   = resolveHwIdentifier(templateMap, identOrderNo, sigType);
     const isOut   = sigType && /^(AO|DO|Q|BO)$/i.test(sigType);
     const ioAddress = (r.status === 'real')
       ? hwSignalToAddr(r.station_address, r.slot, r.channel, sigType, ident,
-          baseForSignalIn(basesByImport, r.hw_import_id, r.station_address, r.slot, isOut))
+          baseForSignalIn(basesByImport, r.hw_import_id, r.station_address, r.slot, isOut, r.subslot_no),
+          identTpl)
       : null;
     // IOTag datatype comes from the hardware card, not the signal: the catalogue
     // entry for the module carries default_datatype. Null leaves the emitter's
     // 'Bool' fallback in place.
-    const varDtype = templateMap.get(r.hw_module_order_no)?.default_datatype || null;
+    const varDtype = templateMap.get(identOrderNo)?.default_datatype || null;
     (out[r.instance_name] ||= {})[`${r.block_name}.${r.var_name}`] = {
       tag:             r.signal_name,
       signalType:      r.signal_type,

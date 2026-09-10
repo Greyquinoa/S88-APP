@@ -62,9 +62,9 @@ export default function StepFieldbuses({ projectId }) {
   useEffect(() => { load(); }, [load]);
 
   const startEdit = (row) => { setEditingId(row.id); setDraft({ ...row }); };
-  const startNew = () => {
+  const startNew = (protocol = 'PROFINET') => {
     setEditingId('new');
-    setDraft({ hw_controller_id: controllerId, INT_DP_Subsystem: '', INT_Bus_DP_Address: '', T50_Fieldbus_Name: '' });
+    setDraft({ hw_controller_id: controllerId, INT_DP_Subsystem: '', INT_Bus_DP_Address: '', T50_Fieldbus_Name: '', protocol });
   };
   const cancel = () => { setEditingId(null); setDraft({}); };
 
@@ -99,13 +99,6 @@ export default function StepFieldbuses({ projectId }) {
 
   return (
     <div>
-      <div style={{ marginBottom: '1rem' }}>
-        <div style={{ fontSize: 15, fontWeight: 500, marginBottom: 4 }}>Fieldbuses</div>
-        <div style={{ fontSize: 13, color: 'var(--color-text-secondary)' }}>
-          Define PROFIBUS-DP fieldbuses for each controller. Stations are assigned to a fieldbus.
-        </div>
-      </div>
-
       {error && (
         <div style={{ background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 'var(--border-radius-md)',
             padding: '8px 12px', marginBottom: '1rem', fontSize: 13, color: '#991B1B' }}>
@@ -144,69 +137,119 @@ export default function StepFieldbuses({ projectId }) {
             padding: '8px 12px', borderBottom: '0.5px solid var(--color-border-tertiary)',
             background: 'var(--color-background-secondary)' }}>
           <span style={{ fontSize: 13, fontWeight: 500 }}>Fieldbuses</span>
-          <button onClick={startNew} disabled={!controllerId || controllers.length === 0}
-            style={{ fontSize: 13, color: '#2563EB', background: 'transparent', border: 'none',
-                cursor: controllerId ? 'pointer' : 'default', fontWeight: 500 }}>
-            + Add fieldbus
-          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => startNew('PROFIBUS')} disabled={!controllerId || controllers.length === 0}
+              style={{ fontSize: 12, color: '#DC2626', background: 'transparent', border: '1px solid #DC2626',
+                  borderRadius: 4, padding: '4px 8px', cursor: controllerId ? 'pointer' : 'default', fontWeight: 500 }}>
+              + PROFIBUS
+            </button>
+            <button onClick={() => startNew('PROFINET')} disabled={!controllerId || controllers.length === 0}
+              style={{ fontSize: 12, color: '#2563EB', background: 'transparent', border: '1px solid #2563EB',
+                  borderRadius: 4, padding: '4px 8px', cursor: controllerId ? 'pointer' : 'default', fontWeight: 500 }}>
+              + PROFINET
+            </button>
+          </div>
         </div>
 
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              {['Subsystem No.', 'DP Address', 'Name', 'Driver', 'IP Address', ''].map(h => (
-                <th key={h} style={S.th}>{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {editingId === 'new' && (
-              <EditRow draft={draft} setDraft={setDraft} onSave={save} onCancel={cancel} />
-            )}
-            {rows.map(row =>
-              editingId === row.id ? (
-                <EditRow key={row.id} draft={draft} setDraft={setDraft} onSave={save} onCancel={cancel} />
-              ) : (
-                <tr key={row.id}>
-                  <td style={S.td}>{row.INT_DP_Subsystem ?? '—'}</td>
-                  <td style={S.td}>{row.INT_Bus_DP_Address ?? '—'}</td>
-                  <td style={S.td}>
-                    {row.T50_Fieldbus_Name
-                      ? `${row.T50_Fieldbus_Name}: PROFINET IO system (${row.INT_DP_Subsystem ?? '?'})`
-                      : '—'}
-                  </td>
-                  <td style={S.td}>{row.LINT_T_Driver ?? '—'}</td>
-                  <td style={S.td}>{row.T15_IP_Address || '—'}</td>
-                  <td style={{ ...S.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <button onClick={() => startEdit(row)}
-                      style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 12 }}>
-                      Edit
-                    </button>
-                    <button onClick={() => remove(row.id)}
-                      style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
-                      Delete
-                    </button>
-                  </td>
-                </tr>
-              )
-            )}
-            {!loading && rows.length === 0 && editingId !== 'new' && (
-              <tr>
-                <td colSpan={6} style={{ ...S.td, textAlign: 'center', color: 'var(--color-text-secondary)', padding: '2rem' }}>
-                  {controllers.length === 0
-                    ? 'Create a controller first, then add fieldbuses.'
-                    : 'No fieldbuses yet for this controller.'}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <FieldbusesTable rows={rows} editingId={editingId} draft={draft} setDraft={setDraft}
+          onSave={save} onCancel={cancel} startEdit={startEdit} remove={remove}
+          loading={loading} controllers={controllers} />
       </div>
     </div>
   );
 }
 
-function EditRow({ draft, setDraft, onSave, onCancel }) {
+function FieldbusesTable({ rows, editingId, draft, setDraft, onSave, onCancel, startEdit, remove, loading, controllers }) {
+  const profibusRows = rows.filter(r => r.protocol === 'PROFIBUS');
+  const profinetRows = rows.filter(r => r.protocol !== 'PROFIBUS');
+  const isAddingNew = editingId === 'new';
+  const newDraftProtocol = draft.protocol || 'PROFINET';
+
+  const TableSection = ({ title, protocol, data }) => {
+    const isDp = protocol === 'PROFIBUS';
+    const headers = isDp ? ['Subsystem No.', 'Name', ''] : ['Subsystem No.', 'Name', 'IP Address', ''];
+    const colSpan = isDp ? 3 : 4;
+    return (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{
+        fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
+        color: 'var(--color-text-secondary)', padding: '8px 12px', marginBottom: 8,
+        borderLeft: `3px solid ${isDp ? '#DC2626' : '#2563EB'}` }}>
+        {title}
+      </div>
+      <table style={{ width: '100%', borderCollapse: 'collapse', borderRadius: 'var(--border-radius-md)', overflow: 'hidden',
+        border: '0.5px solid var(--color-border-tertiary)', tableLayout: 'fixed' }}>
+        <colgroup>
+          <col style={{ width: 140 }} />
+          <col />
+          {!isDp && <col style={{ width: 160 }} />}
+          <col style={{ width: 110 }} />
+        </colgroup>
+        <thead>
+          <tr style={{ background: 'var(--color-background-secondary)' }}>
+            {headers.map(h => (
+              <th key={h} style={S.th}>{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {(isAddingNew && newDraftProtocol === protocol) && (
+            <EditRow draft={draft} setDraft={setDraft} onSave={onSave} onCancel={onCancel} isDp={isDp} />
+          )}
+          {data.map(row =>
+            editingId === row.id ? (
+              <EditRow key={row.id} draft={draft} setDraft={setDraft} onSave={onSave} onCancel={onCancel} isDp={isDp} />
+            ) : (
+              <tr key={row.id}>
+                <td style={S.td}>{row.INT_DP_Subsystem ?? '—'}</td>
+                <td style={{ ...S.td, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {row.T50_Fieldbus_Name
+                    ? `${row.T50_Fieldbus_Name}: ${isDp ? 'DP master system' : 'PROFINET IO system'} (${row.INT_DP_Subsystem ?? '?'})`
+                    : '—'}
+                </td>
+                {!isDp && <td style={S.td}>{row.T15_IP_Address || '—'}</td>}
+                <td style={{ ...S.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
+                  <button onClick={() => startEdit(row)}
+                    style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 12 }}>
+                    Edit
+                  </button>
+                  <button onClick={() => remove(row.id)}
+                    style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
+                    Delete
+                  </button>
+                </td>
+              </tr>
+            )
+          )}
+          {data.length === 0 && !(isAddingNew && newDraftProtocol === protocol) && (
+            <tr>
+              <td colSpan={colSpan} style={{ ...S.td, textAlign: 'center', color: 'var(--color-text-secondary)', padding: '1rem' }}>
+                No {protocol} fieldbuses configured
+              </td>
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+    );
+  };
+
+  return (
+    <div>
+      <TableSection title="PROFIBUS DP" protocol="PROFIBUS" data={profibusRows} />
+      <TableSection title="PROFINET IO" protocol="PROFINET" data={profinetRows} />
+      {!loading && profibusRows.length === 0 && profinetRows.length === 0 && editingId !== 'new' && (
+        <div style={{ textAlign: 'center', color: 'var(--color-text-secondary)', padding: '2rem', fontSize: 13 }}>
+          {controllers.length === 0
+            ? 'Create a controller first, then add fieldbuses.'
+            : 'No fieldbuses yet for this controller.'}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function EditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
   const set = (field, value) => setDraft(d => ({ ...d, [field]: value }));
   const ci = { width: '100%', border: '1px solid #93c5fd', borderRadius: 4,
     padding: '2px 6px', fontSize: '0.8125rem',
@@ -216,14 +259,10 @@ function EditRow({ draft, setDraft, onSave, onCancel }) {
     <tr style={{ background: 'rgba(219, 234, 254, 0.3)' }}>
       <td style={td}><input style={ci} type="number" value={draft.INT_DP_Subsystem ?? ''}
         onChange={e => set('INT_DP_Subsystem', e.target.value === '' ? '' : Number(e.target.value))} /></td>
-      <td style={td}><input style={ci} type="number" value={draft.INT_Bus_DP_Address ?? ''}
-        onChange={e => set('INT_Bus_DP_Address', e.target.value === '' ? '' : Number(e.target.value))} /></td>
       <td style={td}><input style={ci} value={draft.T50_Fieldbus_Name ?? ''}
         onChange={e => set('T50_Fieldbus_Name', e.target.value)} /></td>
-      <td style={td}><input style={ci} value={draft.LINT_T_Driver ?? ''}
-        onChange={e => set('LINT_T_Driver', e.target.value)} /></td>
-      <td style={td}><input style={ci} value={draft.T15_IP_Address ?? ''}
-        onChange={e => set('T15_IP_Address', e.target.value)} /></td>
+      {!isDp && <td style={{ ...td, textAlign: 'right' }}><input style={ci} value={draft.T15_IP_Address ?? ''}
+        onChange={e => set('T15_IP_Address', e.target.value)} /></td>}
       <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
         <button onClick={onSave} style={{ fontSize: 12, color: '#16A34A', background: 'none', border: 'none',
             cursor: 'pointer', fontWeight: 500, marginRight: 10 }}>Save</button>

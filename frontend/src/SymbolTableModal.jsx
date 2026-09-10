@@ -10,51 +10,6 @@ export default function SymbolTableModal({ importId, stations, onClose }) {
     loadSymbolTable();
   }, [importId, stations]);
 
-  function calculateMnemonic(signalType, channelIndex) {
-    // Format matches PCS7 CFG: "{identifier} {offset}.{bit}" or "{identifier} {byteOfs}.0" for words
-    const chIdx = Number(channelIndex) || 0;
-
-    // Digital modules: bit-packed (DI, DO) → byte_offset.bit_position (8 bits per byte)
-    // I 0.0, I 0.1, I 0.2, ..., I 1.0 (at channel 8)
-    if (signalType === 'DI' || signalType === 'MIXED') {
-      const byteOfs = Math.floor(chIdx / 8);
-      const bitPos = chIdx % 8;
-      return `I ${byteOfs}.${bitPos}`;
-    }
-    if (signalType === 'DO') {
-      const byteOfs = Math.floor(chIdx / 8);
-      const bitPos = chIdx % 8;
-      return `Q ${byteOfs}.${bitPos}`;
-    }
-
-    // Analog modules: word-based (AI, AO) → byte offset (2 bytes per channel)
-    // IW 0.0, IW 2.0, IW 4.0, etc.
-    if (signalType === 'AI') {
-      const byteOfs = chIdx * 2;
-      return `IW ${byteOfs}.0`;
-    }
-    if (signalType === 'AO') {
-      const byteOfs = chIdx * 2;
-      return `QW ${byteOfs}.0`;
-    }
-
-    // PROFIBUS PA: bit format
-    if (signalType === 'PA') {
-      const byteOfs = Math.floor(chIdx / 8);
-      const bitPos = chIdx % 8;
-      return `I ${byteOfs}.${bitPos}`;
-    }
-
-    // Infrastructure: bit format
-    if (signalType === 'INFRA') {
-      const byteOfs = Math.floor(chIdx / 8);
-      const bitPos = chIdx % 8;
-      return `I ${byteOfs}.${bitPos}`;
-    }
-
-    return '—';
-  }
-
   async function loadSymbolTable() {
     if (!importId || !stations || stations.length === 0) {
       setSymbolData([]);
@@ -74,14 +29,18 @@ export default function SymbolTableModal({ importId, stations, onClose }) {
             // Filter to only channels with assigned signal names
             if (!channel.tag) continue;
 
-            const deviceSlotChannel = `${station.stationAddress}:${slot.slot}:${channel.channel}`;
-            const mnemonic = calculateMnemonic(channel.signal_type, channel.channel);
+            // Include the subslot (e.g. an IO-Link port) in the key — two subslots on
+            // the same slot can share a channel number, and without this they'd
+            // collide onto one grid row (getRowId in SymbolTableGrid dedupes by this).
+            const deviceSlotChannel = slot.subslot != null
+              ? `${station.stationAddress}:${slot.slot}.${slot.subslot}:${channel.channel}`
+              : `${station.stationAddress}:${slot.slot}:${channel.channel}`;
             const dataType = mapSignalType(channel.signal_type);
 
             allChannels.push({
               station: station.stationName,
               deviceSlotChannel,
-              address: mnemonic,
+              address: channel.address || "—",
               signalName: channel.tag,
               dataType,
               description: channel.description || "—",

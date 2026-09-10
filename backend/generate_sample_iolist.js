@@ -22,6 +22,28 @@
  *
  *   Addr 20  SW-P650-01        SCALANCE XC208  20.40.2.20
  *     slot 0  GSDML-V2.4-Siemens-002A-SCALANCE_XC200-20210310.xml  (head)
+ *
+ *   Addr 30  CFU-PA-01         CFU/PA station  20.40.2.30
+ *     slot 0  V_2_0_PA:6ES7 655-5PX11-0XX0                              (CFU-PA head)
+ *     slot 1  _S7H_HSP_CFU_PA_V2_0_DI8_DQ8_CT      DIQ8    301KE1
+ *     slot 2  _S7H_HSP_CFU_PA_V2_0_PA_MASTER_CT    PA Master 302KE1
+ *     slot 3  META\PA139700.GSD\PA Profile 3 - Transmitter 1 AI (Phy MBP)
+ *                                                   PT101 — Subslot_Profile=148 ("short")
+ *     slot 4  META\PA139700.GSD\PA Profile 3 - Transmitter 1 AI (Phy MBP)
+ *                                                   PT102 — Subslot_Profile=66  ("long")
+ *
+ * Subslot_Profile (optional column): names the PA function-subslot template
+ * (by display_name, e.g. "148"/"66", or by exact order_no) to apply to that slot
+ * instead of the catalogue default — see hwExcelParser.js FIELD_ALIASES.subslot_profile.
+ *
+ * Subslot (new, optional column): the raw catalogue subslot number (matching the
+ * Configure screen/.cfg numbering) that this channel's row belongs to. Needed for
+ * any module whose slot has more than one default subslot position — e.g. an
+ * IO-Link master (Status/Control + 8 ports) or a multi-position PA profile such as
+ * META\PA139750.GSD\PA Profile 3 - Analyzer (Phy MBP) (32 EMPTY_MODULE subslots).
+ * Leave blank for single-function-subslot modules (e.g. the PT101/PT102 rows below) —
+ * they keep auto-routing to their one function subslot exactly as before.
+ * See hwExcelParser.js FIELD_ALIASES.subslot.
  */
 'use strict';
 const ExcelJS = require('exceljs');
@@ -109,6 +131,43 @@ const rows = [
     module_order_no: 'GSDML-V2.4-Siemens-002A-SCALANCE_XC200-20210310.xml',
     module_name: 'SCALANCE XC208',
     tag: '', description: 'Network switch', signal_type: 'INFRA', channel: '' },
+
+  // ── Station 30 — CFU/PA ───────────────────────────────────────────────────
+  // Slot 0 — CFU-PA head
+  { station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 0, module_order_no: 'V_2_0_PA:6ES7 655-5PX11-0XX0', module_name: 'CFU-PA',
+    tag: '', description: '', signal_type: 'INFRA', channel: '' },
+
+  // Slot 1 — DIQ8 (8 DI + 8 DQ) (301KE1)
+  ...Array.from({ length: 8 }, (_, i) => ({
+    station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 1, module_order_no: '_S7H_HSP_CFU_PA_V2_0_DI8_DQ8_CT', module_name: '301KE1',
+    tag: `301-XS-${String(i + 1).padStart(3, '0')}`, description: `DI signal ${i + 1} slot1`,
+    signal_type: 'DI', channel: i,
+  })),
+  ...Array.from({ length: 8 }, (_, i) => ({
+    station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 1, module_order_no: '_S7H_HSP_CFU_PA_V2_0_DI8_DQ8_CT', module_name: '301KE1',
+    tag: `301-XY-${String(i + 1).padStart(3, '0')}`, description: `DO signal ${i + 1} slot1`,
+    signal_type: 'DO', channel: i + 8,
+  })),
+
+  // Slot 2 — PROFIBUS PA Master (302KE1)
+  { station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 2, module_order_no: '_S7H_HSP_CFU_PA_V2_0_PA_MASTER_CT', module_name: '302KE1',
+    tag: '', description: 'PROFIBUS PA Master', signal_type: 'INFRA', channel: '' },
+
+  // Slot 3 — PA transmitter PT101, explicit Subslot_Profile "148" (short)
+  { station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 3, module_order_no: 'META\\PA139700.GSD\\PA Profile 3 - Transmitter 1 AI (Phy MBP)',
+    module_name: 'PT101', tag: 'PT101_PV', description: 'Pressure transmitter PV',
+    signal_type: 'PA', channel: 0, subslot_profile: '148' },
+
+  // Slot 4 — PA transmitter PT102, explicit Subslot_Profile "66" (long)
+  { station_address: 30, station_name: 'CFU-PA-01', ip_address: '20.40.2.30',
+    slot: 4, module_order_no: 'META\\PA139700.GSD\\PA Profile 3 - Transmitter 1 AI (Phy MBP)',
+    module_name: 'PT102', tag: 'PT102_PV', description: 'Pressure transmitter PV',
+    signal_type: 'PA', channel: 0, subslot_profile: '66' },
 ];
 
 // ── Build workbook ─────────────────────────────────────────────────────────────
@@ -131,6 +190,8 @@ async function main() {
     { header: 'Description',     key: 'description',     width: 36 },
     { header: 'Signal_Type',     key: 'signal_type',     width: 14 },
     { header: 'Channel',         key: 'channel',         width: 10 },
+    { header: 'Subslot_Profile', key: 'subslot_profile', width: 16 },
+    { header: 'Subslot',         key: 'subslot',         width: 10 },
   ];
 
   // Header row style
@@ -150,6 +211,7 @@ async function main() {
     6:  'FFDCE6F1',  // light blue
     10: 'FFE2EFDA',  // light green
     20: 'FFFFF2CC',  // light yellow
+    30: 'FFFCE4D6',  // light orange
   };
 
   // Fill data rows
@@ -172,7 +234,7 @@ async function main() {
   ws.views = [{ state: 'frozen', ySplit: 1 }];
 
   // Auto-filter on header
-  ws.autoFilter = { from: 'A1', to: 'J1' };
+  ws.autoFilter = { from: 'A1', to: 'L1' };
 
   // ── Info sheet ──────────────────────────────────────────────────────────────
   const info = wb.addWorksheet('Info');
@@ -188,13 +250,22 @@ async function main() {
     ['Description',     'Signal description (informational)'],
     ['Signal_Type',     'DI / DO / AI / AO / PA / HART / IS / INFRA'],
     ['Channel',         '0-based channel index within the module'],
+    ['Subslot_Profile', 'Optional. Names the PA function-subslot template to use for this slot ' +
+                         '(by display_name, e.g. "148"/"66", or by exact order_no for disambiguation) ' +
+                         'instead of the catalogue default. See station 30 (CFU-PA) slots 3 & 4.'],
+    ['Subslot',         'Optional. Raw catalogue subslot number (matches the Configure screen/.cfg ' +
+                         'numbering) this channel occupies — required only for modules whose slot has ' +
+                         'more than one default subslot (e.g. an IO-Link master\'s 9 ports, or a ' +
+                         'multi-position PA profile with 32 EMPTY_MODULE subslots). Leave blank for ' +
+                         'single-function-subslot modules; they still auto-route as before.'],
   ];
   info.getRow(1).font = { bold: true };
   infoRows.forEach(([f, n]) => info.addRow({ f, n }));
 
   await wb.xlsx.writeFile(OUT);
   console.log(`Written: ${OUT}`);
-  console.log(`Rows: ${rows.length} data rows across 3 stations`);
+  const stationCount = new Set(rows.map(r => r.station_address)).size;
+  console.log(`Rows: ${rows.length} data rows across ${stationCount} stations`);
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

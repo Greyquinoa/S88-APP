@@ -1,6 +1,7 @@
 // services/cfgGenerator.js — Generate a PCS7 STEP7 .cfg file from baseline + station data
 'use strict';
 const { findTemplate, isGsdPaPath, defaultIdentifiers } = require('./hwAddressEngine');
+const { normalizeChannelGroups, totalsFromGroups, channelAddressParts, DATATYPE_BYTES_PER_CHANNEL } = require('./channelGroups');
 const { loadStationAutoSlotConfig, buildSlotMap, buildSubslotMap, isSlotAutocreated, isSubslotAutocreated, resolveSlotOrderNo, resolveSubslotOrderNo } = require('./autoSlotResolver');
 const blocks = require('./cfgBlocks');
 
@@ -175,6 +176,40 @@ function buildSymbolLines(identifier, channels, totalBytes, channelCount) {
 }
 
 /**
+ * Build SYMBOL lines for one direction using its explicit channel_groups — each group
+ * supplies its OWN datatype, so a Byte channel and Bool channels in the same direction
+ * (e.g. IO-Link 1/1 Byte: 1 Byte channel + 8 Bool channels in 2 input bytes) get correct,
+ * independent addressing instead of one module-wide bytesPerChannel ratio.
+ *
+ * `channels` must already carry direction-local 0-based channel numbers (0-based within
+ * THIS direction's channel run, matching channel_groups' own numbering — see
+ * channelGroups.js). The identifier is fixed 'I'/'O' — CFG round-trip SYMBOL lines
+ * never use the catalogue's in_identifier/out_identifier (see buildAddressLines' own
+ * docstring); only the per-group DATATYPE affects the offset math here.
+ *
+ * Offset convention matches buildSymbolLines(): byte offset for byte-or-larger
+ * datatypes, bit-serial index for Bool (so results are numerically identical to the
+ * legacy ratio formula whenever there's exactly one group — see buildAddressLines).
+ */
+function buildGroupedSymbolLines(identifier, channels, groups) {
+  if (!channels || channels.length === 0 || !groups || groups.length === 0) return [];
+  const lines = [];
+  for (const ch of channels) {
+    if (!ch.tag) continue;
+    const chIdx = Number(ch.channel) || 0;
+    const parts = channelAddressParts(groups, null, chIdx);
+    if (!parts) continue;
+    const bytesPerCh = DATATYPE_BYTES_PER_CHANNEL[parts.datatype];
+    const offset = (bytesPerCh != null && bytesPerCh < 1)
+      ? parts.byteOffset * Math.round(1 / bytesPerCh) + parts.bitOffset // bit-serial index
+      : parts.byteOffset;
+    const desc = ch.desc || '';
+    lines.push(`SYMBOL  ${identifier} , ${offset}, "${ch.tag}", "${desc}"`);
+  }
+  return lines;
+}
+
+/**
  * Resolve a card's SYMBOL identifier for one direction: the explicit catalogue value
  * wins; otherwise fall back to the signal-type default. When tagged channels exist in
  * a direction but the card has NO explicit identifier for it, record a warning so the
@@ -227,13 +262,28 @@ function buildAddressLines(tpl, slot, warnings, ctx) {
   // How many of the flat channel run belong to the input block; the rest are output.
   const inChCount = bytesPerCh > 0 ? Math.round((tpl.input_bytes || 0) / bytesPerCh) : 0;
 
+  // Explicit per-direction channel groups (mixed datatypes within ONE direction, e.g.
+  // 1 Byte channel + 8 Bool channels in the same 2-byte input block) — orthogonal to
+  // the isMixed/isDigitalMixed cases above, which only cover "has both directions".
+  // Only diverges from the legacy math when a direction actually has more than one
+  // group; a single-group direction produces numerically identical output to the
+  // formulas above, so every existing module (all single-group after migration) is
+  // completely unaffected.
+  const cg = normalizeChannelGroups(tpl);
+  const inGroupsMulti  = cg.input.length  > 1 ? cg.input  : null;
+  const outGroupsMulti = cg.output.length > 1 ? cg.output : null;
+  const inTotal = totalsFromGroups(cg.input).channels; // global channel-index split point
+
   const addrLines = [];
   const symbolLines = [];
 
   if (tpl && tpl.input_bytes > 0 && slot.inputAddr != null && tpl.in_addr_fmt) {
     const fields = patchPip(fillAddrFmt(tpl.in_addr_fmt, slot.inputAddr), pipNo);
     addrLines.push('LOCAL_IN_ADDRESSES', `  ADDRESS  ${fields}`);
-    if (isDigitalMixed) {
+    if (inGroupsMulti) {
+      const inChannels = channels.filter(c => (Number(c.channel) || 0) < inTotal);
+      symbolLines.push(...buildGroupedSymbolLines('I', inChannels, inGroupsMulti));
+    } else if (isDigitalMixed) {
       // Only DI channels → input uses "I"; totalBytes=0 makes byteOfs the bit index.
       symbolLines.push(...buildSymbolLines('I', channels.filter(c => c.signalType === 'DI'), 0, 1));
     } else if (isMixed) {
@@ -246,7 +296,14 @@ function buildAddressLines(tpl, slot, warnings, ctx) {
   if (tpl && tpl.output_bytes > 0 && slot.outputAddr != null && tpl.out_addr_fmt) {
     const fields = patchPip(fillAddrFmt(tpl.out_addr_fmt, slot.outputAddr), pipNo);
     addrLines.push('LOCAL_OUT_ADDRESSES', `  ADDRESS  ${fields}`);
-    if (isDigitalMixed) {
+    if (outGroupsMulti) {
+      // Output offsets are relative to the output block, so rebase past the inputs
+      // (same global channel numbering as the legacy isMixed path below).
+      const outChannels = channels
+        .filter(c => (Number(c.channel) || 0) >= inTotal)
+        .map(c => ({ ...c, channel: (Number(c.channel) || 0) - inTotal }));
+      symbolLines.push(...buildGroupedSymbolLines('O', outChannels, outGroupsMulti));
+    } else if (isDigitalMixed) {
       // Only DO channels → output always uses "O".
       symbolLines.push(...buildSymbolLines('O', channels.filter(c => c.signalType === 'DO'), 0, 1));
     } else if (isMixed) {
@@ -276,47 +333,56 @@ function buildAddressLines(tpl, slot, warnings, ctx) {
 async function buildParamLines(tpl, potentialGroup, db, assignedChannels = null) {
   let lines = [];
 
-  // Try to fetch normalized parameters from DB by exact order_no match
-  if (db && tpl && tpl.order_no && tpl.signal_type && ['DI', 'DO', 'AI', 'AO', 'IB', 'QB'].includes(tpl.signal_type)) {
+  // Try to fetch normalized parameters from DB by exact order_no match.
+  // signal_type is NOT used as a gate — any module type whose parameters have been
+  // imported into hw_module_parameters will have is_visible respected here.
+  // hasNormalized tracks whether ANY rows exist for this order_no (even hidden ones),
+  // so param_template is only used as a fallback when parameters have never been imported.
+  let hasNormalized = false;
+  if (db && tpl && tpl.order_no) {
     try {
-      const params = await db.prepare(`
-        SELECT p.id, p.parameter_name, p.channel_type, p.channel_no, p.parameter_type,
-               p.parameter_value, p.spare_value, p.is_dynamic
+      const countRow = await db.prepare(`
+        SELECT COUNT(*) as cnt
         FROM hw_module_parameters p
         JOIN hw_module_templates t ON p.template_id = t.id
-        WHERE t.signal_type = ? AND t.order_no = ? AND p.is_visible = true
-        ORDER BY p.sort_order
-      `).all(tpl.signal_type, tpl.order_no);
+        WHERE t.order_no = ?
+      `).get(tpl.order_no);
+      hasNormalized = countRow && countRow.cnt > 0;
 
-      if (params.length > 0) {
-        // Build lines from normalized parameters
+      if (hasNormalized) {
+        const params = await db.prepare(`
+          SELECT p.id, p.parameter_name, p.channel_type, p.channel_no, p.parameter_type,
+                 p.parameter_value, p.spare_value, p.is_dynamic
+          FROM hw_module_parameters p
+          JOIN hw_module_templates t ON p.template_id = t.id
+          WHERE t.order_no = ? AND p.is_visible = true
+          ORDER BY p.sort_order
+        `).all(tpl.order_no);
+
         params.forEach(p => {
           if (p.channel_no !== null) {
             // Channel-level parameter: choose between default and spare based on assignment
             let value = p.parameter_value;
             if (p.is_dynamic && assignedChannels) {
-              // For dynamic parameters, use spare_value if channel is NOT assigned
               const isChannelAssigned = assignedChannels.has(p.channel_no);
               if (!isChannelAssigned && p.spare_value !== null) {
                 value = p.spare_value;
               }
             }
-            // PARAM_NAME, CHANNEL_TYPE , CH_NO, "VALUE"
             lines.push(`  ${p.parameter_name}, ${p.channel_type} , ${p.channel_no}, "${value}"`);
           } else {
-            // Module-level: PARAM_NAME, "VALUE"
             lines.push(`  ${p.parameter_name}, "${p.parameter_value}"`);
           }
         });
       }
     } catch (e) {
-      // Fall through to param_template if DB lookup fails
       console.warn(`[CFG] Parameter lookup failed for ${tpl.order_no}:`, e.message);
     }
   }
 
-  // Fall back to param_template if no normalized params found
-  if (lines.length === 0 && tpl && tpl.param_template) {
+  // Fall back to param_template only when no normalized rows exist at all for this order_no.
+  // If rows exist but all are hidden (is_visible=false), emit nothing — the user deselected them.
+  if (!hasNormalized && lines.length === 0 && tpl && tpl.param_template) {
     lines = tpl.param_template.split('\n');
   }
 
@@ -458,7 +524,7 @@ async function renderEt200sp(station, templateMap, ioNo, diag, warnings, autoSlo
  * @param autoSlotConfig - Auto-slot configuration from database (optional)
  * @param db - Database instance (for loading module parameters)
  */
-async function renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotConfig, db) {
+async function renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotConfig, db, isRedundantStation) {
   const out = [];
   const addr      = station.address;
   const name      = deviceName(station);
@@ -507,7 +573,7 @@ async function renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotC
   }
 
   // Device header + Slot 0 + IFACE + auto-created subslots from config
-  out.push(blocks.cfuPaDeviceHeaderBlock({ ioNo, addr, imOrder, imVersion: imVer, name, posX: station.posX, posY: station.posY }));
+  out.push(blocks.cfuPaDeviceHeaderBlock({ ioNo, addr, imOrder, imVersion: imVer, name, posX: station.posX, posY: station.posY, redundant: !!isRedundantStation }));
   out.push(blocks.cfuPaSlot0Block({ ioNo, addr, slot0Order, version: slot0Version, name, hexIp, hexRouter, diag: diag.ptr-- }));
   out.push(blocks.cfuPaIfaceBlock({ ioNo, addr, name, diag: diag.ptr-- }));
 
@@ -745,7 +811,7 @@ function renderScalance(station, templateMap, ioNo, diag, db) {
  *
  * @param db - Database instance (for loading auto-slot configs)
  */
-async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
+async function renderStation(station, templateMap, ioNo, diag, warnings, db, isRedundantStation) {
   const headSlot = station.slots.get(0) ||
     station.slots.get([...station.slots.keys()].sort((a, b) => a - b)[0]);
   const headTpl  = headSlot ? await findStationTemplate(db, headSlot.orderNo, templateMap) : null;
@@ -756,7 +822,7 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
   const autoSlotConfig = headSlot && db ? await loadStationAutoSlotConfig(db, headSlot.orderNo) : null;
 
   if (family === 'CFU_PA') {
-    return renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotConfig, db);
+    return renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotConfig, db, isRedundantStation);
   }
 
   if (family === 'Scalance') {
@@ -918,7 +984,7 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
     for (const ssNo of ssPositions) {
       const real = realSubslots.get(ssNo) || null;
       const dflt = defaultSubslots.get(ssNo) || null;
-      const subslotOrder = (real && real.paProfile) || (dflt && dflt.order_no) || null;
+      const subslotOrder = (real && (real.paProfile || real.childOrderNo)) || (dflt && dflt.order_no) || null;
       if (!subslotOrder) continue;
       const ssTpl = await findSubslotTemplate(db, subslotOrder);
       const label = await resolveSubslotLabel(db, real, dflt, ssTpl, subslotOrder);
@@ -938,6 +1004,12 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
         // order_nos) — pass totalBytes===channelCount so buildSymbolLines'
         // byte-offset math (channel × bytesPerCh) is an identity pass-through.
         const symbolLines = buildSymbolLines('I', (real && real.symbols) || [], 1, 1);
+        const ssAssignedChannels = new Set();
+        (real?.symbols || []).forEach(ch => { if (ch.tag) ssAssignedChannels.add(Number(ch.channel)); });
+        const ssAddressLines = real
+          ? buildAddressLines(ssTpl, { channels: real.symbols || [], inputAddr: real.inputAddr, outputAddr: real.outputAddr, pipNo: real.pipNo }, warnings, { addr, slot: slotNo, order: subslotOrder })
+          : [];
+        const ssParamLines = ssTpl ? await buildParamLines(ssTpl, null, db, ssAssignedChannels) : null;
         out.push(blocks.subslotBlockFromTemplate({
           ioNo, addr, slot: slotNo, subslot: ssNo,
           label,
@@ -945,6 +1017,8 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
           bodyTemplate: ssTpl.body_template,
           symbolLines,
           localAddress: (real && real.localAddress != null) ? real.localAddress : null,
+          addressLines: ssAddressLines,
+          paramLines: ssParamLines,
         }));
       } else {
         // No captured body for this profile — emit the generic submodule body,
@@ -962,12 +1036,15 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
               { addr, slot: slotNo, order: subslotOrder },
             )
           : [];
-        out.push(blocks.portBlock({
+        const ssAssignedChannels = new Set();
+        (real?.symbols || []).forEach(ch => { if (ch.tag) ssAssignedChannels.add(Number(ch.channel)); });
+        const ssParamLines = ssTpl ? await buildParamLines(ssTpl, null, db, ssAssignedChannels) : null;
+        out.push(blocks.genericSubslotBlock({
           ioNo, addr, slot: slotNo, subslot: ssNo,
-          portLabel: label,
-          portOrder: subslotOrder,
-          diag: ssAddressLines.length ? null : diag.ptr--,
+          order: subslotOrder,
+          label,
           addressLines: ssAddressLines,
+          paramLines: ssParamLines,
         }));
       }
     }
@@ -986,6 +1063,10 @@ async function renderStation(station, templateMap, ioNo, diag, warnings, db) {
 async function generateCfg(parsedBaseline, stations, templateMap, db) {
   const parts = [];
   const defaultIoNo = parsedBaseline.ioSubsystemNo;
+  // H-system CPUs (S7400H, S7300H, ...) get a REDUNDANT line on CFU_PA device
+  // headers — PCS7 mirrors those devices to the standby CPU, which non-H
+  // stations have no counterpart for.
+  const isRedundantStation = /H$/.test(parsedBaseline.stationType || '');
 
   // Determine which subnet names the new devices need (via their PN system's
   // controller) and which are missing from the baseline, so we can synthesise
@@ -1064,7 +1145,7 @@ async function generateCfg(parsedBaseline, stations, templateMap, db) {
   for (const addr of sortedAddrs) {
     const station = stations.get(addr);
     const ioNo = station.subsystemNo != null ? station.subsystemNo : defaultIoNo;
-    parts.push(await renderStation(station, templateMap, ioNo, diag, warnings, db));
+    parts.push(await renderStation(station, templateMap, ioNo, diag, warnings, db, isRedundantStation));
     parts.push('');
   }
 

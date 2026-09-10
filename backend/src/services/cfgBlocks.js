@@ -265,7 +265,7 @@ function portBlockFromTemplate({ ioNo, addr, subslot, portLabel, portOrder, body
 // their own order_no (hw_category='subslot'). AUTOCREATED is only emitted when
 // the captured body itself says OBJECT_REMOVEABLE "0", mirroring
 // ioModuleBlockFromTemplate's own AUTOCREATED detection.
-function subslotBlockFromTemplate({ ioNo, addr, slot, subslot, label, order, bodyTemplate, symbolLines, localAddress }) {
+function subslotBlockFromTemplate({ ioNo, addr, slot, subslot, label, order, bodyTemplate, symbolLines, localAddress, addressLines, paramLines }) {
   // {{SUBSLOT}} fills the ADDRESS line's own process-image address field — real
   // per-instance data (e.g. 8 IO-Link ports sharing one catalogue order_no each
   // occupy a different process-image byte), captured via cfgParser.js into
@@ -284,7 +284,35 @@ function subslotBlockFromTemplate({ ioNo, addr, slot, subslot, label, order, bod
     `IOSUBSYSTEM ${ioNo}, IOADDRESS ${addr}, SLOT ${slot}, SUBSLOT ${subslot}, "${order}", "${label}"`,
   ];
   if (isAutocreated) out.push(`AUTOCREATED `);
-  out.push(`BEGIN `, body, `END `);
+  out.push(`BEGIN `, body);
+  // Inject address lines (e.g. LOCAL_IN_ADDRESSES + ADDRESS + SYMBOL lines)
+  if (addressLines && addressLines.length) {
+    out.push(...addressLines.map(l =>
+      /^(LOCAL_IN_ADDRESSES|LOCAL_OUT_ADDRESSES|PARAMETER)$/.test(l) ? l + ' ' : l
+    ));
+  }
+  // Inject parameter lines independently — can appear with or without address lines
+  if (paramLines && paramLines.length) {
+    out.push(...paramLines.map(l => /^PARAMETER$/.test(l) ? l + ' ' : l));
+  }
+  out.push(`END `);
+  return out.join('\n');
+}
+
+// ── SLOT n SUBSLOT m (no body_template — minimal block with only address + param lines) ──
+// Used for slot ≥1 subslots that have no captured body_template and are not RJ45 ports.
+function genericSubslotBlock({ ioNo, addr, slot, subslot, order, label, addressLines, paramLines }) {
+  const out = [
+    `IOSUBSYSTEM ${ioNo}, IOADDRESS ${addr}, SLOT ${slot}, SUBSLOT ${subslot}, "${order}", "${label}"`,
+    `BEGIN `,
+  ];
+  if (addressLines && addressLines.length) {
+    out.push(...addressLines);
+  }
+  if (paramLines && paramLines.length) {
+    out.push(...paramLines.map(l => /^PARAMETER$/.test(l) ? l + ' ' : l));
+  }
+  out.push(`END `);
   return out.join('\n');
 }
 
@@ -296,7 +324,10 @@ function subslotBlockFromTemplate({ ioNo, addr, slot, subslot, label, order, bod
 // the submodule's real process-image address block(s) and SYMBOL lines — a
 // subslot that carries actual I/O bytes (e.g. an IO-Link byte port) needs those,
 // not the placeholder diag address a plain RJ45 port gets.
-function portBlock({ ioNo, addr, slot = 0, subslot, portLabel, portOrder, diag, includePrivate6, addressLines }) {
+// `paramLines`, when given, appends a PARAMETER block after the address lines —
+// same shape/placement as ioModuleBlock's own paramLines, for a subslot whose
+// catalogue order_no has normalized parameters but no captured body_template.
+function portBlock({ ioNo, addr, slot = 0, subslot, portLabel, portOrder, diag, includePrivate6, addressLines, paramLines }) {
   return [
     `IOSUBSYSTEM ${ioNo}, IOADDRESS ${addr}, SLOT ${slot}, SUBSLOT ${subslot}, "${portOrder}", "${portLabel}"`,
     `AUTOCREATED `,
@@ -339,6 +370,9 @@ function portBlock({ ioNo, addr, slot = 0, subslot, portLabel, portOrder, diag, 
     ...((addressLines && addressLines.length)
       ? addressLines
       : [`LOCAL_IN_ADDRESSES `, `  ADDRESS  ${diag}, 0, 0, 0, 0, 0`]),
+    ...(paramLines && paramLines.length
+      ? paramLines.map(l => /^PARAMETER$/.test(l) ? l + ' ' : l)
+      : []),
     `END `,
   ].join('\n');
 }
@@ -432,10 +466,11 @@ function serverModuleBlock({ ioNo, addr, slot, diag }) {
 // Reproduced from a validated CFG file. Only per-instance values differ from the
 // golden (ASSET_ID, IOADDRESS, IP, diagnostic addresses, canvas position).
 
-function cfuPaDeviceHeaderBlock({ ioNo, addr, imOrder, imVersion, name, posX, posY }) {
+function cfuPaDeviceHeaderBlock({ ioNo, addr, imOrder, imVersion, name, posX, posY, redundant }) {
   const ver = imVersion ? ` "${imVersion}"` : '';
   return [
     `IOSUBSYSTEM ${ioNo}, IOADDRESS ${addr}, "${imOrder}"${ver}, "${name}"`,
+    ...(redundant ? [`REDUNDANT`] : []),
     `BEGIN`,
     `  ASSET_ID "${newGuid()}"`,
     `  INSTALLATION_DATE ""`,
@@ -1065,4 +1100,5 @@ module.exports = {
   scalanceSlot0Block,
   scalancePnioBlock,
   scalancePortBlock,
+  genericSubslotBlock,
 };

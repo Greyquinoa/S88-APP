@@ -11,7 +11,7 @@ import {
   listHwModuleTemplates,
   addHwStation, deleteHwStation, addHwSlot, deleteHwSlot,
   listHwControllers, listHwFieldbuses, copyHwController,
-  getSlotChannels, patchSlotChannel, patchSlotPip, patchSlotPotentialGroup, patchSlotPaProfile, patchSlotSubslotProfile,
+  getSlotChannels, patchSlotChannel, patchSlotPip, patchSlotSubslotPip, patchSlotPotentialGroup, patchSlotPaProfile, patchSlotSubslotProfile,
   copyHwStation,
   bulkDeleteHwStations, bulkApproveHwStations,
   parseCfgForCatalogue, bulkUpsertCatalogueTemplates,
@@ -687,6 +687,27 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
     } catch (e) { setError(e.message); }
   }
 
+  async function handleSaveSlotSubslotPip(stationAddr, slotNo, ssNo, pipNo) {
+    setError("");
+    try {
+      await patchSlotSubslotPip(importId, stationAddr, slotNo, ssNo, pipNo);
+      setStations(prev => prev.map(s => {
+        if (s.address !== stationAddr) return s;
+        return {
+          ...s,
+          slots: s.slots.map(sl => {
+            if (sl.slot !== slotNo) return sl;
+            const existing = sl.subslots || [];
+            const updated = existing.map(ss =>
+              ss.subslotNo === ssNo ? { ...ss, pipNo: pipNo != null ? parseInt(pipNo, 10) : null } : ss
+            );
+            return { ...sl, subslots: updated };
+          }),
+        };
+      }));
+    } catch (e) { setError(e.message); }
+  }
+
   async function handleDeleteSlot(stationAddr, slotNo) {
     setError("");
     try {
@@ -1018,6 +1039,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
                 onCommitAddSlot={commitAddSlot}
                 onDeleteSlot={handleDeleteSlot}
                 onSaveSlotPip={handleSaveSlotPip}
+                onSaveSlotSubslotPip={handleSaveSlotSubslotPip}
                 onSaveSlotPotentialGroup={handleSaveSlotPotentialGroup}
                 onSaveSlotPaProfile={handleSaveSlotPaProfile}
                 onSaveSlotSubslotProfile={handleSaveSlotSubslotProfile}
@@ -2489,22 +2511,8 @@ function ImportPanel({
               onChange={onIoListChange}
               disabled={!importId}
               extraBtn={true}
-              extraBtnLabel="⬇ Download Excel Template (AS01 IOLink/CFU)"
-              onExtraBtn={async () => {
-                try {
-                  const res = await fetch('/api/hw-config/templates/io-list-excel');
-                  if (!res.ok) throw new Error('Failed to download template');
-                  const blob = await res.blob();
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = `HW_IO_List_AS01_Template.xlsx`;
-                  a.click();
-                  URL.revokeObjectURL(url);
-                } catch (e) {
-                  alert('Error downloading template: ' + e.message);
-                }
-              }}
+              extraBtnLabel="⬇ Download Excel Template"
+              onExtraBtn={() => dlFile('HW_TEST_IMPORT.xlsx')}
             />
           </div>
 
@@ -3716,7 +3724,7 @@ function ConfigurationPanel({
   onCopyStation, onDeleteStation,
   onBulkDelete, onBulkApprove,
   onOpenAddSlot, onCancelAddSlot, onModuleSelect, onSetNewSlot, onCommitAddSlot,
-  onDeleteSlot, onSaveSlotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
+  onDeleteSlot, onSaveSlotPip, onSaveSlotSubslotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
   onGenerate, onExportConfig, onImportConfig,
   isEditing, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit,
   onShowSymbolTable,
@@ -3729,9 +3737,22 @@ function ConfigurationPanel({
   const allSelected = stations.length > 0 && selectedAddrs.size === stations.length;
   const [configureAddr, setConfigureAddr] = useState(null); // address of station open in modal
   const [genMenuOpen, setGenMenuOpen] = useState(false);
+  const downloadRef = useRef(); // ref for triggering download
 
   // Always derive the live station object from current stations so the modal never shows stale slots
   const configureStation = configureAddr != null ? (stations.find(s => s.address === configureAddr) || null) : null;
+
+  // Combined handler: generate CFG and immediately download it
+  async function handleGenerateAndDownload(filterMode = null) {
+    // Generate CFG
+    await onGenerate(filterMode);
+    // After generation completes, trigger download via ref
+    setTimeout(() => {
+      if (downloadRef.current) {
+        downloadRef.current.click();
+      }
+    }, 100);
+  }
 
   // Close modal if its station was deleted
   useEffect(() => {
@@ -3754,22 +3775,22 @@ function ConfigurationPanel({
         >
           📋 Symbol Table
         </button>
-        {/* Generate dropdown */}
+        {/* Generate & Download merged button with dropdown for options */}
         <div style={{ position: "relative" }}>
-          <div style={{ display: "flex", borderRadius: 6, overflow: "hidden", border: "1px solid #2255cc" }}>
+          <div style={{ display: "flex", borderRadius: 6, overflow: "hidden", border: "1px solid #16a34a" }}>
             <button
-              onClick={() => { setGenMenuOpen(false); onGenerate(null); }}
+              onClick={() => { setGenMenuOpen(false); handleGenerateAndDownload(null); }}
               disabled={!canGenerate || !!loading}
-              style={{ ...btnStyle, border: "none", borderRadius: 0, background: "#2255cc", color: "#fff",
+              style={{ ...btnStyle, border: "none", borderRadius: 0, background: "#16a34a", color: "#fff",
                        opacity: canGenerate && !loading ? 1 : 0.4, fontSize: 14, padding: "9px 18px" }}
-            >Generate CFG</button>
+            >Download CFG</button>
             <button
               onClick={() => setGenMenuOpen(o => !o)}
               disabled={!canGenerate || !!loading}
-              style={{ ...btnStyle, border: "none", borderLeft: "1px solid #4477ee", borderRadius: 0,
-                       background: "#2255cc", color: "#fff",
+              style={{ ...btnStyle, border: "none", borderLeft: "1px solid #2d6a2d", borderRadius: 0,
+                       background: "#16a34a", color: "#fff",
                        opacity: canGenerate && !loading ? 1 : 0.4, padding: "9px 10px", fontSize: 12 }}
-              title="More generate options"
+              title="More options"
             >▾</button>
           </div>
           {genMenuOpen && (
@@ -3781,12 +3802,12 @@ function ConfigurationPanel({
               onMouseLeave={() => setGenMenuOpen(false)}
             >
               {[
-                ["all",      "Generate All Stations",      "#2255cc"],
-                ["selected", "Generate Selected Stations", "#555"],
-                ["approved", "Generate Approved Stations", "#1a6a1a"],
+                ["all",      "All Stations",      "#16a34a"],
+                ["selected", "Selected Stations", "#555"],
+                ["approved", "Approved Stations", "#1a6a1a"],
               ].map(([mode, label, color]) => (
                 <button key={mode}
-                  onClick={() => { setGenMenuOpen(false); onGenerate(mode === "all" ? null : mode); }}
+                  onClick={() => { setGenMenuOpen(false); handleGenerateAndDownload(mode === "all" ? null : mode); }}
                   style={{
                     display: "block", width: "100%", textAlign: "left",
                     padding: "10px 16px", border: "none", background: "none",
@@ -3800,20 +3821,14 @@ function ConfigurationPanel({
             </div>
           )}
         </div>
+        {/* Hidden download link for triggering actual file download */}
         {cfgs.length > 0 && (
           <a
+            ref={downloadRef}
             href={hwCfgDownloadUrl(importId, cfgs[0].id)}
             download={`${controllerTagName || 'HW_Config'}.cfg`}
-            style={{ ...btnStyle, background: "#1a8a4a", color: "#fff",
-                     textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6 }}
-          >
-            ⬇ Download CFG
-            {cfgs[0].stats && (
-              <span style={{ fontSize: 12, opacity: 0.85 }}>
-                ({cfgs[0].stats.stations}S / {cfgs[0].stats.modules}M / {cfgs[0].stats.signals}Sig)
-              </span>
-            )}
-          </a>
+            style={{ display: "none" }}
+          />
         )}
       </div>
 
@@ -4015,6 +4030,7 @@ function ConfigurationPanel({
           onCommitAddSlot={onCommitAddSlot}
           onDeleteSlot={onDeleteSlot}
           onSaveSlotPip={onSaveSlotPip}
+          onSaveSlotSubslotPip={onSaveSlotSubslotPip}
           onSaveSlotPotentialGroup={onSaveSlotPotentialGroup}
           onSaveSlotPaProfile={onSaveSlotPaProfile}
           onSaveSlotSubslotProfile={onSaveSlotSubslotProfile}
@@ -4036,7 +4052,7 @@ function StationDetailPanel({
   station, templates, slotCompat, addrMap, pipMappings, addingSlot, newSlot, editing, editVal, activeSlot,
   onSlotClick, onCopyStation, onDeleteStation,
   onOpenAddSlot, onCancelAddSlot, onModuleSelect, onSetNewSlot, onCommitAddSlot,
-  onDeleteSlot, onSaveSlotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
+  onDeleteSlot, onSaveSlotPip, onSaveSlotSubslotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
   isEditing, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit,
 }) {
   const [autoSlotConfig, setAutoSlotConfig] = React.useState(null);
@@ -4078,8 +4094,13 @@ function StationDetailPanel({
   // family-name comparison. A station with real addressable slots beyond slot 0 (e.g. CFU,
   // whose slot-0 template also happens to carry port_config for its 2 RJ45 ports) is not
   // port-only even though its head has port_config — it needs the rich slot table below.
+  // Whether slots CAN be plugged in (per hw_slot_subslot_compat, head order_no as parent) is
+  // the ground-truth signal for that — not whether the station currently HAS any slots beyond
+  // 0. A freshly-imported CFU station with zero slot rows yet must still get the rich table;
+  // a true port-only switch has no compatible slot children at all, ever.
   const hasOtherSlots = station.slots.some(sl => sl.slot !== 0);
-  const isPortOnlyStation = !!(imTpl && imTpl.port_config) && !hasOtherSlots;
+  const canAcceptSlots = !!(imTpl && compatChildrenFor(imTpl.order_no).length > 0);
+  const isPortOnlyStation = !!(imTpl && imTpl.port_config) && !hasOtherSlots && !canAcceptSlots;
 
   // Get ports from auto-slot configuration only (no fallbacks to template)
   let imPorts = [];
@@ -4388,7 +4409,14 @@ function StationDetailPanel({
                       )}
                     </td>
                     <td style={{ ...tdStyle, padding: "3px 8px" }} onClick={e => e.stopPropagation()}>
-                      {slot.slot === 0 || pipMappings.length === 0 || locked ? (
+                      {(() => {
+                        // PIP only applies to a module with real process-image bytes —
+                        // a slot with no allocated input/output address (diagnostic-only,
+                        // e.g. SLOT 0 ports or an inactive IO-Link function) can't carry one.
+                        const pipAddrs = addrMap && addrMap[`${station.address}:${slot.slot}`];
+                        const hasAddr = pipAddrs && (pipAddrs.inputAddr != null || pipAddrs.outputAddr != null);
+                        return slot.slot === 0 || pipMappings.length === 0 || locked || !hasAddr;
+                      })() ? (
                         <span style={{ color: "#bbb", fontSize: 11 }}>—</span>
                       ) : (
                         <select
@@ -4549,7 +4577,11 @@ function StationDetailPanel({
               const ssNos = [...ssPositions].sort((a, b) => a - b);
 
               const slotAddrs = addrMap && addrMap[`${station.address}:${slot.slot}`];
-              const ssAddrList = slotAddrs && slotAddrs.subslotAddrs ? slotAddrs.subslotAddrs : [];
+              // subslotAddrs = GSD-PA multi-function-profile shape (input-only).
+              // subslots = generic shape for any other module whose children carry
+              // their own addresses (e.g. an IO-Link master's ports) — the two are
+              // mutually exclusive per slot, so combining them is safe.
+              const ssAddrList = (slotAddrs && slotAddrs.subslotAddrs) || (slotAddrs && slotAddrs.subslots) || [];
               const ssAddrMap  = new Map(ssAddrList.map(a => [a.subslotNo, a]));
 
               const subRows = ssNos.map(ssNo => {
@@ -4605,13 +4637,43 @@ function StationDetailPanel({
                         : <span style={{ color: "#ccc", fontSize: 11 }}>—</span>
                       }
                     </td>
-                    <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>
+                    <td style={{ ...ssTdBase, padding: "3px 8px" }} onClick={e => e.stopPropagation()}>
+                      {(() => {
+                        // Same rule as the slot-level PIP cell: only a subslot with a real
+                        // allocated input/output address can carry a PIP.
+                        const ssHasAddr = ssAddr && (ssAddr.inputAddr != null || ssAddr.outputAddr != null);
+                        return pipMappings.length === 0 || !ssHasAddr;
+                      })() ? (
+                        <span style={{ color: "#ccc", fontSize: 11 }}>—</span>
+                      ) : (
+                        <select
+                          value={ssData && ssData.pipNo != null ? ssData.pipNo : ""}
+                          onChange={e => {
+                            const val = e.target.value === "" ? null : parseInt(e.target.value, 10);
+                            onSaveSlotSubslotPip(station.address, slot.slot, ssNo, val);
+                          }}
+                          style={{ fontSize: 11, border: "1px solid #c8a8f0", borderRadius: 3,
+                                   padding: "2px 4px", background: ssData && ssData.pipNo != null ? "#eef0f8" : "#faf8ff",
+                                   color: ssData && ssData.pipNo != null ? "#2255cc" : "#888", cursor: "pointer" }}
+                        >
+                          <option value="">OB1 (default)</option>
+                          {pipMappings.map(p => (
+                            <option key={p.pipNo} value={p.pipNo}>
+                              PIP{p.pipNo} · OB{p.ob} · {p.executionTime} {p.timeScale}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </td>
                     {showPotGroupColumn && <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>}
                     <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "monospace", paddingRight: 8,
                         color: ssAddr && ssAddr.inputAddr != null ? "#1a5c1a" : "#ccc" }}>
                       {ssAddr && ssAddr.inputAddr != null ? ssAddr.inputAddr : "—"}
                     </td>
-                    <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>
+                    <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "monospace", paddingRight: 8,
+                        color: ssAddr && ssAddr.outputAddr != null ? "#5c1a1a" : "#ccc" }}>
+                      {ssAddr && ssAddr.outputAddr != null ? ssAddr.outputAddr : "—"}
+                    </td>
                     <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>
                     <td style={{ ...ssTdBase, textAlign: "center" }}>
                       {!ssFixed && ssOrderNo && (
@@ -4684,6 +4746,39 @@ function StationDetailPanel({
   );
 }
 
+// One rack's slot/subslot table — shared by the single-rack and redundant
+// (multi-rack, H-system) rendering paths in BaselinePanel below.
+function RackModulesTable({ modules, tplMap }) {
+  return (
+    <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
+      <thead>
+        <tr>
+          {["Slot", "Subslot", "Order No", "Name", "Family", "IP Address"].map(h => (
+            <th key={h} style={{ ...thStyle, padding: "4px 8px", fontSize: 11 }}>{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {modules.map((m, i) => {
+          const tpl = tplMap.get(m.orderNo);
+          return (
+            <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f4f8ff" }}>
+              <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.slot}</td>
+              <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.subslot ?? "—"}</td>
+              <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: "#446" }}>{m.orderNo || "—"}</td>
+              <td style={{ ...tdStyle, padding: "3px 8px" }}>{m.name}</td>
+              <td style={{ ...tdStyle, padding: "3px 8px", color: tpl ? "#224" : "#aaa" }}>{tpl?.family || "—"}</td>
+              <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: m.ip ? "#1a6a1a" : "#bbb" }}>
+                {m.ip || "—"}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 // ── Baseline Info Panel ────────────────────────────────────────────────────────
 function BaselinePanel({ info, controllerTagName, templates }) {
   const [open, setOpen] = useState(true);
@@ -4692,6 +4787,18 @@ function BaselinePanel({ info, controllerTagName, templates }) {
     for (const t of (templates || [])) if (t.order_no) m.set(t.order_no, t);
     return m;
   }, [templates]);
+  // Group rack modules by their rack index (undefined/legacy records collapse
+  // to rack 0). A redundant (H-system) baseline has two RACK blocks — grouping
+  // here is what lets it render as two panels instead of one merged table.
+  const rackGroups = React.useMemo(() => {
+    const groups = new Map();
+    for (const m of (info.rackModules || [])) {
+      const idx = m.rack ?? 0;
+      if (!groups.has(idx)) groups.set(idx, []);
+      groups.get(idx).push(m);
+    }
+    return [...groups.entries()].sort((a, b) => a[0] - b[0]);
+  }, [info.rackModules]);
   return (
     <div style={{ marginBottom: 20, border: "1px solid #c8d8f0", borderRadius: 8,
                   background: "#f0f6ff", overflow: "hidden" }}>
@@ -4712,39 +4819,25 @@ function BaselinePanel({ info, controllerTagName, templates }) {
       {open && (
         <div style={{ padding: "12px 16px", display: "flex", gap: 24, flexWrap: "wrap", alignItems: "flex-start" }}>
           {/* Rack modules */}
-          <div style={{ flex: 1, minWidth: 300 }}>
-            {info.rackModules && info.rackModules.length > 0 ? (
-              <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
-                <thead>
-                  <tr>
-                    {["Slot", "Subslot", "Order No", "Name", "Family", "IP Address"].map(h => (
-                      <th key={h} style={{ ...thStyle, padding: "4px 8px", fontSize: 11 }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {info.rackModules.map((m, i) => {
-                    const tpl = tplMap.get(m.orderNo);
-                    return (
-                      <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f4f8ff" }}>
-                        <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.slot}</td>
-                        <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.subslot ?? "—"}</td>
-                        <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: "#446" }}>{m.orderNo || "—"}</td>
-                        <td style={{ ...tdStyle, padding: "3px 8px" }}>{m.name}</td>
-                        <td style={{ ...tdStyle, padding: "3px 8px", color: tpl ? "#224" : "#aaa" }}>{tpl?.family || "—"}</td>
-                        <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: m.ip ? "#1a6a1a" : "#bbb" }}>
-                          {m.ip || "—"}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          {rackGroups.length > 0 ? (
+            rackGroups.length > 1 ? (
+              // Redundant (H-system) baseline: one panel per RACK block.
+              rackGroups.map(([rackIdx, modules]) => (
+                <div key={rackIdx} style={{ flex: 1, minWidth: 300 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#446", marginBottom: 6 }}>
+                    Rack {rackIdx}
+                  </div>
+                  <RackModulesTable modules={modules} tplMap={tplMap} />
+                </div>
+              ))
             ) : (
-              <span style={{ color: "#999", fontSize: 13 }}>No rack modules found.</span>
-            )}
-          </div>
-
+              <div style={{ flex: 1, minWidth: 300 }}>
+                <RackModulesTable modules={rackGroups[0][1]} tplMap={tplMap} />
+              </div>
+            )
+          ) : (
+            <span style={{ color: "#999", fontSize: 13 }}>No rack modules found.</span>
+          )}
         </div>
       )}
     </div>
@@ -4858,7 +4951,7 @@ function SlotConfigModal({
   addingSlot, newSlot, editing, editVal,
   onCopyStation, onDeleteStation,
   onOpenAddSlot, onCancelAddSlot, onModuleSelect, onSetNewSlot, onCommitAddSlot,
-  onDeleteSlot, onSaveSlotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
+  onDeleteSlot, onSaveSlotPip, onSaveSlotSubslotPip, onSaveSlotPotentialGroup, onSaveSlotPaProfile, onSaveSlotSubslotProfile,
   isEditing, onStartEdit, onChangeEdit, onCommitEdit, onCancelEdit,
   initialSlot, // { slot, orderNo, name } to open immediately
   onClose,
@@ -4962,6 +5055,7 @@ function SlotConfigModal({
               onCommitAddSlot={onCommitAddSlot}
               onDeleteSlot={onDeleteSlot}
               onSaveSlotPip={onSaveSlotPip}
+          onSaveSlotSubslotPip={onSaveSlotSubslotPip}
               onSaveSlotPotentialGroup={onSaveSlotPotentialGroup}
               onSaveSlotPaProfile={onSaveSlotPaProfile}
               onSaveSlotSubslotProfile={onSaveSlotSubslotProfile}
@@ -5252,7 +5346,7 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
               <tr>
-                {[isPaMulti ? "Function" : (isPaSlot ? "PA Addr" : "Ch"), "IO Type", "Signal Name", "Description", ""].map(h => (
+                {[isPaMulti ? "Function" : (isPaSlot ? "PA Addr" : "Ch"), "Dir", "IO Type", "Signal Name", "Description", ""].map(h => (
                   <th key={h} style={{
                     padding: "6px 10px", fontSize: 11, fontWeight: 700,
                     textTransform: "uppercase", letterSpacing: "0.04em",
@@ -5287,6 +5381,17 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                                      border: "1px solid #c0ccf0", borderRadius: 3, fontFamily: "monospace" }}
                           />
                         ) : (isDigitalMixed ? (ch % 8) + 1 : ch + 1)}
+                      </td>
+                      <td style={{ padding: "5px 10px", whiteSpace: "nowrap" }}>
+                        {row.direction ? (
+                          <span style={{
+                            background: row.direction === 'OUT' ? '#fff3e0' : '#e8f5e9',
+                            color: row.direction === 'OUT' ? '#e65100' : '#2e7d32',
+                            borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700,
+                          }} title={row.direction === 'OUT' ? 'Output channel' : 'Input channel'}>
+                            {row.direction}
+                          </span>
+                        ) : "—"}
                       </td>
                       <td style={{ padding: "5px 10px", whiteSpace: "nowrap" }}>
                         {displayType ? (

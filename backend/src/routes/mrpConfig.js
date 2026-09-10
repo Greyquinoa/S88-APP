@@ -115,7 +115,7 @@ router.post('/:importId/apply', async (req, res) => {
   try {
     const db       = getDb();
     const importId = parseInt(req.params.importId, 10);
-    const hwImport = await db.prepare('SELECT baseline_cfg FROM hw_imports WHERE id=?').get(importId);
+    const hwImport = await db.prepare('SELECT baseline_cfg, hw_controller_id FROM hw_imports WHERE id=?').get(importId);
     if (!hwImport) return err(res, 404, 'HW import not found');
 
     // Prefer the generated CFG (which includes all wizard-added IO devices)
@@ -208,8 +208,16 @@ router.post('/:importId/apply', async (req, res) => {
 
     const patched = applyMrp(sourceCfg, mrpConfig);
 
-    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="${mrpConfig.stationName}_mrp.cfg"`);
+    let filename = `${mrpConfig.stationName}_mrp.cfg`;
+    if (hwImport.hw_controller_id) {
+      const controller = await db.prepare('SELECT T16_Controller_TagName AS tag_name FROM hw_controllers WHERE id=?').get(hwImport.hw_controller_id);
+      if (controller?.tag_name) {
+        filename = `${controller.tag_name}_mrp.cfg`;
+      }
+    }
+
+    res.setHeader('Content-Type', 'application/octet-stream');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.send(patched);
   } catch (e) { err(res, 500, e.message); }
 });
