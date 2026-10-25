@@ -2,6 +2,7 @@
 // Mirrors the browser parseLibrary() but runs in Node via xml2js
 'use strict';
 const xml2js = require('xml2js');
+const { assertSafeXml } = require('./auth/xmlSafety');
 
 function attr(el, name) {
   return el?.$ ?.[name] || '';
@@ -104,6 +105,7 @@ function parseRoles(folderOL) {
 }
 
 async function parseLibraryXML(buffer) {
+  assertSafeXml(buffer);
   const raw = await xml2js.parseStringPromise(buffer, {
     explicitArray:      true,
     explicitCharkey:    false,

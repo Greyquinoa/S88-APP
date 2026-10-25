@@ -112,22 +112,29 @@ async function autoAssignRoles(db, projectId) {
 
       console.log(`[autoRoleAssignment] ${inst.instance_name}: processing roles:`, Object.keys(rolesMap));
 
-      // Walk up the hierarchy to find the Unit folder name
-      let unitName = unitNameFor(inst.folder_id);
-      if (!unitName) {
-        // Fallback: extract from instance name by removing member prefix/suffix
-        const own = member.name_prefix || '';
-        const suf = member.name_suffix || '';
-        let base = inst.instance_name;
-        if (own && base.startsWith(own)) base = base.slice(own.length);
-        if (suf && base.endsWith(suf)) base = base.slice(0, -suf.length);
-        // base is now "<unitName>_<typeCol>" — drop everything after the first underscore
-        const cut = base.indexOf('_');
-        unitName = cut > 0 ? base.slice(0, cut) : base;
+      // Unit name is only needed for unit-scoped roles (the common case) — a
+      // project-scope role's target is a fixed name with no per-unit part, so
+      // resolving it must not depend on this instance having a resolvable unit.
+      // (A project-scope host instance's own name has no unit-derivable prefix/
+      // suffix to strip, so the fallback below can only guess wrong for it.)
+      let unitName = null;
+      function resolveUnitName() {
+        if (unitName != null) return unitName;
+        unitName = unitNameFor(inst.folder_id);
+        if (!unitName) {
+          // Fallback: extract from instance name by removing member prefix/suffix
+          const own = member.name_prefix || '';
+          const suf = member.name_suffix || '';
+          let base = inst.instance_name;
+          if (own && base.startsWith(own)) base = base.slice(own.length);
+          if (suf && base.endsWith(suf)) base = base.slice(0, -suf.length);
+          // base is now "<unitName>_<typeCol>" — drop everything after the first underscore
+          const cut = base.indexOf('_');
+          unitName = cut > 0 ? base.slice(0, cut) : base;
+        }
+        console.log(`[autoRoleAssignment] ${inst.instance_name}: unitName="${unitName}"`);
+        return unitName;
       }
-      if (!unitName) continue;
-
-      console.log(`[autoRoleAssignment] ${inst.instance_name}: unitName="${unitName}"`);
 
       const roleAssignments = {};
       for (const [roleName, def] of Object.entries(rolesMap)) {
@@ -147,7 +154,20 @@ async function autoAssignRoles(db, projectId) {
           continue;
         }
 
-        const target = `${memberPrefix}${unitName}_${alias}`;
+        // Project-scope role: the target is a fixed instance name (memberPrefix +
+        // alias, no unit). Unit-scope role (default): target lives under this
+        // instance's own unit, same as before.
+        let target;
+        if (def.projectScope) {
+          target = `${memberPrefix}${alias}`;
+        } else {
+          const uName = resolveUnitName();
+          if (!uName) {
+            console.log(`[autoRoleAssignment] ${inst.instance_name}/${roleName}: no unit name resolvable`);
+            continue;
+          }
+          target = `${memberPrefix}${uName}_${alias}`;
+        }
         console.log(`[autoRoleAssignment] ${inst.instance_name}/${roleName}: target=${target}`);
         if (existingNames.has(target)) {
           console.log(`[autoRoleAssignment] ${inst.instance_name}/${roleName}: ✓ FOUND`);

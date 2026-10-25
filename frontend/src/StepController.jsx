@@ -158,6 +158,16 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
         </div>
       )}
 
+      {/* Actions */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: '1rem' }}>
+        <button onClick={handleSave} disabled={saving}
+          style={{ ...S.btnPrimary, opacity: saving ? 0.5 : 1 }}>
+          {saving ? 'Saving…' : 'Save changes'}
+        </button>
+        {savedAt && <span style={{ fontSize: 12, color: '#16A34A' }}>Saved</span>}
+        <button onClick={handleDelete} style={S.btnDanger}>Delete controller</button>
+      </div>
+
       {/* Identity */}
       <div style={S.card}>
         <div style={S.cardTitle}>Identity</div>
@@ -346,17 +356,6 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
             value={form.MEM_Doc_Change || ''}
             onChange={e => set('MEM_Doc_Change', e.target.value)} />
         </Field>
-      </div>
-
-      {/* Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 4 }}>
-        <button onClick={handleSave} disabled={saving}
-          style={{ ...S.btnPrimary, opacity: saving ? 0.5 : 1 }}>
-          {saving ? 'Saving…' : 'Save changes'}
-        </button>
-        {savedAt && <span style={{ fontSize: 12, color: '#16A34A' }}>Saved</span>}
-        <div style={{ flex: 1 }} />
-        <button onClick={handleDelete} style={S.btnDanger}>Delete controller</button>
       </div>
     </div>
   );

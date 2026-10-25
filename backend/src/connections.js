@@ -334,10 +334,21 @@ async function loadConnectionIOsForProject(db, projectId) {
           baseForSignalIn(basesByImport, r.hw_import_id, r.station_address, r.slot, isOut, r.subslot_no),
           identTpl)
       : null;
-    // IOTag datatype comes from the hardware card, not the signal: the catalogue
-    // entry for the module carries default_datatype. Null leaves the emitter's
-    // 'Bool' fallback in place.
-    const varDtype = templateMap.get(identOrderNo)?.default_datatype || null;
+    // IOTag datatype comes from the hardware card, not the signal. The real,
+    // per-channel datatype lives in the catalogue's channel_groups (e.g. a PA
+    // "Analog Input (AI)short" profile's input group 0 is Real, group 1 Byte) —
+    // that is the same source cfgGenerator.js's SYMBOL/ADDRESS math already
+    // trusts, so resolve the owning group for this channel/direction there
+    // first. 'Mixed' is a legacy-migration placeholder (see channelGroups.js),
+    // not a real emittable datatype, so it's treated as unresolved and falls
+    // through. default_datatype (a single flat guess) is only a fallback for
+    // modules with no usable channel_groups; null leaves the emitter's 'Bool'
+    // fallback in place.
+    const cg = normalizeChannelGroups(identTpl);
+    const dirGroups = isOut ? cg.output : cg.input;
+    const groupParts = r.channel != null ? channelAddressParts(dirGroups, sigType, Number(r.channel)) : null;
+    const groupDtype = (groupParts && groupParts.datatype !== 'Mixed') ? groupParts.datatype : null;
+    const varDtype = groupDtype || identTpl?.default_datatype || null;
     (out[r.instance_name] ||= {})[`${r.block_name}.${r.var_name}`] = {
       tag:             r.signal_name,
       signalType:      r.signal_type,

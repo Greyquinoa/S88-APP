@@ -1,0 +1,7 @@
+{
+  "main": "build/stage/app.js",
+  "output": "build/stage/sea-prep.blob",
+  "disableExperimentalSEAWarning": true,
+  "useSnapshot": false,
+  "useCodeCache": false
+}

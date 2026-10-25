@@ -1,6 +1,7 @@
 // services/workflowEngine.js — Automated IO workflow orchestration
 'use strict';
 const { buildHierarchy } = require('./hierarchyBuilder');
+const { currentActor } = require('../auth/requestContext');
 const { runAssignment } = require('./assignmentEngine');
 const { promoteToProject } = require('./hierarchyBuilder');
 const { generateXML } = require('../xmlGenerator');
@@ -489,7 +490,7 @@ async function executeWorkflow(db, { importId, projectId, functionMapId }, onPro
       VALUES (?,?,?,?,?,?,?,?)
     `).run(
       proj.name,
-      process.env.USERNAME || 'workflow',
+      currentActor() || 'workflow',
       instances.length,
       stats.blocks,
       stats.vars,

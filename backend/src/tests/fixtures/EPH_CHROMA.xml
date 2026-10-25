@@ -1,0 +1,641 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Document>
+							<PlantHierarchyFolder Name="EPH_CHROMA" Type="EquipmentPhase" ID="DT0010006D300079F2">
+								<AppId AppName="SIMATIC" Value="DT0000006D300079F2"/>
+								<AttributeList>
+									<SamplingTime>100</SamplingTime>
+								</AttributeList>
+								<ObjectList>
+									<PlantHierarchyFolder Name="EMT_MTX_C05S00" Type="EquipmentModule" ID="DT0010006D3000CECB">
+										<AppId AppName="SIMATIC" Value="DT0000006D3000CECB"/>
+										<AttributeList>
+											<BasicRequirement>true</BasicRequirement>
+											<ProcessTagType>EMT_MTX_C05S00</ProcessTagType>
+										</AttributeList>
+									</PlantHierarchyFolder>
+									<PlantHierarchyFolder Name="EMT_MTX_C05S05" Type="EquipmentModule" ID="DT0010006D3000CEC8">
+										<AppId AppName="SIMATIC" Value="DT0000006D3000CEC8"/>
+										<AttributeList>
+											<BasicRequirement>true</BasicRequirement>
+											<ProcessTagType>EMT_MTX_C05S05</ProcessTagType>
+										</AttributeList>
+									</PlantHierarchyFolder>
+									<PlantHierarchyFolder Name="IFFRONT_EM" Type="ControlModule" ID="DT0010006D3000CECF">
+										<AppId AppName="SIMATIC" Value="DT0000006D3000CECF"/>
+										<AttributeList>
+											<Comment>Comment SFC_TEST</Comment>
+										</AttributeList>
+										<ObjectList>
+											<ControlVariable Name="CmndUnit" Type="VarInput" ID="DT0010006E3000CED1">
+												<AppId AppName="SIMATIC" Value="DT0000006E3000CED1"/>
+												<AttributeList>
+													<Comment>Command data from unit</Comment>
+													<DataType>Structure</DataType>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="StatBatch" Type="VarInput" ID="DT0010006E3000CED4">
+												<AppId AppName="SIMATIC" Value="DT0000006E3000CED4"/>
+												<AttributeList>
+													<Comment>Status data from batch   </Comment>
+													<DataType>Structure</DataType>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+										</ObjectList>
+									</PlantHierarchyFolder>
+									<EquipmentModuleAssignment ID="DT0010007250000C55">
+										<AppId AppName="SIMATIC" Value="DT0000007250000C55"/>
+										<AttributeList>
+											<Role>EMT_AGIT</Role>
+										</AttributeList>
+										<LinkList>
+											<AssignedEquipmentModule TargetID="#DT0010006D3000CECB"/>
+										</LinkList>
+									</EquipmentModuleAssignment>
+									<EquipmentModuleAssignment ID="DT00100072500009F9">
+										<AppId AppName="SIMATIC" Value="DT00000072500009F9"/>
+										<AttributeList>
+											<Role>EMT_DNS</Role>
+										</AttributeList>
+										<LinkList>
+											<AssignedEquipmentModule TargetID="#DT0010006D3000CEC8"/>
+										</LinkList>
+									</EquipmentModuleAssignment>
+									<EquipmentModuleAssignment ID="DT00100072500009FE">
+										<AppId AppName="SIMATIC" Value="DT00000072500009FE"/>
+										<AttributeList>
+											<Role>EMT_UPS</Role>
+										</AttributeList>
+										<LinkList>
+											<AssignedEquipmentModule TargetID="#DT0010006D3000CEC8"/>
+										</LinkList>
+									</EquipmentModuleAssignment>
+									<Sequencing Name="Sequence control" ID="DT0010006D3000CED7">
+										<AppId AppName="SIMATIC" Value="DT0000006D3000CED7"/>
+										<AttributeList>
+											<Comment>EPH CIP Tank </Comment>
+										</AttributeList>
+										<ObjectList>
+											<EphEmParameterDescription ID="ESIT_000F0017200038FD_000F05002000DE1A" Version="V1.0">
+												<ObjectList>
+													<EphEmParameterFolder Type="BitMemories" ID="ESIT_000F0017200038FD_000F05062000DE1A" Version="V1.0"/>
+													<EphEmParameterFolder Type="ControlStrategies" ID="ESIT_000F0017200038FD_000F05012000DE1A" Version="V1.0">
+														<ObjectList>
+															<EphEmParameter Name="CHROMA" Type="ControlStrategy" ID="ESIT_000F0017200038FD_000F00592000DDB0" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDB0"/>
+																<AttributeList>
+																	<Comment/>
+																	<Number>1</Number>
+																</AttributeList>
+																<LinkList>
+																	<AssignedSetpoint TargetID="#501">
+																		<Characteristics ID="504" ContextObject="true">
+																			<AppId AppName="SIMATIC" Value="DT000F00582000DDB1"/>
+																			<ObjectList>
+																				<EphEmParameterDescription ID="503" ContextObject="true">
+																					<AppId AppName="SIMATIC" Value="ESIT_000F0017200038FD_000F05002000DDB1"/>
+																					<ObjectList>
+																						<EphEmParameterFolder ID="502" ContextObject="true" Type="Setpoints">
+																							<AppId AppName="SIMATIC" Value="ESIT_000F0017200038FD_000F05022000DDB1"/>
+																							<ObjectList>
+																								<EphEmParameter Name="CIP_Volume" ID="501" ContextObject="true" Type="Setpoint">
+																									<AppId AppName="SIMATIC" Value="ESIT_000F0017200038FD_000F00592000DDAF"/>
+																								</EphEmParameter>
+																							</ObjectList>
+																						</EphEmParameterFolder>
+																					</ObjectList>
+																				</EphEmParameterDescription>
+																			</ObjectList>
+																		</Characteristics>
+																	</AssignedSetpoint>
+																</LinkList>
+															</EphEmParameter>
+															<EphEmParameter Name="INLET" Type="ControlStrategy" ID="ESIT_000F0017200038FD_000F0059200038FA" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT00000059200038FA"/>
+																<AttributeList>
+																	<Comment/>
+																	<Number>2</Number>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="OUTLET" Type="ControlStrategy" ID="ESIT_000F0017200038FD_000F0059200038F3" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT00000059200038F3"/>
+																<AttributeList>
+																	<Comment/>
+																	<Number>3</Number>
+																</AttributeList>
+															</EphEmParameter>
+														</ObjectList>
+													</EphEmParameterFolder>
+													<EphEmParameterFolder Type="ControlValues" ID="ESIT_000F0017200038FD_000F05042000DE1A" Version="V1.0">
+														<ObjectList>
+															<EphEmParameter Name="EMT_MODE_UPD_Q" Type="ControlValue" ID="ESIT_000F0017200038FD_000F00592000DDAE" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAE"/>
+																<AttributeList>
+																	<Comment/>
+																	<DataType>Bool</DataType>
+																</AttributeList>
+															</EphEmParameter>
+														</ObjectList>
+													</EphEmParameterFolder>
+													<EphEmParameterFolder Type="NoteTexts" ID="ESIT_000F0017200038FD_000F05082000DE1A" Version="V1.0"/>
+													<EphEmParameterFolder Type="Parameters" ID="ESIT_000F0017200038FD_000F05052000DE1A" Version="V1.0">
+														<ObjectList>
+															<EphEmParameter Name="U02SC01_SP" Type="Parameter" ID="ESIT_000F0017200038FD_000F00592000DDAD" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAD"/>
+																<AttributeList>
+																	<Comment>Agitator speed</Comment>
+																	<DataType>Real</DataType>
+																	<FaceplateRelevant>true</FaceplateRelevant>
+																	<Unit/>
+																</AttributeList>
+															</EphEmParameter>
+														</ObjectList>
+													</EphEmParameterFolder>
+													<EphEmParameterFolder Type="PositionTexts" ID="ESIT_000F0017200038FD_000F05092000DE1A" Version="V1.0">
+														<ObjectList>
+															<EphEmParameter Name="S00010" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDAC" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAC"/>
+																<AttributeList>
+																	<Number>10</Number>
+																	<Text>Init</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S01001" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDAB" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAB"/>
+																<AttributeList>
+																	<Number>1001</Number>
+																	<Text>EMT Acquire</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S01002" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDAA" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAA"/>
+																<AttributeList>
+																	<Number>1002</Number>
+																	<Text>EMT Start</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S01010" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDA9" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDA9"/>
+																<AttributeList>
+																	<Number>1010</Number>
+																	<Text>CIP Start</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S01020" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDA8" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDA8"/>
+																<AttributeList>
+																	<Number>1020</Number>
+																	<Text>CIP End</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S25010" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDA7" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDA7"/>
+																<AttributeList>
+																	<Number>25010</Number>
+																	<Text>EMT Mode Idle</Text>
+																</AttributeList>
+															</EphEmParameter>
+															<EphEmParameter Name="S25020" Type="PositionText" ID="ESIT_000F0017200038FD_000F00592000DDA6" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDA6"/>
+																<AttributeList>
+																	<Number>25020</Number>
+																	<Text>EMT Abort Reset Release</Text>
+																</AttributeList>
+															</EphEmParameter>
+														</ObjectList>
+													</EphEmParameterFolder>
+													<EphEmParameterFolder Type="ProcessValues" ID="ESIT_000F0017200038FD_000F05032000DE1A" Version="V1.0"/>
+													<EphEmParameterFolder Type="Setpoints" ID="ESIT_000F0017200038FD_000F05022000DE1A" Version="V1.0">
+														<ObjectList>
+															<EphEmParameter Name="CIP_Volume" Type="Setpoint" ID="ESIT_000F0017200038FD_000F00592000DDAF" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT000000592000DDAF"/>
+																<AttributeList>
+																	<Comment>Volume circulate for end CIP</Comment>
+																	<DataType>Real</DataType>
+																	<HighLimit>250.0</HighLimit>
+																	<LowLimit>0.0</LowLimit>
+																	<Unit>L</Unit>
+																</AttributeList>
+															</EphEmParameter>
+														</ObjectList>
+													</EphEmParameterFolder>
+													<EphEmParameterFolder Type="Timers" ID="ESIT_000F0017200038FD_000F05072000DE1A" Version="V1.0"/>
+												</ObjectList>
+											</EphEmParameterDescription>
+											<EphEmSequenceChain Name="CHROMA" ID="ESIT_000F0017200038FD_000F00563000DE45" Version="V1.0">
+												<AppId AppName="SIMATIC" Value="DT000000563000DE45"/>
+												<AttributeList>
+													<Comment/>
+													<Priority>1</Priority>
+												</AttributeList>
+												<ObjectList>
+													<EphEmStartCondition ID="ESIT_000F0017200038FD_000F00553000DE4B" Version="V1.0"/>
+													<EphEmStep Name="START" ID="ESIT_000F0017200038FD_000F001D3000DE49" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D3000DE49"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<OSComment/>
+															<StartStep>true</StartStep>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmTransition Name="T001" ID="ESIT_000F0017200038FD_000F00183000DE47" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT000000183000DE47"/>
+														<AttributeList>
+															<Comment/>
+														</AttributeList>
+													</EphEmTransition>
+													<EphEmStep Name="END" ID="ESIT_000F0017200038FD_000F001D4000DD95" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D4000DD95"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<EndStep>true</EndStep>
+															<OSComment/>
+														</AttributeList>
+													</EphEmStep>
+												</ObjectList>
+											</EphEmSequenceChain>
+											<EphEmSequenceChain Name="END" ID="ESIT_000F0017200038FD_000F005620003922" Version="V1.0">
+												<AppId AppName="SIMATIC" Value="DT0000005620003922"/>
+												<AttributeList>
+													<Comment/>
+													<Priority>1</Priority>
+												</AttributeList>
+												<ObjectList>
+													<EphEmStartCondition ID="ESIT_000F0017200038FD_000F00552000391F" Version="V1.0"/>
+													<EphEmStep Name="START" ID="ESIT_000F0017200038FD_000F001D2000391E" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D2000391E"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<OSComment/>
+															<StartStep>true</StartStep>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmTransition Name="T001" ID="ESIT_000F0017200038FD_000F00183000391D" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT000000183000391D"/>
+														<AttributeList>
+															<Comment/>
+														</AttributeList>
+													</EphEmTransition>
+													<EphEmStep Name="END" ID="ESIT_000F0017200038FD_000F001D200038FE" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D200038FE"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<EndStep>true</EndStep>
+															<OSComment/>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmActions Type="TechnologicalPreActions" ID="ESIT_000F0017200038FD_000F0011200EA2B9" Version="V1.0">
+														<ObjectList>
+															<EphEmAction Name="EMTModeChange" ID="ESIT_000F0017200038FD_000F000820005AB9" Version="V1.0">
+																<AppId AppName="SIMATIC" Value="DT0000000820005AB9"/>
+																<ObjectList>
+																	<PlantHierarchyFolder Name="AND" Type="ControlModule" ID="DT0010006D20008432">
+																		<AppId AppName="SIMATIC" Value="DT0000006D20008432"/>
+																		<AttributeList>
+																			<ProcessTagType>AND</ProcessTagType>
+																			<StandardType>AND</StandardType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="IN1" Type="VarInput" ID="DT0010006E20008427">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E20008417"/>
+																				</LinkList>
+																			</ControlVariable>
+																			<ControlVariable Name="IN2" Type="VarInput" ID="DT0010006E2000841A">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E2000840A"/>
+																				</LinkList>
+																			</ControlVariable>
+																			<ControlVariable Name="IN3" Type="VarInput" ID="DT0010006E2000840F">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E2000847A"/>
+																				</LinkList>
+																			</ControlVariable>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E200084A4">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</PlantHierarchyFolder>
+																	<PlantHierarchyFolder Name="EQ" Type="ControlModule" ID="DT0010006D20008429">
+																		<AppId AppName="SIMATIC" Value="DT0000006D20008429"/>
+																		<AttributeList>
+																			<ProcessTagType>EQ</ProcessTagType>
+																			<StandardType>EQ</StandardType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="IN1" Type="VarInput" ID="DT0010006E2000841E">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_AGIT_ModeNo_AO</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="IN2" Type="VarInput" ID="DT0010006E20008421">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_AGIT_ModeNo</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E20008417">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</PlantHierarchyFolder>
+																	<PlantHierarchyFolder Name="EQ(1)" Type="ControlModule" ID="DT0010006D20008410">
+																		<AppId AppName="SIMATIC" Value="DT0000006D20008410"/>
+																		<AttributeList>
+																			<ProcessTagType>EQ</ProcessTagType>
+																			<StandardType>EQ</StandardType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="IN1" Type="VarInput" ID="DT0010006E20008411">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_DNS_ModeNo_AO</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="IN2" Type="VarInput" ID="DT0010006E20008416">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_DNS_ModeNo</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E2000840A">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</PlantHierarchyFolder>
+																	<PlantHierarchyFolder Name="EQ(2)" Type="ControlModule" ID="DT0010006D20008403">
+																		<AppId AppName="SIMATIC" Value="DT0000006D20008403"/>
+																		<AttributeList>
+																			<ProcessTagType>EQ</ProcessTagType>
+																			<StandardType>EQ</StandardType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="IN1" Type="VarInput" ID="DT0010006E20008406">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_UPS_ModeNo_AO</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="IN2" Type="VarInput" ID="DT0010006E2000842A">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_UPS_ModeNo</BlockVariableReference>
+																					<DataType>Integer</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E2000847A">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</PlantHierarchyFolder>
+																	<PlantHierarchyFolder Name="IF_ELSE" Type="ControlModule" ID="DT0010006D2000842C">
+																		<AppId AppName="SIMATIC" Value="DT0000006D2000842C"/>
+																		<AttributeList>
+																			<ProcessTagType>IF_ELSE</ProcessTagType>
+																			<StandardType>IF_ELSE</StandardType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="CONDITION" Type="VarInput" ID="DT0010006E2000842D">
+																				<AttributeList>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E200084A4"/>
+																				</LinkList>
+																			</ControlVariable>
+																			<ControlVariable Name="ELSE" Type="VarInput" ID="DT0010006E200084DF">
+																				<AttributeList>
+																					<DataType>Void</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E200084FA"/>
+																				</LinkList>
+																			</ControlVariable>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E20008473">
+																				<AttributeList>
+																					<DataType>Void</DataType>
+																					<Result>true</Result>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="THEN" Type="VarInput" ID="DT0010006E200084B5">
+																				<AttributeList>
+																					<DataType>Void</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																				<LinkList>
+																					<InterconnectionSource TargetID="#DT0010006E2000840E"/>
+																				</LinkList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</PlantHierarchyFolder>
+																	<Command Name="SetBitP" ID="DT0010006D200084FA">
+																		<AppId AppName="SIMATIC" Value="DT0000006D200084FA"/>
+																		<AttributeList>
+																			<CommandType>SetBitP</CommandType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E200084FA">
+																				<AttributeList>
+																					<DataType>Void</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="SetValue" Type="VarInput" ID="DT0010006E20008407">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_MODE_UPD_Q</BlockVariableReference>
+																					<Comment>Set value</Comment>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="Value" Type="VarInput" ID="DT0010006E20008449">
+																				<AttributeList>
+																					<Comment>Set with value</Comment>
+																					<DataType>Bool</DataType>
+																					<Value>false</Value>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</Command>
+																	<Command Name="SetBitP(1)" ID="DT0010006D2000840E">
+																		<AppId AppName="SIMATIC" Value="DT0000006D2000840E"/>
+																		<AttributeList>
+																			<CommandType>SetBitP</CommandType>
+																		</AttributeList>
+																		<ObjectList>
+																			<ControlVariable Name="OUT" Type="VarOutput" ID="DT0010006E2000840E">
+																				<AttributeList>
+																					<DataType>Void</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="SetValue" Type="VarInput" ID="DT0010006E20008519">
+																				<AttributeList>
+																					<BlockVariableReference>EMT_MODE_UPD_Q</BlockVariableReference>
+																					<Comment>Set value</Comment>
+																					<DataType>Bool</DataType>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																			<ControlVariable Name="Value" Type="VarInput" ID="DT0010006E20008415">
+																				<AttributeList>
+																					<Comment>Set with value</Comment>
+																					<DataType>Bool</DataType>
+																					<Value>true</Value>
+																					<VariableType>Parameter</VariableType>
+																				</AttributeList>
+																			</ControlVariable>
+																		</ObjectList>
+																	</Command>
+																</ObjectList>
+															</EphEmAction>
+														</ObjectList>
+													</EphEmActions>
+												</ObjectList>
+											</EphEmSequenceChain>
+											<EphEmSequenceChain Name="INLET" ID="ESIT_000F0017200038FD_000F00563000DE42" Version="V1.0">
+												<AppId AppName="SIMATIC" Value="DT000000563000DE42"/>
+												<AttributeList>
+													<Comment/>
+													<Priority>1</Priority>
+												</AttributeList>
+												<ObjectList>
+													<EphEmStartCondition ID="ESIT_000F0017200038FD_000F00554000DE2C" Version="V1.0"/>
+													<EphEmStep Name="START" ID="ESIT_000F0017200038FD_000F001D3000DE2B" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D3000DE2B"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<OSComment/>
+															<StartStep>true</StartStep>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmTransition Name="T001" ID="ESIT_000F0017200038FD_000F00184000DE29" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT000000184000DE29"/>
+														<AttributeList>
+															<Comment/>
+														</AttributeList>
+													</EphEmTransition>
+													<EphEmStep Name="END" ID="ESIT_000F0017200038FD_000F001D3000DE38" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D3000DE38"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<EndStep>true</EndStep>
+															<OSComment/>
+														</AttributeList>
+													</EphEmStep>
+												</ObjectList>
+											</EphEmSequenceChain>
+											<EphEmSequenceChain Name="Init" ID="ESIT_000F0017200038FD_000F00562000DDA2" Version="V1.0">
+												<AppId AppName="SIMATIC" Value="DT000000562000DDA2"/>
+												<AttributeList>
+													<Comment/>
+													<Priority>1</Priority>
+												</AttributeList>
+												<ObjectList>
+													<EphEmStartCondition ID="ESIT_000F0017200038FD_000F00552000DDA1" Version="V1.0"/>
+													<EphEmStep Name="START" ID="ESIT_000F0017200038FD_000F001D2000DDA0" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D2000DDA0"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<OSComment/>
+															<StartStep>true</StartStep>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmTransition Name="T001" ID="ESIT_000F0017200038FD_000F00183000DD9F" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT000000183000DD9F"/>
+														<AttributeList>
+															<Comment/>
+														</AttributeList>
+													</EphEmTransition>
+													<EphEmStep Name="END" ID="ESIT_000F0017200038FD_000F001D2000DD9B" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D2000DD9B"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<EndStep>true</EndStep>
+															<OSComment/>
+														</AttributeList>
+													</EphEmStep>
+												</ObjectList>
+											</EphEmSequenceChain>
+											<EphEmSequenceChain Name="OUTLET" ID="ESIT_000F0017200038FD_000F00562000DD9A" Version="V1.0">
+												<AppId AppName="SIMATIC" Value="DT000000562000DD9A"/>
+												<AttributeList>
+													<Comment/>
+													<Priority>1</Priority>
+												</AttributeList>
+												<ObjectList>
+													<EphEmStartCondition ID="ESIT_000F0017200038FD_000F00556000DD8A" Version="V1.0"/>
+													<EphEmStep Name="START" ID="ESIT_000F0017200038FD_000F001D6000DD89" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D6000DD89"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<OSComment/>
+															<StartStep>true</StartStep>
+														</AttributeList>
+													</EphEmStep>
+													<EphEmTransition Name="T001" ID="ESIT_000F0017200038FD_000F00188000DD82" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT000000188000DD82"/>
+														<AttributeList>
+															<Comment/>
+														</AttributeList>
+													</EphEmTransition>
+													<EphEmStep Name="END" ID="ESIT_000F0017200038FD_000F001D20003921" Version="V1.0">
+														<AppId AppName="SIMATIC" Value="DT0000001D20003921"/>
+														<AttributeList>
+															<Comment/>
+															<Confirmation>false</Confirmation>
+															<EndStep>true</EndStep>
+															<OSComment/>
+														</AttributeList>
+													</EphEmStep>
+												</ObjectList>
+											</EphEmSequenceChain>
+										</ObjectList>
+									</Sequencing>
+								</ObjectList>
+							</PlantHierarchyFolder>
+</Document>

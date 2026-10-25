@@ -1,0 +1,10 @@
+{
+  "name": "s88x-installer-tools",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Build tooling for the S88x Windows installer (dev machine only)",
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "postject": "^1.0.0-alpha.6"
+  }
+}

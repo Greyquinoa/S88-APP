@@ -10,7 +10,7 @@ import {
   generateXML, generateXMLStream, getHistory,
   listProjects, getProject, saveProject, deleteProject, deleteProjectInstance, deleteProjectInstances,
   deleteCmType,
-  getUnitTypes, getUnitType, createUnitType, updateUnitType, deleteUnitType,
+  getUnitTypes, getUnitType, createUnitType, updateUnitType, updateUnitTypeNameSeparator, deleteUnitType,
   getUnitTypeConnections, saveUnitTypeConnections, deleteUnitTypeConnection, getCmTypeVariablesForUnit,
   getUnitInstances, addUnitInstance, updateUnitInstance, deleteUnitInstance, expandUnitInstances,
   detectUnitInstanceConflicts, expandUnitInstancesWithResolution,
@@ -29,6 +29,7 @@ import {
 import StepIOImport from "./StepIOImport.jsx";
 import InstanceAuditLog from "./InstanceAuditLog.jsx";
 import StepEphEmImport from "./StepEphEmImport.jsx";
+import StepSfcImport from "./StepSfcImport.jsx";
 import ReconciliationOverviewModal from "./ReconciliationOverviewModal.jsx";
 import StepHWConfig from "./StepHWConfig.jsx";
 import InstancesGrid from "./InstancesGrid.tsx";
@@ -44,12 +45,13 @@ import UnitTypeSpirograph from "./UnitTypeSpirograph.jsx";
 import Spinner from "./Spinner.jsx";
 import ProgressBar from "./ProgressBar.jsx";
 import Sidebar from "./Sidebar.jsx";
+import OwnerBanner from "./auth/OwnerBanner.jsx";
 import { GlobalLoadingProvider } from "./LoadingContext.jsx";
 import Nimbus from "./components/Nimbus/Nimbus";
 import UserProjectConfigModal from "./UserProjectConfigModal.jsx";
 import { ROUTE_TO_STEP, STEP_TO_ROUTE } from './routes.js';
 
-const STEPS = ["Projects", "IO Import", "EPH/EM Import", "Library", "Unit Types", "Hierarchy", "Instances", "HW Config", "Generate"];
+const STEPS = ["Projects", "IO Import", "EPH/EM Import", "Library", "Unit Types", "Hierarchy", "Instances", "HW Config", "Generate", "SFC"];
 const DEFAULT_ON_OPTIONAL = ["MV_Rate"];
 const S88_TYPES = ["", "ProcessCell", "Unit", "EMOD"];
 
@@ -69,6 +71,7 @@ export default function App() {
   const [cmtProfiles, setProfiles]    = useState([]);      // { id, cmType, enabledBlocks }
   const [instances, setInstances]     = useState([]);
   const [savedProjectName, setSavedProjectName] = useState("");  // the container name
+  const [projectListVersion, setProjectListVersion] = useState(0);  // bumped after each save so the Projects list refreshes
   const [userProjects, setUserProjects]         = useState([]);  // ["AS01","AS02"]
   const [hierarchy, setHierarchy]               = useState([]);  // [{id, parentId, name, s88Type, sortOrder, dbId?}]
   const [result, setResult]           = useState(null);    // { outputs: [{userProject, xml, stats}], auditIds }
@@ -150,9 +153,12 @@ export default function App() {
     getLibraryStatus(savedProjectId)
       .then(s => {
         setLibStatus(s);
-        if (s.cm_count > 0) loadCmTypes();
+        // Any library type feeds the Instances grid's profile lookup, so gate on
+        // the whole library rather than the ControlModule count alone.
+        if (s.cm_count > 0 || s.em_count > 0 || s.eph_count > 0) loadCmTypes(savedProjectId);
+        else { setCmTypes([]); setProfiles([]); }
       })
-      .catch(() => {});
+      .catch(e => console.error('Failed to load library status:', e));
     loadUnitTypes();
     loadCompositeCmTypesList();
     loadValveCommands();
@@ -226,8 +232,10 @@ export default function App() {
     }
   }
 
-  async function loadCmTypes() {
-    const types = await getCmTypes(savedProjectId);
+  // `projectId` is passed explicitly during project hydration, where
+  // `savedProjectId` may not have propagated through state yet.
+  async function loadCmTypes(projectId = savedProjectId) {
+    const types = await getCmTypes(projectId);
     setCmTypes(types);
     setProfiles(types.map(cm => ({
       id:            cm.name,
@@ -332,6 +340,14 @@ export default function App() {
   // from the server — otherwise the partial loads would each trigger a save.
   const hydratingRef = useRef(false);
 
+  // Deep link used by the admin area ("Open" on any project): /projects?open=<id>
+  useEffect(() => {
+    const openId = Number(new URLSearchParams(location.search).get('open'));
+    if (!openId) return;
+    navigate({ pathname: location.pathname, search: '' }, { replace: true });
+    loadProjectIntoState(openId).catch(() => {});
+  }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function loadProjectIntoState(id) {
     hydratingRef.current = true;
     try {
@@ -341,10 +357,11 @@ export default function App() {
       loadUnitInstances(proj.id);
       loadProjectConfig(proj.id);
       setUserProjects(proj.userProjects || []);
-      const byCm = Object.fromEntries(proj.cmtProfiles.map(p => [p.cmType, p.enabledBlocks]));
-      setProfiles(prev => prev.map(p =>
-        byCm[p.id] ? { ...p, enabledBlocks: byCm[p.id] } : p
-      ));
+      // Load this project's cmTypes/cmtProfiles directly rather than clearing
+      // them and waiting for the savedProjectId effect. The Instances grid
+      // resolves each instance's profile by id, so an empty profile list makes
+      // every row filter out — leaving a populated project looking empty.
+      await loadCmTypes(proj.id).catch(() => { setCmTypes([]); setProfiles([]); });
 
       // Hierarchy: each row has a DB id; we adopt those directly as client ids
       // (stringified) so existing relationships survive without remapping.
@@ -434,6 +451,14 @@ export default function App() {
         .map(p => ({ cmType: p.id, enabledBlocks: p.enabledBlocks })),
     });
 
+    // A brand-new project has no DB id until this first save round-trips —
+    // adopt it now, otherwise savedProjectId stays null (and any action that
+    // needs it, like uploading a PCS7 config, sends "null" as the project id)
+    // until the user navigates away and reloads the project explicitly.
+    if (resp?.id != null && savedProjectId == null) {
+      setSavedProjectId(resp.id);
+    }
+
     // Rewrite freshly-created (`cf…`) client folder ids to their assigned DB ids.
     // Existing `db…` ids are preserved by the backend (same row reused).
     const map = resp?.folderIdMap || {};
@@ -456,6 +481,7 @@ export default function App() {
       })));
       setTimeout(() => { hydratingRef.current = false; }, 0);
     }
+    setProjectListVersion(v => v + 1);
     return resp;
   }
 
@@ -786,6 +812,8 @@ export default function App() {
         <div className="app-content">
           {/* Non-blocking XML-generation progress bar, pinned to the top */}
           <ProgressBar progress={genProgress} />
+          {/* Admin-only: warns when the open project belongs to someone else */}
+          <OwnerBanner projectId={savedProjectId} />
 
           {error && (
             <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: "var(--border-radius-md)",
@@ -822,6 +850,7 @@ export default function App() {
             <StepProjects libStatus={libStatus} loading={loading}
           savedProjectName={savedProjectName}
           savedProjectId={savedProjectId}
+          projectListVersion={projectListVersion}
           userProjects={userProjects} setUserProjects={setUserProjects}
           instances={instances} setInstances={setInstances}
           projectConfig={projectConfig} onProjectConfigChange={setProjectConfig}
@@ -835,7 +864,8 @@ export default function App() {
             setUserProjects([]);
             setHierarchy([]);
             setProjectConfig(null);
-            setProfiles(prev => prev.map(p => ({ ...p, enabledBlocks: null, subBlocks: undefined })));
+            setCmTypes([]);
+            setProfiles([]);
           }}
           onLoadProject={loadProjectIntoState}
           setError={setError} />
@@ -885,6 +915,7 @@ export default function App() {
           )}
           {step === 2 && (
             <StepEphEmImport
+              key={savedProjectId}
               projectId={savedProjectId}
               onComplete={() => savedProjectId && loadProjectIntoState(savedProjectId)}
             />
@@ -1035,6 +1066,9 @@ export default function App() {
               </div>
             )
           )}
+          {step === 9 && (
+            <StepSfcImport projectId={savedProjectId} />
+          )}
         </div>
 
         {/* Toast notification */}
@@ -1061,7 +1095,7 @@ export default function App() {
 }
 
 // ── Step 0: Projects ─────────────────────────────────────────────────────────
-function StepProjects({ loading, savedProjectName, savedProjectId,
+function StepProjects({ loading, savedProjectName, savedProjectId, projectListVersion,
     userProjects, setUserProjects, instances, setInstances,
     projectConfig, onProjectConfigChange,
     userProjectConfigModal, setUserProjectConfigModal,
@@ -1071,16 +1105,34 @@ function StepProjects({ loading, savedProjectName, savedProjectId,
   const [busy, setBusy]           = useState(false);
   const [creating, setCreating]   = useState(false);
   const [newName, setNewName]     = useState("");
+  const [sortKey, setSortKey]     = useState("name");   // "name" | "updated_at"
+  const [sortDir, setSortDir]     = useState("asc");     // "asc" | "desc"
   const hasActive = !!savedProjectName.trim();
+
+  function toggleSort(key) {
+    if (sortKey === key) { setSortDir(d => d === "asc" ? "desc" : "asc"); }
+    else { setSortKey(key); setSortDir("asc"); }
+  }
+
+  const sortedProjects = [...projects].sort((a, b) => {
+    let cmp;
+    if (sortKey === "updated_at") {
+      cmp = new Date(a.updated_at || 0) - new Date(b.updated_at || 0);
+    } else {
+      cmp = a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+    }
+    return sortDir === "asc" ? cmp : -cmp;
+  });
 
   async function refresh() {
     try { setProjects(await listProjects()); }
     catch (e) { setError(e.message); }
   }
   useEffect(() => { refresh(); }, []);
-  // Re-fetch the list whenever the active project name changes — picks up the
-  // first auto-save of a newly created project, and rename/overwrite cases.
-  useEffect(() => { refresh(); }, [savedProjectName]);
+  // Re-fetch the list whenever the active project name changes, or a save
+  // completes — picks up the first auto-save of a newly created project
+  // (which lands ~600ms after the name changes), and rename/overwrite cases.
+  useEffect(() => { refresh(); }, [savedProjectName, projectListVersion]);
 
   async function handleDelete(p) {
     if (!window.confirm(`Delete project '${p.name}'?`)) return;
@@ -1175,12 +1227,23 @@ function StepProjects({ loading, savedProjectName, savedProjectId,
             <div style={{ display: "grid", gridTemplateColumns: "1fr 52px 52px 52px 180px 80px",
                 padding: "12px 16px", borderBottom: "1px solid rgba(28,27,25,0.08)",
                 background: "#FBF8F0" }}>
-              {["Name", "CM", "EM", "EPH", "Updated", ""].map((h, i) => (
-                <div key={i} style={{ fontSize: 11, color: "#6B6862",
-                    fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em" }}>{h}</div>
-              ))}
+              {["Name", "CM", "EM", "EPH", "Updated", ""].map((h, i) => {
+                const key = h === "Name" ? "name" : h === "Updated" ? "updated_at" : null;
+                const sortable = key != null;
+                const active = sortable && sortKey === key;
+                return (
+                  <div key={i} onClick={sortable ? () => toggleSort(key) : undefined}
+                    style={{ fontSize: 11, color: active ? "#1C1B19" : "#6B6862",
+                      fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em",
+                      cursor: sortable ? "pointer" : "default", userSelect: "none",
+                      display: "flex", alignItems: "center", gap: 4 }}>
+                    {h}
+                    {active && <span style={{ fontSize: 10 }}>{sortDir === "asc" ? "▲" : "▼"}</span>}
+                  </div>
+                );
+              })}
             </div>
-            {projects.map((p, idx) => {
+            {sortedProjects.map((p, idx) => {
               const active = p.name === savedProjectName;
               return (
                 <div key={p.id} onClick={() => !active && handleLoad(p)}
@@ -1188,7 +1251,7 @@ function StepProjects({ loading, savedProjectName, savedProjectId,
                     padding: "12px 16px", alignItems: "center",
                     cursor: active ? "default" : (busy ? "wait" : "pointer"),
                     background: active ? "#FBFAF7" : "transparent",
-                    borderBottom: idx < projects.length - 1 ? "1px solid rgba(28,27,25,0.08)" : "none",
+                    borderBottom: idx < sortedProjects.length - 1 ? "1px solid rgba(28,27,25,0.08)" : "none",
                     transition: "background 0.2s ease" }}>
                   <div>
                     <div style={{ fontSize: 13, fontFamily: "var(--font-sans)", fontWeight: 500, color: "#1C1B19" }}>
@@ -1250,12 +1313,20 @@ function StepProjects({ loading, savedProjectName, savedProjectId,
                         style={{ width: "100%", padding: "6px 10px", border: "1px solid rgba(28,27,25,0.08)",
                           borderRadius: "8px", fontSize: 12, fontFamily: "var(--font-mono)",
                           background: "#FFFFFF", color: "#1C1B19" }} />
-                      <button onClick={() => setUserProjectConfigModal({ userProjectName: name, projectId: savedProjectId })}
-                        style={{ background: "transparent", border: "none", cursor: "pointer",
+                      <button onClick={() => {
+                          if (savedProjectId == null) {
+                            setError('Project is still saving — please wait a moment and try again.');
+                            return;
+                          }
+                          setUserProjectConfigModal({ userProjectName: name, projectId: savedProjectId });
+                        }}
+                        style={{ background: "transparent", border: "none",
+                          cursor: savedProjectId == null ? "default" : "pointer",
+                          opacity: savedProjectId == null ? 0.4 : 1,
                           color: "#6B6862", fontSize: 16, padding: 0, marginLeft: 6, transition: "color 0.2s ease" }}
-                        onMouseEnter={e => e.target.style.color = "#0891B2"}
+                        onMouseEnter={e => savedProjectId != null && (e.target.style.color = "#0891B2")}
                         onMouseLeave={e => e.target.style.color = "#6B6862"}
-                        title="Upload PCS7 Config">
+                        title={savedProjectId == null ? "Project is still saving…" : "Upload PCS7 Config"}>
                         <i className="ti ti-upload" />
                       </button>
                       <button onClick={() => removeUserProject(idx)}
@@ -1772,7 +1843,7 @@ function LibraryUploadPanel({ libStatus, loading, onUpload }) {
           onDragOver={e => e.preventDefault()}
           onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) onUpload(f); }}>
           <i className="ti ti-file-code" style={{ fontSize: 32, color: "var(--color-text-secondary)", display: "block", marginBottom: 12 }} />
-          <div style={{ fontSize: '1rem', fontWeight: 600 }}>{loaded ? "Reload SIE_LIB.XML" : "Drop SIE_LIB.XML here"}</div>
+          <div style={{ fontSize: '1rem', fontWeight: 600 }}>{loaded ? "Reload Library .XML" : "Drop Library .XML here"}</div>
           <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginTop: 4 }}>
             {loaded ? "Upload a new version to replace the current library" : "Parsed once and stored in database — never needed again"}
           </div>
@@ -2046,10 +2117,20 @@ class VarTableErrorBoundary extends React.Component {
   }
 }
 
-function VarTable({ vars, cmTypeName, projectId, editable, showValid, onVarDefaultChange, onVarValidChange }) {
+function VarTable({ vars: varsProp, cmTypeName, projectId, editable, showValid, onVarDefaultChange, onVarValidChange }) {
   const gridRef = useRef(null);
   const [validSaving, setValidSaving] = useState({});
   const draftsRef = useRef({});
+
+  // Rows marked "valid for wiring" float to the top so the highlighted
+  // selection is always visible without the user having to scroll for it.
+  const vars = useMemo(() => {
+    if (!varsProp || !varsProp.length) return varsProp;
+    const valid = varsProp.filter(v => v.isValid);
+    const rest = varsProp.filter(v => !v.isValid);
+    return [...valid, ...rest];
+  }, [varsProp]);
+
   const varsRef = useRef(vars);
   varsRef.current = vars;
 
@@ -2999,9 +3080,9 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               overflow: "hidden" }}>
                             {roles.map((role, roleIdx) => {
                               const roleKind = roleKindMap[role] || "cm";
-                              const assignment = memberRoles[role] || { alias: "", member: "" };
+                              const assignment = memberRoles[role] || { alias: "", member: "", projectScope: false };
                               return (
-                                <div key={role} style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr",
+                                <div key={role} style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr 92px",
                                     gap: 8, padding: "10px 12px", alignItems: "center",
                                     borderBottom: roleIdx < roles.length - 1
                                       ? "0.5px solid var(--color-border-tertiary)" : "none",
@@ -3055,6 +3136,25 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                       </option>
                                     ))}
                                   </select>
+
+                                  {/* Project scope — target is a fixed instance name
+                                      (memberPrefix + alias), not "<unit>_<alias>".
+                                      Use for roles pointing at a project-scope
+                                      (singleton) member instead of a per-unit one. */}
+                                  <label title="Target is a project-scope (singleton) instance — resolved as the member's prefix + alias, with no unit name."
+                                    style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 10,
+                                      color: "var(--color-text-secondary)", cursor: "pointer", whiteSpace: "nowrap" }}>
+                                    <input type="checkbox" checked={!!assignment.projectScope}
+                                      onChange={e => {
+                                        setEditing(prev => ({
+                                          ...prev,
+                                          members: prev.members.map((mem, i) => i === idx
+                                            ? { ...mem, roles: { ...memberRoles, [role]: { ...assignment, projectScope: e.target.checked } } }
+                                            : mem),
+                                        }));
+                                      }} />
+                                    Project
+                                  </label>
                                 </div>
                               );
                             })}
@@ -3529,123 +3629,146 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                         </div>
                       )}
 
-                      {/* Existing connections list (interconnection + value + IO) */}
+                      {/* Existing connections list (grouped by type) */}
                       {hasAnyConn && (
-                        <div style={{ marginBottom: 12, display: "flex", flexDirection: "column", gap: 4 }}>
-                          {conns.map((c, ci) => {
-                            // IO Connection
-                            if (c.conn_type === 'io_connection') {
-                              const toM = editing.members[c.to_member_idx];
-                              if (!toM) return null;
-                              return (
-                                <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
-                                    padding: "5px 10px", background: "#F0FDFA",
-                                    border: "0.5px solid #99F6E4", borderRadius: "var(--border-radius-md)" }}>
-                                  <TagIO />
-                                  <button onClick={() => setEditingIoRuleIdx(ci)}
-                                    title="Edit child blocks"
-                                    style={{ border: "none", background: "transparent", cursor: "pointer",
-                                      color: "#7C3AED", fontSize: 14, padding: "2px 4px", flexShrink: 0 }}>
-                                    <i className="ti ti-edit" />
-                                  </button>
-                                  <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--color-text-secondary)", flexShrink: 0 }}>
-                                    [{c.to_member_idx}] {toM.cm_type_name}
-                                  </span>
-                                  <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>
-                                    {c.block_name}·{c.to_var_name}
-                                  </span>
-                                  <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
-                                  <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#0F766E" }}>
-                                    {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
-                                  </span>
-                                  {c.dtype && (
-                                    <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
-                                        background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
-                                      {c.dtype}
-                                    </span>
-                                  )}
-                                  {!c.required && (
-                                    <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10,
-                                        background: "#F3F4F6", color: "#6B7280" }}>optional</span>
-                                  )}
-                                  {c.childBlocks && c.childBlocks.length > 0 && (
-                                    <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 600,
-                                        background: "#DCFCE7", color: "#166534", fontFamily: "var(--font-mono)" }}>
-                                      +{c.childBlocks.length}
-                                    </span>
-                                  )}
-                                  <div style={{ flex: 1 }} />
-                                  <button onClick={() => handleDeleteIoRule(ci)}
-                                    style={{ border: "none", background: "transparent", cursor: "pointer",
-                                      color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
-                                    <i className="ti ti-x" />
-                                  </button>
+                        <div style={{ marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+                          {(() => {
+                            const ioConns = conns.filter(c => c.conn_type === 'io_connection');
+                            const valueConns = conns.filter(c => c.conn_type === 'value');
+                            const interconns = conns.filter(c => c.conn_type === 'interconnection');
+
+                            const groups = [];
+                            if (ioConns.length > 0) groups.push({ label: 'IO Connections', conns: ioConns, type: 'io_connection' });
+                            if (valueConns.length > 0) groups.push({ label: 'Value Connections', conns: valueConns, type: 'value' });
+                            if (interconns.length > 0) groups.push({ label: 'Interconnections', conns: interconns, type: 'interconnection' });
+
+                            return groups.map((group, gi) => (
+                              <div key={gi}>
+                                <div style={{ fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.05em",
+                                    color: "var(--color-text-secondary)", marginBottom: 6, paddingLeft: 2 }}>
+                                  {group.label}
                                 </div>
-                              );
-                            }
+                                <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                                  {group.conns.map((c, ci) => {
+                                    const origIdx = conns.indexOf(c);
 
-                            // Value connection
-                            const toM = editing.members[c.to_member_idx];
-                            if (!toM) return null;
-                            const toLabel = `${toM.cm_type_name} · ${c.to_var_name}`;
+                                    // IO Connection
+                                    if (c.conn_type === 'io_connection') {
+                                      const toM = editing.members[c.to_member_idx];
+                                      if (!toM) return null;
+                                      return (
+                                        <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
+                                            padding: "5px 10px", background: "#F0FDFA",
+                                            border: "0.5px solid #99F6E4", borderRadius: "var(--border-radius-md)" }}>
+                                          <TagIO />
+                                          <button onClick={() => setEditingIoRuleIdx(origIdx)}
+                                            title="Edit child blocks"
+                                            style={{ border: "none", background: "transparent", cursor: "pointer",
+                                              color: "#7C3AED", fontSize: 14, padding: "2px 4px", flexShrink: 0 }}>
+                                            <i className="ti ti-edit" />
+                                          </button>
+                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--color-text-secondary)", flexShrink: 0 }}>
+                                            [{c.to_member_idx}] {toM.cm_type_name}
+                                          </span>
+                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>
+                                            {c.block_name}·{c.to_var_name}
+                                          </span>
+                                          <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
+                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#0F766E" }}>
+                                            {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
+                                          </span>
+                                          {c.dtype && (
+                                            <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
+                                                background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
+                                              {c.dtype}
+                                            </span>
+                                          )}
+                                          {!c.required && (
+                                            <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10,
+                                                background: "#F3F4F6", color: "#6B7280" }}>optional</span>
+                                          )}
+                                          {c.childBlocks && c.childBlocks.length > 0 && (
+                                            <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 600,
+                                                background: "#DCFCE7", color: "#166534", fontFamily: "var(--font-mono)" }}>
+                                              +{c.childBlocks.length}
+                                            </span>
+                                          )}
+                                          <div style={{ flex: 1 }} />
+                                          <button onClick={() => handleDeleteIoRule(origIdx)}
+                                            style={{ border: "none", background: "transparent", cursor: "pointer",
+                                              color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                            <i className="ti ti-x" />
+                                          </button>
+                                        </div>
+                                      );
+                                    }
 
-                            if (c.conn_type === "value") {
-                              const derived = c.value_mode === "derived";
-                              return (
-                                <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
-                                    padding: "5px 10px", background: "#FEFCE8",
-                                    border: "0.5px solid #FDE68A", borderRadius: "var(--border-radius-md)" }}>
-                                  <TagVAL />
-                                  {derived ? (
-                                    <>
-                                      <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
-                                        {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
-                                      </span>
-                                      <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
-                                          background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
-                                        {c.column}
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
-                                      {c.static_value}
-                                    </span>
-                                  )}
-                                  <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
-                                  <TagIN />
-                                  <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{toLabel}</span>
-                                  <div style={{ flex: 1 }} />
-                                  <button onClick={() => removeConnection(ci)}
-                                    style={{ border: "none", background: "transparent", cursor: "pointer",
-                                      color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
-                                    <i className="ti ti-x" />
-                                  </button>
+                                    // Value connection
+                                    const toM = editing.members[c.to_member_idx];
+                                    if (!toM) return null;
+                                    const toLabel = `${toM.cm_type_name} · ${c.to_var_name}`;
+
+                                    if (c.conn_type === "value") {
+                                      const derived = c.value_mode === "derived";
+                                      return (
+                                        <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
+                                            padding: "5px 10px", background: "#FEFCE8",
+                                            border: "0.5px solid #FDE68A", borderRadius: "var(--border-radius-md)" }}>
+                                          <TagVAL />
+                                          {derived ? (
+                                            <>
+                                              <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
+                                                {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
+                                              </span>
+                                              <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
+                                                  background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
+                                                {c.column}
+                                              </span>
+                                            </>
+                                          ) : (
+                                            <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
+                                              {c.static_value}
+                                            </span>
+                                          )}
+                                          <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
+                                          <TagIN />
+                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{toLabel}</span>
+                                          <div style={{ flex: 1 }} />
+                                          <button onClick={() => removeConnection(origIdx)}
+                                            style={{ border: "none", background: "transparent", cursor: "pointer",
+                                              color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                            <i className="ti ti-x" />
+                                          </button>
+                                        </div>
+                                      );
+                                    }
+
+                                    // Interconnection
+                                    const fromM = editing.members[c.from_member_idx];
+                                    if (!fromM) return null;
+                                    const fromLabel = `${fromM.cm_type_name} · ${c.from_var_name}`;
+                                    return (
+                                      <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
+                                          padding: "5px 10px", background: "var(--color-background-secondary)",
+                                          border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)" }}>
+                                        <TagOUT />
+                                        <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{fromLabel}</span>
+                                        <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
+                                        <TagIN />
+                                        <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{toLabel}</span>
+                                        <div style={{ flex: 1 }} />
+                                        <button onClick={() => removeConnection(origIdx)}
+                                          style={{ border: "none", background: "transparent", cursor: "pointer",
+                                            color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                          <i className="ti ti-x" />
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
                                 </div>
-                              );
-                            }
-
-                            // Interconnection
-                            const fromM = editing.members[c.from_member_idx];
-                            if (!fromM) return null;
-                            const fromLabel = `${fromM.cm_type_name} · ${c.from_var_name}`;
-                            return (
-                              <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
-                                  padding: "5px 10px", background: "var(--color-background-secondary)",
-                                  border: "0.5px solid var(--color-border-tertiary)", borderRadius: "var(--border-radius-md)" }}>
-                                <TagOUT />
-                                <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{fromLabel}</span>
-                                <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
-                                <TagIN />
-                                <span style={{ fontSize: 12, fontFamily: "var(--font-mono)" }}>{toLabel}</span>
-                                <div style={{ flex: 1 }} />
-                                <button onClick={() => removeConnection(ci)}
-                                  style={{ border: "none", background: "transparent", cursor: "pointer",
-                                    color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
-                                  <i className="ti ti-x" />
-                                </button>
                               </div>
-                            );
-                          })}
+                            ));
+                          })()}
                         </div>
                       )}
 
@@ -4576,7 +4699,12 @@ function InstanceTab({ libType, label, instances, cmtProfiles, userProjects, hwC
     }
   }, [tabInstances.length]);
 
-  // Eagerly load roles for EM/EPH instances
+  // Eagerly load roles for EM/EPH instances. Depends on cmtProfiles (not just
+  // tabInstances.length) because loadProjectIntoState — called after actions
+  // like "Generate Connections" — rebuilds cmtProfiles from scratch with
+  // roles:null for every profile, which otherwise left the role panel stuck
+  // on "Loading roles…" until an unrelated re-render (e.g. switching tabs)
+  // happened to call ensureLoaded again.
   useEffect(() => {
     for (const inst of tabInstances) {
         const p = cmtProfiles.find(x => x.id === inst.profileId);
@@ -4584,7 +4712,7 @@ function InstanceTab({ libType, label, instances, cmtProfiles, userProjects, hwC
           ensureLoaded(inst.profileId);
         }
     }
-  }, [tabInstances.length]);
+  }, [tabInstances.length, cmtProfiles]);
 
   return (
     <div style={{ display: "flex", flex: 1, overflow: "hidden", minHeight: 0 }}>
@@ -5171,6 +5299,15 @@ const UNIT_TABS = [
   { key: "instances", label: "Unit Instances" },
 ];
 
+// Mirrors deriveInstanceName in backend/src/services/unitInstanceExpander.js — keep in sync.
+function deriveUnitInstanceName(unitName, alias, cm, separator) {
+  const sep = typeof separator === "string" ? separator : "_";
+  const baseName = cm.scope === "project" ? alias : `${unitName}${sep}${alias}`;
+  return cm.is_primary
+    ? baseName
+    : `${cm.name_prefix || ""}${baseName}${cm.name_suffix || ""}`;
+}
+
 function StepUnitTypes({
   unitTypes, unitInstances, cmtProfiles, compositeCmTypes, userProjects,
   savedProjectId, ensureLoaded, loading, setError,
@@ -5198,6 +5335,46 @@ function StepUnitTypes({
   const [localUnitInstances, setLocalUnitInstances] = useState(unitInstances);
   const uiSaveTimers = useRef({});   // instanceId -> debounce timeout
   useEffect(() => { setLocalUnitInstances(unitInstances); }, [unitInstances]);
+
+  // Name separator + one naming example per unit type in use, shown on the Unit Instances tab.
+  // Only the type-derived parts are fetched; the unit name is applied at render so typing stays instant.
+  const [nameExamples, setNameExamples] = useState({});   // typeId -> { typeName, alias, cm, sep }
+  const usedTypeIdsKey = [...new Set(localUnitInstances.map(u => u.unit_type_id))].join(",");
+  useEffect(() => {
+    if (unitTab !== "instances" || !usedTypeIdsKey || !savedProjectId) { setNameExamples({}); return; }
+    let cancelled = false;
+    (async () => {
+      const entries = await Promise.all(usedTypeIdsKey.split(",").map(async idStr => {
+        try {
+          const ut = await getUnitType(savedProjectId, Number(idStr));
+          const sep = ut.name_separator ?? "_";
+          for (const m of ut.members) {
+            if (!m.compositeCmId) continue;
+            const subs = (await getCompositeCmType(savedProjectId, m.compositeCmId)).members || [];
+            const cm = subs.find(c => c.scope !== "project" && c.is_primary) || subs.find(c => c.scope !== "project");
+            if (cm) return [idStr, { typeName: ut.name, alias: m.alias, cm, sep }];
+          }
+          return [idStr, { typeName: ut.name, alias: null, cm: null, sep }];
+        } catch (_) { return [idStr, null]; }
+      }));
+      if (!cancelled) setNameExamples(Object.fromEntries(entries.filter(([, v]) => v)));
+    })();
+    return () => { cancelled = true; };
+  }, [unitTab, usedTypeIdsKey, savedProjectId, unitTypes]);
+
+  function editSeparator(typeId, value) {
+    const sep = value.replace(/[\s/\\]/g, "");
+    setNameExamples(prev => prev[typeId] ? { ...prev, [typeId]: { ...prev[typeId], sep } } : prev);
+  }
+
+  async function saveSeparator(typeId) {
+    const ex = nameExamples[typeId];
+    if (!ex) return;
+    try {
+      await updateUnitTypeNameSeparator(savedProjectId, typeId, ex.sep);
+      await onUnitTypesChange();
+    } catch (e) { setError(e.message); }
+  }
 
   // When the global composite list changes (e.g. a composite was deleted), clear any
   // stale compositeCmId values from the open draft so the dropdown shows "— pick composite —"
@@ -5623,6 +5800,31 @@ function StepUnitTypes({
             <i className="ti ti-player-play" /> Generate Instances
           </Btn>
         </div>
+
+        {Object.entries(nameExamples).map(([typeId, ex]) => {
+          const firstUi = localUnitInstances.find(u => String(u.unit_type_id) === typeId);
+          if (!firstUi) return null;
+          return (
+            <div key={typeId} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 12px", fontSize: 11, color: "var(--color-text-secondary)", borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
+              <span>{ex.typeName} — name separator</span>
+              <input value={ex.sep} maxLength={4}
+                onChange={e => editSeparator(typeId, e.target.value)}
+                onBlur={() => saveSeparator(typeId)}
+                onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }}
+                placeholder="none"
+                title="Inserted between the unit name and the member alias. Applied on the next Generate Instances."
+                style={{ ...inputSx, width: 50, fontFamily: "var(--font-mono)", textAlign: "center" }} />
+              {ex.cm && (
+                <span>
+                  Example:{" "}
+                  <span style={{ fontFamily: "var(--font-mono)", color: "var(--color-text-primary)" }}>
+                    {deriveUnitInstanceName(firstUi.unit_name, ex.alias, ex.cm, ex.sep)}
+                  </span>
+                </span>
+              )}
+            </div>
+          );
+        })}
 
         <div style={{ overflowY: "auto", flex: 1 }}>
           {localUnitInstances.length === 0 ? (

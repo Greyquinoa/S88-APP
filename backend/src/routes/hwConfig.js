@@ -15,7 +15,7 @@ const { parseMrpConfig } = require('../services/mrpCfgParser');
 const { loadStationAutoSlotConfig } = require('../services/autoSlotResolver');
 const ModuleParameterExtractor = require('../services/moduleParameterExtractor');
 const ModuleParameterDb = require('../services/moduleParameterDb');
-const { findStationConflicts, loadExistingStations, buildConflictTable } = require('../services/stationUniqueness');
+const { findStationConflicts, loadExistingStations, buildConflictTable, findDuplicateAddresses, findMissingCatalogueOrders } = require('../services/stationUniqueness');
 const { totalsFromGroups, splitLegacyChannelCount, normalizeChannelGroups, resolveChannelInGroup } = require('../services/channelGroups');
 
 const router = express.Router();
@@ -360,17 +360,12 @@ router.post('/module-templates', async (req, res) => {
     let channelGroups = channel_groups;
     let totals;
     if (channelGroups) {
-      // The catalogue grid's quick per-row identifier cells (IdentCell) send a patch
-      // like { in_identifier: 'X' } merged onto the full existing row — including its
-      // unchanged channel_groups. Without this, that direct edit would be silently
-      // discarded by the totals recompute below. Reconcile: an explicitly-sent
-      // in_identifier/out_identifier always wins and is pushed onto the first group.
-      if (req.body.in_identifier !== undefined && channelGroups.input && channelGroups.input[0]) {
-        channelGroups.input[0].identifier = req.body.in_identifier || null;
-      }
-      if (req.body.out_identifier !== undefined && channelGroups.output && channelGroups.output[0]) {
-        channelGroups.output[0].identifier = req.body.out_identifier || null;
-      }
+      // channel_groups is now the canonical source of truth for I/O layout and
+      // identifiers (one per group, per direction). Top-level in_identifier/
+      // out_identifier columns are legacy; they're recomputed from group[0] only
+      // for DB schema compatibility. Direct edits via the catalogue grid send
+      // identifier changes WITHIN the group JSON, so they're automatically
+      // preserved here—no top-level fallback needed.
       // req.body.channel_count is the caller's full existing value (onPatchTemplate
       // sends {...tpl, ...patch}) — used only as the func-count fallback above.
       totals = syncedTotalsFromChannelGroups(channelGroups, req.body.channel_count);
@@ -950,8 +945,8 @@ router.post('/project/:id/upload-baseline', upload.single('baseline'), async (re
       importId = existingImport.id;
     } else {
       const r = await db.prepare(
-        'INSERT INTO hw_imports (project_id, hw_controller_id, baseline_cfg, status, baseline_info) VALUES (?,?,?,?,?)'
-      ).run(projectId, controllerId, cfgText, 'pending', JSON.stringify(baselineInfo));
+        'INSERT INTO hw_imports (project_id, hw_controller_id, baseline_cfg, status, baseline_info, created_by_user_id) VALUES (?,?,?,?,?,?)'
+      ).run(projectId, controllerId, cfgText, 'pending', JSON.stringify(baselineInfo), req.user?.id || null);
       importId = r.lastInsertRowid;
     }
 
@@ -1523,6 +1518,29 @@ router.post('/imports/:id/upload-iolist', upload.single('iolist'), async (req, r
       });
     }
 
+    // Reject the whole import if two different tags claim the same station/slot/channel
+    // address (e.g. TT02_PV and TT03_PV both mapped to Slot 1 / Channel 1).
+    const dupAddrs = findDuplicateAddresses(rows);
+    if (dupAddrs.length) {
+      return err(res, 400, 'Duplicate signal addresses: ' + dupAddrs.map(d =>
+        `Station ${d.address} Slot ${d.slot} Ch ${d.channel} (${d.tags.join(', ')})`).join('; '),
+        { duplicateAddressRows: dupAddrs });
+    }
+
+    // Reject the whole import if any row's module_order_no has no matching catalogue
+    // template — without a template, address allocation silently leaves the slot
+    // unaddressed and CFG/XML generation emits wrong/blank addresses and a 'Bool'
+    // datatype fallback with no other warning. GSD PA paths and Tier-2 unresolved
+    // placeholders are excluded (see findMissingCatalogueOrders).
+    const catalogueRows = await db.prepare('SELECT DISTINCT order_no FROM hw_module_templates').all();
+    const catalogueOrderNos = new Set(catalogueRows.map(r => String(r.order_no).trim()));
+    const missingCat = findMissingCatalogueOrders(rows, catalogueOrderNos);
+    if (missingCat.length) {
+      return err(res, 400, 'Module order numbers not in hardware catalogue: ' +
+        missingCat.map(m => `${m.orderNo} (${m.rowCount} row${m.rowCount !== 1 ? 's' : ''})`).join('; '),
+        { missingCatalogueRows: missingCat });
+    }
+
     const ins = db.prepare(`
       INSERT INTO hw_signals
         (hw_import_id, row_number, station_address, station_name, ip_address,
@@ -1710,9 +1728,24 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
       return `${stationAddr}:${slot}:${chKeyPart}`;
     }
 
+    // Rows that collide on the same station/slot/channel address but carry different
+    // tags must NOT collapse into one Map entry (Map.set silently drops the earlier
+    // row otherwise) — each conflicting row needs its own entry so every one of them
+    // survives into `items` and is visible/flagged in the review grid.
+    const dupAddrs = findDuplicateAddresses(rows);
+    const dupAddrKeySet = new Set(dupAddrs.map(d => `${d.address}:${d.slot}:${d.subslotNo ?? ''}:${d.channel}`));
+
+    // Informational only here (preview never writes to the DB) — surfaced so the user can
+    // see it in the review grid before deciding to upload/apply, where it IS enforced.
+    const catalogueRows = await db.prepare('SELECT DISTINCT order_no FROM hw_module_templates').all();
+    const catalogueOrderNos = new Set(catalogueRows.map(r => String(r.order_no).trim()));
+    const missingCat = findMissingCatalogueOrders(rows, catalogueOrderNos);
+
     const incoming = new Map();
     for (const r of rows) {
-      const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
+      let key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
+      const addrKey = `${r.stationAddr}:${r.slot}:${r.subslotNo ?? ''}:${r.channel}`;
+      if (dupAddrKeySet.has(addrKey)) key = `${key}#dup${r.rowNum}`;
       incoming.set(key, r);
     }
 
@@ -1875,11 +1908,30 @@ router.post('/imports/:id/preview-iolist', upload.single('iolist'), async (req, 
       }
     }
 
+    // Annotate rows whose address (station/slot/channel) is claimed by more than one
+    // distinct tag — non-blocking here (the diff grid isn't a commit), matching the
+    // stationConflicts treatment above. The real gate is apply-iolist. Reuses the
+    // dupAddrs computed above (before `incoming` was built) rather than recomputing.
+    {
+      const addrConflictMap = new Map(); // "station:slot:subslot:channel" -> tags[]
+      for (const d of dupAddrs) {
+        addrConflictMap.set(`${d.address}:${d.slot}:${d.subslotNo ?? ''}:${d.channel}`, d.tags);
+      }
+      for (const item of items) {
+        const src = item.incoming || item.current;
+        if (!src) continue;
+        const key = `${src.station_address}:${src.slot}:${src.subslot_no ?? ''}:${src.channel}`;
+        if (addrConflictMap.has(key)) item.addressConflict = addrConflictMap.get(key);
+      }
+    }
+
     res.json({
       summary,
       items,
       parsedRows: rows,
       fileName: req.file.originalname,
+      duplicateAddressRows: dupAddrs.length ? dupAddrs : undefined,
+      missingCatalogueRows: missingCat.length ? missingCat : undefined,
       stationCount: stations.size,
       resolutionStats,
     });
@@ -1937,9 +1989,24 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
       return `${stationAddr}:${slot}:${chKeyPart}`;
     }
 
+    // Rows that collide on the same station/slot/channel address but carry different
+    // tags must NOT collapse into one Map entry (Map.set silently drops the earlier
+    // row otherwise) — each conflicting row needs its own entry so every one of them
+    // survives into `items` and is visible/flagged in the review grid.
+    const dupAddrs = findDuplicateAddresses(rows);
+    const dupAddrKeySet = new Set(dupAddrs.map(d => `${d.address}:${d.slot}:${d.subslotNo ?? ''}:${d.channel}`));
+
+    // Informational only here (preview never writes to the DB) — same check as
+    // preview-iolist, surfaced so the user sees it before upload/apply enforces it.
+    const catalogueRows = await db.prepare('SELECT DISTINCT order_no FROM hw_module_templates').all();
+    const catalogueOrderNos = new Set(catalogueRows.map(r => String(r.order_no).trim()));
+    const missingCat = findMissingCatalogueOrders(rows, catalogueOrderNos);
+
     const incoming = new Map();
     for (const r of rows) {
-      const key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
+      let key = rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType);
+      const addrKey = `${r.stationAddr}:${r.slot}:${r.subslotNo ?? ''}:${r.channel}`;
+      if (dupAddrKeySet.has(addrKey)) key = `${key}#dup${r.rowNum}`;
       incoming.set(key, r);
     }
 
@@ -2092,6 +2159,23 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
       }
     }
 
+    // Annotate rows whose address (station/slot/channel) is claimed by more than one
+    // distinct tag — non-blocking here (the diff grid isn't a commit), matching the
+    // stationConflicts treatment above. The real gate is apply-iolist. Reuses the
+    // dupAddrs computed above (before `incoming` was built) rather than recomputing.
+    {
+      const addrConflictMap = new Map(); // "station:slot:subslot:channel" -> tags[]
+      for (const d of dupAddrs) {
+        addrConflictMap.set(`${d.address}:${d.slot}:${d.subslotNo ?? ''}:${d.channel}`, d.tags);
+      }
+      for (const item of items) {
+        const src = item.incoming || item.current;
+        if (!src) continue;
+        const key = `${src.station_address}:${src.slot}:${src.subslot_no ?? ''}:${src.channel}`;
+        if (addrConflictMap.has(key)) item.addressConflict = addrConflictMap.get(key);
+      }
+    }
+
     res.json({
       summary,
       items,
@@ -2099,6 +2183,8 @@ router.get('/imports/:id/preview-mapped', async (req, res) => {
       fileName: 'Excel import',
       stationCount: stations.size,
       resolutionStats,
+      duplicateAddressRows: dupAddrs.length ? dupAddrs : undefined,
+      missingCatalogueRows: missingCat.length ? missingCat : undefined,
     });
   } catch (e) { err(res, 500, e.message); }
 });
@@ -2205,6 +2291,30 @@ router.post('/imports/:id/apply-iolist', async (req, res) => {
         return err(res, 400, 'Duplicate stations: ' + conflicts.join('; '), {
           conflictRows: buildConflictTable([...finalStations.values()]),
         });
+      }
+    }
+
+    // Reject the whole apply if two different tags claim the same station/slot/channel
+    // address among the rows actually being committed.
+    {
+      const approvedRows = parsedRows.filter(r =>
+        approvedSet.has(rowKey(r.stationAddr, r.slot, r.subslotNo, r.channel, r.tag, r.signalType)));
+      const dupAddrs = findDuplicateAddresses(approvedRows);
+      if (dupAddrs.length) {
+        return err(res, 400, 'Duplicate signal addresses: ' + dupAddrs.map(d =>
+          `Station ${d.address} Slot ${d.slot} Ch ${d.channel} (${d.tags.join(', ')})`).join('; '),
+          { duplicateAddressRows: dupAddrs });
+      }
+
+      // Reject the whole apply if any committed row's module_order_no has no matching
+      // catalogue template (see upload-iolist's identical check for why this matters).
+      const catalogueRows = await db.prepare('SELECT DISTINCT order_no FROM hw_module_templates').all();
+      const catalogueOrderNos = new Set(catalogueRows.map(r => String(r.order_no).trim()));
+      const missingCat = findMissingCatalogueOrders(approvedRows, catalogueOrderNos);
+      if (missingCat.length) {
+        return err(res, 400, 'Module order numbers not in hardware catalogue: ' +
+          missingCat.map(m => `${m.orderNo} (${m.rowCount} row${m.rowCount !== 1 ? 's' : ''})`).join('; '),
+          { missingCatalogueRows: missingCat });
       }
     }
 
@@ -3147,6 +3257,15 @@ router.post('/imports/:id/stations/:addr/slots', async (req, res) => {
       head ? head.router_address  : null,
       defaultPotentialGroup,
     );
+
+    // Seed this slot's own default subslot tree (hw_default_children keyed by
+    // moduleOrderNo) into hw_slot_subslots — same call the Excel/IO-list import
+    // path makes (upload-iolist, apply-iolist) so a manually-added slot ends up
+    // with the identical subslot rows (function positions AND the trailing
+    // Service/AUTOCREATED one) that catalogue's Auto-Slots Config declares for
+    // this module, instead of only whatever the frontend replays from the
+    // function-subslot-only subslot_defaults field.
+    await materializeSlotDefaultSubslots(db, importId, addr, slotNo, moduleOrderNo);
 
     res.status(201).json({ ok: true });
   } catch (e) { err(res, 500, e.message); }

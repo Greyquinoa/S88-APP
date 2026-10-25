@@ -82,7 +82,43 @@ function projectParameters(phaseBlob) {
     if (!FOLDER_DISPLAY_NAMES[type]) folders.push({ type, displayName: type, parameters });
   }
 
+  const contacts = projectBlockContacts(phaseNode);
+  if (contacts.length) {
+    folders.push({ type: 'BlockContacts', displayName: 'Block contacts', kind: 'blockContacts', parameters: contacts });
+  }
+
   return { folders };
+}
+
+/**
+ * Block contacts: each EquipmentModuleAssignment's Role (e.g. EMT_AGIT) paired
+ * with the EquipmentModule it points to. Links resolve by ID only —
+ * AssignedEquipmentModule TargetID="#<id>" (leading "#" stripped) against the
+ * ID of a PlantHierarchyFolder[Type=EquipmentModule] — never by name.
+ * BasicRequirement assignments are type-constraint declarations, not mappings.
+ */
+function resolveBlockContacts(phaseNode) {
+  const moduleNameById = new Map();
+  for (const folder of findAll(phaseNode, 'PlantHierarchyFolder')) {
+    if (attr(folder, 'Type') === 'EquipmentModule') moduleNameById.set(attr(folder, 'ID'), attr(folder, 'Name'));
+  }
+
+  const contacts = [];
+  for (const ema of findAll(phaseNode, 'EquipmentModuleAssignment')) {
+    const al = firstChild(ema, 'AttributeList');
+    if (textOf(al, 'BasicRequirement') === 'true') continue;
+    const role = textOf(al, 'Role');
+    if (!role) continue;
+
+    const links = allChildren(firstChild(ema, 'LinkList'), 'AssignedEquipmentModule');
+    const moduleId = links.length ? attr(links[0], 'TargetID').replace(/^#/, '') : '';
+    contacts.push({ role, moduleId, moduleName: (moduleId && moduleNameById.get(moduleId)) || '' });
+  }
+  return contacts;
+}
+
+function projectBlockContacts(phaseNode) {
+  return resolveBlockContacts(phaseNode).map(c => ({ name: c.role, type: c.moduleName }));
 }
 
 // ── Action program resolution ──────────────────────────────────────────────
@@ -182,12 +218,15 @@ function projectBlockNode(blockNode, blocksByOutputId) {
   return { label, kind, params, children };
 }
 
-function projectAction(actionNode) {
-  const { blocks, blocksByOutputId } = buildActionGraph(actionNode);
-  if (!blocks.length) {
-    return { name: attr(actionNode, 'Name'), tree: null };
-  }
-
+/**
+ * Find the one block in a flat block netlist whose own VarOutput is never
+ * referenced as another block's link target (nothing "downstream" consumes
+ * it) — the root of the reconstructed display tree. Shared by
+ * projectAction() and projectTransitionCondition(), which both resolve an
+ * EphEmAction/EphEmCondition's flat ObjectList into the same nested-tree
+ * shape via buildActionGraph()/projectBlockNode().
+ */
+function findRootBlock(blocks) {
   const referencedOutputIds = new Set();
   for (const block of blocks) {
     for (const cv of blockControlVariables(block)) {
@@ -196,17 +235,22 @@ function projectAction(actionNode) {
       if (ic) referencedOutputIds.add(attr(ic, 'TargetID').replace(/^#/, ''));
     }
   }
-  // The root block's own OUT is never consumed by a sibling block. Multiple
-  // unreferenced blocks (not observed in samples, but XML can't guarantee
-  // exactly one) fall back to the first block in document order.
-  const root = blocks.find(b => {
+  // Multiple unreferenced blocks (not observed in samples, but XML can't
+  // guarantee exactly one) fall back to the first block in document order.
+  return blocks.find(b => {
     const out = blockControlVariables(b).find(cv => attr(cv, 'Type') === 'VarOutput');
     return out && !referencedOutputIds.has(attr(out, 'ID'));
   }) || blocks[0];
+}
 
+function projectAction(actionNode) {
+  const { blocks, blocksByOutputId } = buildActionGraph(actionNode);
+  if (!blocks.length) {
+    return { name: attr(actionNode, 'Name'), tree: null };
+  }
   return {
     name: attr(actionNode, 'Name'),
-    tree: projectBlockNode(root, blocksByOutputId),
+    tree: projectBlockNode(findRootBlock(blocks), blocksByOutputId),
   };
 }
 
@@ -222,53 +266,186 @@ function projectStepActions(stepNode) {
 }
 
 /**
- * Summarize a transition's condition tree recursively into a plain object
- * tree (tag name + own attrs + children), for read-only display in a side
- * panel — not meant to be re-parsed, just rendered.
+ * Project a transition's EphEmCondition into the same { name, tree } shape
+ * projectAction() produces for step actions, reusing the action-graph block
+ * resolution (buildActionGraph/projectBlockNode) — a condition's ObjectList
+ * is structurally identical to an action's: PlantHierarchyFolder[Type=
+ * ControlModule] logic blocks (AND, EQ, ...) with ControlVariable children
+ * carrying DataType/BlockVariableReference, optionally wired to nested
+ * blocks via LinkList/InterconnectionSource (confirmed against real samples,
+ * e.g. T01010's "AND(IN1=EMT_MODE_AGIT_Q, IN2=EMT_AGIT_FbkOkCM)").
+ *
+ * This lets the frontend render conditions with the exact same
+ * Condition / Data type / Interconnection tree-table used for actions,
+ * matching PCS7's own "Condition (technological)" dialog — previously a
+ * separate, much cruder tag/attribute dump (ConditionTree) was used instead,
+ * which didn't match that dialog's layout at all.
  */
-function projectConditionNode(node) {
-  const tagName = node['#name'];
-  const al = firstChild(node, 'AttributeList');
-  const own = { tag: tagName, name: attr(node, 'Name') || undefined };
-  if (al) {
-    const attrs = {};
-    for (const child of al.$$ || []) {
-      const text = (child._ || '').trim();
-      if (text) attrs[child['#name']] = text;
-    }
-    if (Object.keys(attrs).length) own.attributes = attrs;
-  }
-  const objectList = firstChild(node, 'ObjectList');
-  if (objectList) {
-    const children = (objectList.$$ || []).map(projectConditionNode);
-    if (children.length) own.children = children;
-  }
-  return own;
-}
-
 function projectTransitionCondition(transitionNode) {
   const objectList = firstChild(transitionNode, 'ObjectList');
   const conditionNode = objectList ? firstChild(objectList, 'EphEmCondition') : null;
   if (!conditionNode) return null;
-  return projectConditionNode(conditionNode);
+
+  const { blocks, blocksByOutputId } = buildActionGraph(conditionNode);
+  if (!blocks.length) {
+    return { name: attr(conditionNode, 'Name'), tree: null };
+  }
+  return {
+    name: attr(conditionNode, 'Name'),
+    tree: projectBlockNode(findRootBlock(blocks), blocksByOutputId),
+  };
 }
 
 /**
- * Flatten one EphEmSequenceChain's step/transition sequence, in document
- * order, into a single vertical list. Simultaneous-sequence / loop / selection
- * branches are flattened inline (first branch shown) for Milestone 1's
- * single-chain vertical view; each emitted node carries enough info
- * (`branchDepth`) to support a future branching layout without re-deriving.
+ * Build a step's own EphEmJump, if it has one. A jump sits inside the
+ * jumping step's own ObjectList as a sibling of that step's EphEmActions
+ * (confirmed against a real sample, LIB_AGIT-1.XML's "JUMPStep") — not as a
+ * chain-level sibling and not wrapped in EphEmSequenceSelection. Its target
+ * is a same-document ID reference (LinkList > TargetStep@TargetID) whose
+ * contents are a denormalized "context object" stub: a miniature copy of the
+ * target's ancestor EphEmSequenceChain wrapping just the target EphEmStep,
+ * both flagged ContextObject="true" — read as display metadata only, never
+ * projected as real chain content.
  */
-function projectChain(chainNode) {
-  const nodes = [];
+function projectJump(jumpNode) {
+  const linkList = firstChild(jumpNode, 'LinkList');
+  const targetStep = linkList ? firstChild(linkList, 'TargetStep') : null;
+  const targetChain = targetStep ? firstChild(targetStep, 'EphEmSequenceChain') : null;
+  const targetChainObjectList = targetChain ? firstChild(targetChain, 'ObjectList') : null;
+  const targetStepNode = targetChainObjectList ? firstChild(targetChainObjectList, 'EphEmStep') : null;
+  const objectList = firstChild(jumpNode, 'ObjectList');
+  const transitionNode = objectList ? firstChild(objectList, 'EphEmTransition') : null;
+  if (!targetStepNode || !transitionNode) return null;
 
+  return {
+    transition: buildTransitionItem(transitionNode),
+    targetChainName: attr(targetChain, 'Name'),
+    targetStepName: attr(targetStepNode, 'Name'),
+    targetStepId: attr(targetStepNode, 'ID'),
+  };
+}
+
+function buildStepItem(stepNode) {
+  const al = firstChild(stepNode, 'AttributeList');
+  const isStart = textOf(al, 'StartStep') === 'true';
+  const isEnd = textOf(al, 'EndStep') === 'true';
+  const stepObjectList = firstChild(stepNode, 'ObjectList');
+  const jumpNode = firstChild(stepObjectList, 'EphEmJump');
+  return {
+    type: 'step',
+    id: attr(stepNode, 'ID'),
+    name: attr(stepNode, 'Name'),
+    kind: isStart ? 'start' : (isEnd ? 'end' : 'normal'),
+    comment: textOf(al, 'Comment'),
+    actions: projectStepActions(stepNode),
+    jump: jumpNode ? projectJump(jumpNode) : null,
+  };
+}
+
+function buildTransitionItem(transitionNode) {
+  const al = firstChild(transitionNode, 'AttributeList');
+  return {
+    type: 'transition',
+    id: attr(transitionNode, 'ID'),
+    name: attr(transitionNode, 'Name'),
+    comment: textOf(al, 'Comment'),
+    condition: projectTransitionCondition(transitionNode),
+  };
+}
+
+/**
+ * Walk one ObjectList (`$$`, true document order) into a recursive sequence
+ * array. A "sequence" item is one of: step, transition, selection (alternate
+ * branch), simultaneous (parallel branch), loop, or unknown (unrecognized
+ * construct, rendered as a fallback placeholder rather than dropped).
+ *
+ * Confirmed against real samples (LIB_AGIT-1.XML / LIB_AGIT.XML / TestLib.XML):
+ * - EphEmSequenceSelection's children are EphEmTransitionSequence (each
+ *   starting with its branch's entry transition, then a normal chain).
+ * - EphEmSimultaneousSequences' entry/exit transitions are its own siblings
+ *   in the SAME ObjectList (one shared transition immediately before, one
+ *   immediately after) — not descendants — so this needs one-pass
+ *   lookahead/lookbehind rather than pure per-child dispatch.
+ * - EphEmLoop always wraps exactly one EphEmStepSequence whose own ObjectList
+ *   ends with exactly one trailing EphEmTransition; there is no explicit
+ *   back-edge anywhere in the schema (verified: no LinkList/TargetStep near
+ *   any EphEmLoop instance in the corpus) — the loop-back to the body's first
+ *   step is a rendering convention, not parsed data.
+ */
+function walkContainer(objectListNode) {
+  const sequence = [];
+  const children = objectListNode?.$$ || [];
+
+  for (let i = 0; i < children.length; i++) {
+    const child = children[i];
+    const tag = child['#name'];
+
+    if (tag === 'EphEmStep') {
+      sequence.push(buildStepItem(child));
+    } else if (tag === 'EphEmTransition') {
+      sequence.push(buildTransitionItem(child));
+    } else if (tag === 'EphEmSequenceSelection') {
+      const childObjectList = firstChild(child, 'ObjectList');
+      const branches = allChildren(childObjectList, 'EphEmTransitionSequence').map(branchNode => {
+        const branchObjectList = firstChild(branchNode, 'ObjectList');
+        const branchChildren = branchObjectList?.$$ || [];
+        const [entryTransitionNode, ...rest] = branchChildren;
+        return {
+          entryTransition: entryTransitionNode && entryTransitionNode['#name'] === 'EphEmTransition'
+            ? buildTransitionItem(entryTransitionNode) : null,
+          sequence: walkContainer({ $$: rest }),
+        };
+      });
+      sequence.push({ type: 'selection', id: attr(child, 'ID'), branches });
+    } else if (tag === 'EphEmSimultaneousSequences') {
+      // Shared entry transition: the item just pushed into this same
+      // sequence (pop it back out and re-attach to this node instead).
+      const entryTransition = sequence.length && sequence[sequence.length - 1].type === 'transition'
+        ? sequence.pop() : null;
+      // Shared exit transition: peek forward at the next sibling; consume it
+      // so the outer loop doesn't also emit it as a standalone transition.
+      const nextChild = children[i + 1];
+      const exitTransition = nextChild && nextChild['#name'] === 'EphEmTransition'
+        ? buildTransitionItem(nextChild) : null;
+      if (exitTransition) i++;
+
+      const childObjectList = firstChild(child, 'ObjectList');
+      const branches = allChildren(childObjectList, 'EphEmStepSequence')
+        .map(seq => walkContainer(firstChild(seq, 'ObjectList')));
+      sequence.push({ type: 'simultaneous', id: attr(child, 'ID'), entryTransition, exitTransition, branches });
+    } else if (tag === 'EphEmLoop') {
+      const loopObjectList = firstChild(child, 'ObjectList');
+      const stepSequenceNode = firstChild(loopObjectList, 'EphEmStepSequence');
+      const stepSequenceObjectList = firstChild(stepSequenceNode, 'ObjectList');
+      const body = walkContainer(stepSequenceObjectList);
+      // The loop's own ObjectList ends with exactly one trailing transition,
+      // a sibling of the EphEmStepSequence (not inside it).
+      const loopChildren = loopObjectList?.$$ || [];
+      const loopTransitionNode = loopChildren.find(c => c['#name'] === 'EphEmTransition');
+      sequence.push({
+        type: 'loop',
+        id: attr(child, 'ID'),
+        body,
+        loopTransition: loopTransitionNode ? buildTransitionItem(loopTransitionNode) : null,
+      });
+    } else if (tag === 'EphEmActions' || tag === 'EphEmStartCondition') {
+      // Chain-level metadata siblings, not flow content: EphEmActions here is
+      // the TechnologicalPreActions container (already extracted separately
+      // in projectChain()), and EphEmStartCondition is an empty chain-level
+      // marker — neither belongs in the step/transition sequence.
+    } else {
+      sequence.push({ type: 'unknown', tagName: tag, rawSummary: attr(child, 'Name') || tag });
+    }
+  }
+
+  return sequence;
+}
+
+function projectChain(chainNode) {
   // Pre-actions (EphEmActions[Type=TechnologicalPreActions]) sit once at the
-  // chain level, not tied to any step by an explicit ID reference in the XML.
-  // PCS7's per-step "Actions (technological)" Properties dialog nonetheless
-  // shows them alongside that step's own actions (confirmed against a real
-  // PCS7 export: S01010's dialog listed its own 2 actions plus the chain's
-  // pre-action) — so every step's action list here includes them too.
+  // chain level. Exposed separately for the Sequencer Properties view — no
+  // longer merged into every step's own action list (see step-actions note
+  // in projectStepActions()'s caller, buildStepItem()).
   const chainObjectList = firstChild(chainNode, 'ObjectList');
   const preActionContainers = allChildren(chainObjectList, 'EphEmActions')
     .filter(c => attr(c, 'Type') === 'TechnologicalPreActions');
@@ -278,66 +455,10 @@ function projectChain(chainNode) {
     preActions.push(...allChildren(containerObjectList, 'EphEmAction').map(projectAction));
   }
 
-  function emitStep(stepNode, branchDepth) {
-    const al = firstChild(stepNode, 'AttributeList');
-    const isStart = textOf(al, 'StartStep') === 'true';
-    const isEnd = textOf(al, 'EndStep') === 'true';
-    nodes.push({
-      type: 'step',
-      id: attr(stepNode, 'ID'),
-      name: attr(stepNode, 'Name'),
-      kind: isStart ? 'start' : (isEnd ? 'end' : 'normal'),
-      comment: textOf(al, 'Comment'),
-      actions: projectStepActions(stepNode),
-      branchDepth,
-    });
-  }
-
-  function emitTransition(transitionNode, branchDepth) {
-    const al = firstChild(transitionNode, 'AttributeList');
-    nodes.push({
-      type: 'transition',
-      id: attr(transitionNode, 'ID'),
-      name: attr(transitionNode, 'Name'),
-      comment: textOf(al, 'Comment'),
-      condition: projectTransitionCondition(transitionNode),
-      branchDepth,
-    });
-  }
-
-  // Walks an ObjectList's `$$` (true document order) so Step/Transition/
-  // SimultaneousSequences siblings interleave exactly as they appear in the
-  // source file — xml2js's default per-tag-name grouping would silently put
-  // all Steps before all Transitions regardless of actual order.
-  function walkContainer(objectListNode, branchDepth) {
-    for (const child of objectListNode?.$$ || []) {
-      const tag = child['#name'];
-      if (tag === 'EphEmStep') emitStep(child, branchDepth);
-      else if (tag === 'EphEmTransition') emitTransition(child, branchDepth);
-      else if (tag === 'EphEmSimultaneousSequences') {
-        const childObjectList = firstChild(child, 'ObjectList');
-        for (const seq of allChildren(childObjectList, 'EphEmStepSequence')) {
-          walkContainer(firstChild(seq, 'ObjectList'), branchDepth + 1);
-        }
-      } else if (tag === 'EphEmLoop') {
-        walkContainer(firstChild(child, 'ObjectList'), branchDepth + 1);
-      } else if (tag === 'EphEmSequenceSelection') {
-        const childObjectList = firstChild(child, 'ObjectList');
-        for (const branch of allChildren(childObjectList, 'EphEmStepSequence')) {
-          walkContainer(firstChild(branch, 'ObjectList'), branchDepth + 1);
-        }
-      }
-    }
-  }
-
-  walkContainer(chainObjectList, 0);
-
   return {
     chainName: attr(chainNode, 'Name'),
     priority: textOf(firstChild(chainNode, 'AttributeList'), 'Priority'),
-    nodes,
-    // Exposed separately too, so the UI can offer a standalone "chain actions"
-    // view — the same action objects are also merged into every step above.
+    sequence: walkContainer(chainObjectList),
     actions: preActions,
   };
 }
@@ -348,8 +469,15 @@ function projectChain(chainNode) {
  */
 function projectSfc(phaseBlob) {
   const phaseNode = phaseBlob.node;
-  const chainNodes = findAll(phaseNode, 'EphEmSequenceChain');
+  // A jump's target is embedded as a denormalized "context object" stub —
+  // LinkList > TargetStep > EphEmSequenceChain[ContextObject=true] wrapping
+  // just the target EphEmStep (see projectJump()) — display metadata about
+  // the jump's destination, not a second real chain. Excluding
+  // ContextObject chains here mirrors the same filter already applied to
+  // EphEmParameterFolder/EphEmParameter in projectParameters() above.
+  const chainNodes = findAll(phaseNode, 'EphEmSequenceChain')
+    .filter(c => attr(c, 'ContextObject') !== 'true');
   return { chains: chainNodes.map(projectChain) };
 }
 
-module.exports = { FOLDER_DISPLAY_NAMES, projectParameters, projectSfc };
+module.exports = { FOLDER_DISPLAY_NAMES, projectParameters, projectSfc, resolveBlockContacts };

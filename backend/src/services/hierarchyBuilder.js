@@ -432,9 +432,13 @@ async function promoteToProject(db, importId, projectId) {
         for (let mi = 0; mi < members.length; mi++) {
           const m = members[mi];
           const isProject = m.scope === 'project';
-          const instName = isProject
-            ? (`${m.name_prefix || ''}${m.name_suffix || ''}`.trim() || m.cm_type_name || tag.node_name)
-            : `${m.name_prefix || ''}${tag.node_name}${m.name_suffix || ''}`;
+          // Project scope only changes whether a same-named instance is a
+          // singleton to reuse (below) rather than a distinct sibling — the name
+          // itself is built the same way as unit scope: prefix + tag name + suffix.
+          // Empty prefix/suffix means the raw IO tag name (e.g. "IEMT_MTX_DNS") is
+          // used directly, so different tags mapped to the same project-scope
+          // composite still get distinct instances unless their names coincide.
+          const instName = `${m.name_prefix || ''}${tag.node_name}${m.name_suffix || ''}`;
           // Skip project-scope members that already exist — but still mark them
           // imported, for the same reason as the base-name guard above.
           if (isProject) {
@@ -627,9 +631,9 @@ async function computePromotionPlan(db, importId, projectId) {
       for (let mi = 0; mi < members.length; mi++) {
         const m = members[mi];
         const isProject = m.scope === 'project';
-        const instName = isProject
-          ? (`${m.name_prefix || ''}${m.name_suffix || ''}`.trim() || m.cm_type_name || tag.node_name)
-          : `${m.name_prefix || ''}${tag.node_name}${m.name_suffix || ''}`;
+        // Same name formula as unit scope — see promoteToProject for why the
+        // cm_type_name fallback was removed.
+        const instName = `${m.name_prefix || ''}${tag.node_name}${m.name_suffix || ''}`;
 
         if (isProject && seenProjectScope.has(instName)) continue;
         if (isProject) seenProjectScope.add(instName);

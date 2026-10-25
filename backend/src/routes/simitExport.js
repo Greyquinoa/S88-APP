@@ -29,7 +29,7 @@ const { loadConnectionIOsForProject } = require('../connections');
 
 const router = express.Router();
 
-const TEMPLATE_PATH = path.join(__dirname, '..', 'assets', 'SIMIT_template.xlsm');
+const TEMPLATE_PATH = require('../runtime').assetPath('SIMIT_template.xlsm');
 
 // Fixed header labels for columns A–F.
 const FIXED_HEADERS = ['HIERARCHY', 'TEMPLATE', 'CHART', 'COUPLING', 'ChartName', 'ChartComment'];

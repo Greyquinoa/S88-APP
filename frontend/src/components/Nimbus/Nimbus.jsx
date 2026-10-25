@@ -6,8 +6,7 @@ export default function Nimbus() {
 
       <p className="nimbus-eyebrow">Industrial Process Automation</p>
       <h1 className="nimbus-h1">
-        Configure complex PCS7 hierarchies<br />
-        in minutes, not months.
+        Bulk Engineering. Simplified.<br />
       </h1>
 
       <div className="nimbus-grid">

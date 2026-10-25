@@ -150,19 +150,19 @@ const INSTANCE_FIELD_LABELS = {
 };
 const INSTANCE_FIELD_DESCRIPTIONS = {
   tag_name: 'Full signal tag (e.g., XV001_GSH) — must be unique; duplicates are flagged',
-  instrument_tag: 'CM identity — groups IO rows into one instance',
-  function_val: 'Maps to CM type for instance creation',
-  hierarchy: 'Full path (e.g., Area/Cell/Unit) — determines folder structure',
-  assignment: 'AS assignment (e.g., AS01) — maps to user_project',
+  instrument_tag: 'CM instance name',
+  function_val: 'Function to CM type mapping',
+  hierarchy: 'Technological Hierarchy (e.g., Area/Cell/Unit)',
+  assignment: 'Controller (e.g., AS01)',
 };
 
 // Hardware Fields
 const HW_CORE_MANDATORY = [
   { key: 'station_address', label: 'STATION ADDRESS *', desc: 'Hardware device ID' },
   { key: 'slot', label: 'SLOT *', desc: 'Module position in rack' },
-  { key: 'tag', label: 'TAG *', desc: 'Signal identifier' },
+  { key: 'tag', label: 'SIGNAL TAG *', desc: 'Full signal tag (e.g., XV001_GSH)' },
   { key: 'channel', label: 'CHANNEL *', desc: 'Signal channel number' },
-  { key: 'as_assignment', label: 'AS ASSIGNMENT *', desc: 'Controller this row belongs to (e.g. AS01)' },
+  { key: 'as_assignment', label: 'AS ASSIGNMENT *', desc: 'Controller (e.g., AS01)' },
 ];
 
 const HW_MODULE_ORDER_FIELD = { key: 'module_order_no', label: 'MODULE ORDER NO (CARD MLFB)', desc: 'Siemens module catalog number — Tier 1' };
@@ -170,12 +170,12 @@ const HW_PROTOCOL_FIELD = { key: 'protocol', label: 'PROTOCOL', desc: 'Used with
 const HW_SIGNAL_TYPE_FIELD = { key: 'signal_type', label: 'SIGNAL TYPE', desc: 'DI / DO / AI / AO — required for Tier 2' };
 
 const HW_OPTIONAL_FIELDS = [
-  { key: 'station_name', label: 'STATION NAME' },
-  { key: 'module_name', label: 'MODULE NAME' },
-  { key: 'ip_address', label: 'IP ADDRESS' },
-  { key: 'description', label: 'DESCRIPTION' },
-  { key: 'subsystem_no', label: 'SUBSYSTEM NO' },
-  { key: 'router_address', label: 'ROUTER ADDRESS' },
+  { key: 'station_name', label: 'STATION NAME', desc: 'Name of Profinet/Profibus station (e.g., ET200)'},
+  { key: 'module_name', label: 'MODULE NAME', desc: 'Name of card/profibus profile (e.g., DI1-16Channel)'},
+  { key: 'ip_address', label: 'IP ADDRESS', desc: 'Station profinet IP address' },
+  { key: 'description', label: 'DESCRIPTION', desc: 'Station description'  },
+  { key: 'subsystem_no', label: 'SUBSYSTEM NO', desc: 'Fieldbus number'  },
+  { key: 'router_address', label: 'ROUTER ADDRESS', desc: 'Router IP address'  },
   { key: 'subslot_profile', label: 'SUBSLOT PROFILE', desc: 'PA subslot profile — catalogue order_no of the subslot template (not the display name); sets the slot\'s default profile on import' },
   { key: 'subslot', label: 'SUBSLOT', desc: 'Catalogue subslot number this channel occupies (matches the Configure screen/.cfg numbering, e.g. IO-Link Port 4 = subslot 5) — leave blank for single-function-subslot modules.' },
 ];
@@ -1059,12 +1059,17 @@ export default function UnifiedColumnMappingScreen({
                     borderRight: idx < HW_OPTIONAL_FIELDS.length - 1 ? '1px solid rgba(28,27,25,0.08)' : 'none',
                   }}>
                     <div style={{
-                      padding: '10px 16px', display: 'flex', alignItems: 'center',
+                      padding: '10px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center',
                       borderRight: '1px solid rgba(28,27,25,0.08)',
                     }}>
                       <div style={{ fontSize: 14, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'uppercase' }}>
                         {field.label}
                       </div>
+                      {field.desc && (
+                        <div style={{ fontSize: 12, color: 'var(--color-text-secondary)', marginTop: 4 }}>
+                          {field.desc}
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ padding: '10px 16px', display: 'flex', alignItems: 'center' }}>

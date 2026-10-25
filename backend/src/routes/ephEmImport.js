@@ -42,9 +42,9 @@ router.post('/project/:projectId/upload', upload.single('ephemlist'), async (req
 
     // Create import record with columns metadata
     const impRow = await db.prepare(`
-      INSERT INTO eph_em_imports (project_id, file_name, file_size_bytes, sheet_name, total_rows, columns, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'pending')
-    `).run(projectId, req.file.originalname, req.file.size, sheet, totalRows, JSON.stringify(headers));
+      INSERT INTO eph_em_imports (project_id, file_name, file_size_bytes, sheet_name, total_rows, columns, status, created_by_user_id)
+      VALUES (?, ?, ?, ?, ?, ?, 'pending', ?)
+    `).run(projectId, req.file.originalname, req.file.size, sheet, totalRows, JSON.stringify(headers), req.user?.id || null);
 
     const importId = impRow.lastInsertRowid;
 

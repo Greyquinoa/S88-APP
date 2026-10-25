@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap');
-
 :root {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
@@ -656,18 +654,7 @@ body::-webkit-scrollbar {
   transform: rotate(45deg) scale(1);
 }
 
-/* ── Pulsing animation for valid wiring parameters ─────────────── */
-@keyframes pulse-glow {
-  0%, 100% {
-    background-color: rgba(255, 255, 255, 0);
-    box-shadow: inset 0 0 0px rgba(34, 85, 204, 0);
-  }
-  50% {
-    background-color: rgba(34, 85, 204, 0.08);
-    box-shadow: inset 0 0 8px rgba(34, 85, 204, 0.15);
-  }
-}
-
+/* ── Yellow highlight for valid wiring parameters ─────────────── */
 .ag-row.ag-row-valid-for-wiring {
-  animation: pulse-glow 2s ease-in-out infinite;
+  background-color: #FEFCE8 !important;
 }

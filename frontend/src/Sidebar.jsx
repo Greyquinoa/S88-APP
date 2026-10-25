@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { BookMarked, FileText, FolderTree, Cpu, Boxes, BookOpenCheck, Home, ArrowDownToLine, LayoutPanelTop } from 'lucide-react';
+import UserMenu from './auth/UserMenu';
+import { BookMarked, FileText, FolderTree, Cpu, Boxes, BookOpenCheck, Home, ArrowDownToLine, LayoutPanelTop, Workflow } from 'lucide-react';
 
 // Set to link the sidebar brand back to the landing page; renders as plain
 // text/image (today's behavior) when unset.
@@ -17,6 +18,7 @@ const STEPS_CONFIG = [
   { id: 6, label: 'Instances', icon: null, component: BookOpenCheck },
   { id: 7, label: 'HW Config', icon: null, component: Cpu },
   { id: 8, label: 'Generate', icon: null, component: ArrowDownToLine },
+  { id: 9, label: 'SFC', icon: null, component: Workflow },
 ];
 
 export default function Sidebar({ activeStep, onStepChange, libStatus, projectName, instanceCount = 0 }) {
@@ -98,6 +100,7 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
               <div style={{ color: '#111827', fontWeight: 500 }}>{instanceCount}</div>
             </div>
           </div>
+          <UserMenu />
         </div>
       )}
 
@@ -130,6 +133,8 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
             ))}
 
             <div style={{ flex: 1 }} />
+
+            <UserMenu compact />
 
             {/* Progress indicator */}
             {libStatus?.cm_count > 0 && (

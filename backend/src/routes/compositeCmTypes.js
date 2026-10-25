@@ -2,7 +2,74 @@
 'use strict';
 const express = require('express');
 const { getDb } = require('../db');
+const { recordAudit } = require('../services/auditLog');
 const router = express.Router({ mergeParams: true });
+
+// Tab location shown in the audit log — composites with is_matrix live under
+// the "Mode Commands" tab in the Library UI; plain composites under "Composite CM Types".
+function locationFor(isMatrix) {
+  return isMatrix ? 'Library > Mode Commands' : 'Library > Composite CM Types';
+}
+
+// Labels a mode row for the audit description: prefers its name, falls back
+// to "Mode <nr>" since mode_name is commonly left blank by users.
+function modeLabel(mode) {
+  const name = (mode.mode_name || '').trim();
+  return name ? `Mode '${name}'` : `Mode ${mode.mode_nr}`;
+}
+
+// Builds a human-readable summary of what changed between the old and new
+// matrix shape (columns/modes/cells) and member roles, since these are
+// nested/set-like structures rather than flat scalar fields.
+// Modes are matched by mode_nr (their stable identity in the UI), not
+// mode_name — mode_name is frequently blank, which would otherwise collapse
+// distinct mode rows onto each other.
+function describeCompositeChanges(oldDetail, newMembers, newIsMatrix, newMatrixColumns, newMatrixModes) {
+  const sentences = [];
+
+  // Matrix columns (roles)
+  if (newIsMatrix || oldDetail.is_matrix) {
+    const oldCols = oldDetail.is_matrix ? oldDetail.matrixColumns : [];
+    const newCols = newIsMatrix ? newMatrixColumns.map(c => (c || '').trim()).filter(Boolean) : [];
+    const addedCols = newCols.filter(c => !oldCols.includes(c));
+    const removedCols = oldCols.filter(c => !newCols.includes(c));
+    if (addedCols.length) sentences.push(`Role(s) added: ${addedCols.join(', ')}`);
+    if (removedCols.length) sentences.push(`Role(s) removed: ${removedCols.join(', ')}`);
+
+    // Matrix modes — identity is mode_nr, since mode_name is often blank
+    const oldModes = oldDetail.is_matrix ? oldDetail.matrixModes : [];
+    const newModesArr = newIsMatrix ? newMatrixModes.map((m, i) => ({
+      mode_nr: m.mode_nr ?? i, mode_name: m.mode_name ?? '', cells: m.cells || {},
+    })) : [];
+    const oldModeByNr = new Map(oldModes.map(m => [m.mode_nr, m]));
+    const newModeByNr = new Map(newModesArr.map(m => [m.mode_nr, m]));
+
+    for (const nm of newModesArr) {
+      if (!oldModeByNr.has(nm.mode_nr)) sentences.push(`${modeLabel(nm)} added`);
+    }
+    for (const om of oldModes) {
+      if (!newModeByNr.has(om.mode_nr)) sentences.push(`${modeLabel(om)} removed`);
+    }
+
+    // Cell value changes for modes present in both
+    for (const nm of newModesArr) {
+      const om = oldModeByNr.get(nm.mode_nr);
+      if (!om) continue;
+      const oldCells = om.cells || {};
+      const newCells = nm.cells || {};
+      const cols = new Set([...Object.keys(oldCells), ...Object.keys(newCells)]);
+      for (const col of cols) {
+        const ov = oldCells[col] ?? 0;
+        const nv = newCells[col] ?? 0;
+        if (String(ov) !== String(nv)) {
+          sentences.push(`${modeLabel(nm)} / ${col} changed from ${ov} to ${nv}`);
+        }
+      }
+    }
+  }
+
+  return sentences;
+}
 
 // ── GET /api/projects/:projectId/composite-cm-types ───────────────────────────
 router.get('/', async (req, res) => {
@@ -109,6 +176,19 @@ router.post('/', async (req, res) => {
         await _insertMatrixColumns(db, compId, matrixColumns);
         await _insertMatrixModes(db, compId, matrixModes);
       }
+
+      await recordAudit(db, {
+        projectId: req.params.projectId,
+        entityType: 'CompositeCmType',
+        entityId: compId,
+        action: 'CREATE',
+        description: `Composite CM type '${name.trim()}' created`,
+        source: 'ui',
+        location: locationFor(is_matrix),
+        objectLabel: `Composite - ${name.trim()}`,
+        contextCmType: name.trim(),
+      });
+
       return compId;
     })();
 
@@ -123,11 +203,13 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const db = getDb();
-    const comp = await db.prepare('SELECT id FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
+    const comp = await db.prepare('SELECT id, name, is_matrix FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
     if (!comp) return res.status(404).json({ error: 'Not found' });
 
     const { name, description, is_matrix, members = [], connections = [], matrixColumns = [], matrixModes = [] } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
+
+    const oldDetail = await _loadCompositeDetail(db, comp);
 
     await db.transaction(async () => {
       await db.prepare('UPDATE composite_cm_types SET name=?, description=?, is_matrix=? WHERE id=?')
@@ -141,6 +223,23 @@ router.put('/:id', async (req, res) => {
         await _insertMatrixColumns(db, comp.id, matrixColumns);
         await _insertMatrixModes(db, comp.id, matrixModes);
       }
+
+      const changeSentences = describeCompositeChanges(oldDetail, members, !!is_matrix, matrixColumns, matrixModes);
+      const description2 = changeSentences.length
+        ? `Composite CM type '${name.trim()}': ${changeSentences.join('; ')}`
+        : `Composite CM type '${name.trim()}' updated`;
+
+      await recordAudit(db, {
+        projectId: req.params.projectId,
+        entityType: 'CompositeCmType',
+        entityId: comp.id,
+        action: 'UPDATE',
+        description: description2,
+        source: 'ui',
+        location: locationFor(is_matrix),
+        objectLabel: `Composite - ${name.trim()}`,
+        contextCmType: name.trim(),
+      });
     })();
 
     res.json({ success: true });
@@ -154,9 +253,20 @@ router.put('/:id', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const db = getDb();
-    const comp = await db.prepare('SELECT id FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
+    const comp = await db.prepare('SELECT id, name, is_matrix FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
     if (!comp) return res.status(404).json({ error: 'Not found' });
     await db.transaction(async () => {
+      await recordAudit(db, {
+        projectId: req.params.projectId,
+        entityType: 'CompositeCmType',
+        entityId: comp.id,
+        action: 'DELETE',
+        description: `Composite CM type '${comp.name}' deleted`,
+        source: 'ui',
+        location: locationFor(comp.is_matrix),
+        objectLabel: `Composite - ${comp.name}`,
+        contextCmType: comp.name,
+      });
       await _deleteMatrixData(db, req.params.id);
       await db.prepare('DELETE FROM composite_cm_connections WHERE composite_id = ?').run(req.params.id);
       await db.prepare('DELETE FROM composite_cm_members WHERE composite_id = ?').run(req.params.id);
@@ -169,6 +279,34 @@ router.delete('/:id', async (req, res) => {
 });
 
 // ── Private helpers ───────────────────────────────────────────────────────────
+
+// Loads just the matrix shape (columns/modes/cells) for diffing against a
+// PUT body before the old rows are deleted. Lighter than the full GET detail
+// since members/connections aren't needed for the audit diff.
+async function _loadCompositeDetail(db, comp) {
+  if (!comp.is_matrix) return { is_matrix: false, matrixColumns: [], matrixModes: [] };
+
+  const matrixColumnRows = await db.prepare(
+    'SELECT column_name FROM composite_matrix_columns WHERE composite_id = ? ORDER BY sort_order, id'
+  ).all(comp.id);
+  const matrixColumns = matrixColumnRows.map(r => r.column_name);
+
+  const modesRaw = await db.prepare(
+    'SELECT * FROM composite_matrix_modes WHERE composite_id = ? ORDER BY sort_order, id'
+  ).all(comp.id);
+
+  const matrixModes = [];
+  for (const m of modesRaw) {
+    const cells = await db.prepare(
+      'SELECT column_name, value FROM composite_matrix_cells WHERE mode_id = ?'
+    ).all(m.id);
+    const cellMap = {};
+    for (const c of cells) cellMap[c.column_name] = c.value;
+    matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, cells: cellMap });
+  }
+
+  return { is_matrix: true, matrixColumns, matrixModes };
+}
 
 async function _deleteMatrixData(db, compId) {
   // Delete cells via modes

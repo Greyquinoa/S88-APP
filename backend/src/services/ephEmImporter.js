@@ -306,11 +306,16 @@ async function promoteToProject(db, importId, projectId) {
             'SELECT COALESCE(MAX(sort_order), 0) AS max_sort FROM project_instances WHERE project_id = ?'
           ).get(projectId);
 
+          // These instances come from a user-uploaded EPH/EM physical-model file, so
+          // they are "imported" data (is_imported=true) — the same status IO import
+          // gives its resolved instances (hierarchyBuilder.js) — not "generated" from
+          // an app-side template like Unit Type expansion. Without either flag set,
+          // reconciliation reported ERROR ("neither imported nor generated").
           const inst = await db.prepare(`
             INSERT INTO project_instances
               (project_id, cm_type, instance_name, user_project, hw_controller_id, sort_order, folder_id,
-               composite_id, member_idx, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               composite_id, member_idx, source, is_imported)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, true)
           `).run(projectId, m.cm_type_name, instanceName, userProject,
                  controllerIdFor(userProject),
                  Number(maxSort?.max_sort || 0) + 1, folderId,

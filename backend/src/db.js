@@ -1,26 +1,39 @@
 // src/db.js — Postgres via pg (node-postgres)
 'use strict';
-const path = require('path');
 const { AsyncLocalStorage } = require('async_hooks');
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+require('./runtime'); // loads the .env (dev: backend/.env, installed: ProgramData\S88x\config\.env)
 
 const { Pool } = require('pg');
 
 let _pool = null;
 const _txStorage = new AsyncLocalStorage();
 
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function initDb() {
   if (_pool) return _pool;
-  const isProduction = process.env.NODE_ENV === 'production';
   _pool = new Pool({
     host:     process.env.PGHOST || 'localhost',
     port:     Number(process.env.PGPORT) || 5432,
     user:     process.env.PGUSER || 'postgres',
     password: process.env.PGPASSWORD || '',
     database: process.env.PGDATABASE || 's88_app',
-    ssl:      isProduction ? { rejectUnauthorized: false } : false,
+    // TLS is opt-in (PGSSL=true); a local bundled Postgres has none.
+    ssl:      process.env.PGSSL === 'true' ? { rejectUnauthorized: false } : false,
   });
-  await _pool.query('SELECT 1');
+  // Tolerate Postgres still starting (e.g. right after boot).
+  const deadline = Date.now() + (Number(process.env.DB_CONNECT_TIMEOUT_SEC) || 60) * 1000;
+  for (let delay = 500; ; delay = Math.min(delay * 2, 5000)) {
+    try { await _pool.query('SELECT 1'); break; }
+    catch (e) {
+      // Only "server not up yet" is worth waiting for; bad credentials / missing DB are permanent.
+      const transient = ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'EAI_AGAIN', '57P03', '53300'].includes(e.code)
+        || /starting up|Connection terminated|timeout/i.test(e.message);
+      if (!transient || Date.now() + delay > deadline) throw e;
+      console.warn(`[DB] Not ready (${e.code || e.message}) — retrying in ${delay} ms`);
+      await sleep(delay);
+    }
+  }
   console.log(`[DB] Connected — postgres://${process.env.PGHOST || 'localhost'}:${process.env.PGPORT || 5432}/${process.env.PGDATABASE || 's88_app'}`);
   return _pool;
 }
@@ -389,6 +402,9 @@ async function ensureSchema() {
   // Migration: add composite_cm_id to unit_type_members
   await addColumnIfMissing('unit_type_members', 'composite_cm_id', 'composite_cm_id INTEGER');
 
+  // Migration: separator inserted between unit name and member alias in derived instance names.
+  await addColumnIfMissing('unit_types', 'name_separator', `name_separator TEXT NOT NULL DEFAULT '_'`);
+
   // Migration: add instantiation scope to composite_cm_members.
   await addColumnIfMissing('composite_cm_members', 'scope', `scope TEXT NOT NULL DEFAULT 'unit'`);
 
@@ -736,6 +752,44 @@ async function ensureSchema() {
       await rawRun('UPDATE io_function_map_configs SET project_id=? WHERE project_id IS NULL', [firstProject.id]);
       await rawRun('UPDATE io_column_mappings       SET project_id=? WHERE project_id IS NULL', [firstProject.id]);
       await rawRun('UPDATE io_hierarchy_configs     SET project_id=? WHERE project_id IS NULL', [firstProject.id]);
+    }
+  }
+
+  // Repair: io_function_map_configs still carries its pre-migration global
+  // `UNIQUE (name)` constraint (from before project_id existed), since the
+  // CREATE TABLE IF NOT EXISTS above is a no-op on an existing table and never
+  // applied the intended UNIQUE(project_id, name). Swap it for the composite
+  // constraint so the same config name can exist in different projects.
+  {
+    const oldConstraint = await rawGet(
+      `SELECT conname FROM pg_constraint WHERE conrelid = 'io_function_map_configs'::regclass AND conname = 'io_function_map_configs_name_key'`
+    );
+    if (oldConstraint) {
+      await rawRun('ALTER TABLE io_function_map_configs DROP CONSTRAINT io_function_map_configs_name_key');
+      const compositeExists = await rawGet(
+        `SELECT conname FROM pg_constraint WHERE conrelid = 'io_function_map_configs'::regclass AND conname = 'io_function_map_configs_project_id_name_key'`
+      );
+      if (!compositeExists) {
+        await rawRun('ALTER TABLE io_function_map_configs ADD CONSTRAINT io_function_map_configs_project_id_name_key UNIQUE (project_id, name)');
+      }
+    }
+  }
+
+  // Same repair for the three EPH/EM config tables — same fossil, same fix.
+  for (const tbl of ['eph_em_type_mapping_configs', 'eph_em_column_mappings', 'eph_em_function_map_configs']) {
+    const oldConstraint = await rawGet(
+      `SELECT conname FROM pg_constraint WHERE conrelid = $1::regclass AND conname = $2`,
+      [tbl, `${tbl}_name_key`]
+    );
+    if (oldConstraint) {
+      await rawRun(`ALTER TABLE ${tbl} DROP CONSTRAINT ${tbl}_name_key`);
+      const compositeExists = await rawGet(
+        `SELECT conname FROM pg_constraint WHERE conrelid = $1::regclass AND conname = $2`,
+        [tbl, `${tbl}_project_id_name_key`]
+      );
+      if (!compositeExists) {
+        await rawRun(`ALTER TABLE ${tbl} ADD CONSTRAINT ${tbl}_project_id_name_key UNIQUE (project_id, name)`);
+      }
     }
   }
 
@@ -2004,6 +2058,54 @@ async function ensureSchema() {
   // already run once, project_id already has NOT NULL — nothing to backfill for it.
   await migrateLibraryToProjectScope();
 
+  // ── SFC Import System (Milestone 1: SFC Import → Postgres → PCS7 Export) ──
+  // Additive-only, isolated feature: round-trip-faithful storage of
+  // EquipmentPhases parsed from a SimaticML export (see
+  // backend/src/importer/simaticml/). phase_json / raw_tree store the
+  // xml2js-parsed subtree verbatim so export can reconstruct valid SimaticML
+  // XML without any lossy relational decomposition.
+  const sfcStmts = [
+    `CREATE TABLE IF NOT EXISTS sfc_imports (
+      id              SERIAL PRIMARY KEY,
+      project_id      INTEGER NOT NULL REFERENCES projects(id),
+      file_name       TEXT NOT NULL,
+      file_size_bytes INTEGER,
+      document_info   JSONB,
+      raw_tree        JSONB,
+      phase_count     INTEGER DEFAULT 0,
+      imported_by     TEXT,
+      imported_at     TIMESTAMPTZ DEFAULT NOW()
+    )`,
+    `CREATE TABLE IF NOT EXISTS sfc_equipment_phases (
+      id                SERIAL PRIMARY KEY,
+      import_id         INTEGER NOT NULL REFERENCES sfc_imports(id),
+      folder_id         TEXT NOT NULL,
+      name              TEXT NOT NULL,
+      folder_path       TEXT,
+      phase_json        JSONB NOT NULL,
+      chain_count       INTEGER DEFAULT 0,
+      step_count        INTEGER DEFAULT 0,
+      transition_count  INTEGER DEFAULT 0,
+      parameter_count   INTEGER DEFAULT 0,
+      selected          BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at        TIMESTAMPTZ DEFAULT NOW()
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_sfc_eph_import ON sfc_equipment_phases(import_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_sfc_imports_project ON sfc_imports(project_id)`,
+    // EPH pool: phases belong to the project, not to the upload that produced
+    // them. import_id / source_file_name are provenance only.
+    `ALTER TABLE sfc_equipment_phases ADD COLUMN IF NOT EXISTS project_id INTEGER REFERENCES projects(id)`,
+    `ALTER TABLE sfc_equipment_phases ADD COLUMN IF NOT EXISTS source_file_name TEXT`,
+    `ALTER TABLE sfc_equipment_phases ADD COLUMN IF NOT EXISTS document_info JSONB`,
+    `ALTER TABLE sfc_equipment_phases ALTER COLUMN import_id DROP NOT NULL`,
+    `UPDATE sfc_equipment_phases p
+        SET project_id = i.project_id, source_file_name = i.file_name, document_info = i.document_info
+       FROM sfc_imports i
+      WHERE p.import_id = i.id AND p.project_id IS NULL`,
+    `CREATE INDEX IF NOT EXISTS idx_sfc_eph_project ON sfc_equipment_phases(project_id)`,
+  ];
+  for (const s of sfcStmts) await rawRun(s);
+
   console.log('[DB] Schema ready');
 }
 
@@ -2550,4 +2652,20 @@ async function dedupePartialProjectClones() {
   }
 }
 
-module.exports = { initDb, getDb, ensureSchema };
+// Records which app version last migrated this database (used to name pre-upgrade
+// backups and to diagnose support cases). Call after ensureSchema() succeeds.
+async function recordAppVersion(version) {
+  await rawRun(`CREATE TABLE IF NOT EXISTS app_meta (
+    key        TEXT PRIMARY KEY,
+    value      TEXT,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+  )`);
+  await rawRun(
+    `INSERT INTO app_meta (key, value) VALUES ('app_version', ?)
+     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()
+     RETURNING key`, // explicit RETURNING: rawRun would otherwise append "RETURNING id"
+    [String(version)],
+  );
+}
+
+module.exports = { initDb, getDb, ensureSchema, recordAppVersion };

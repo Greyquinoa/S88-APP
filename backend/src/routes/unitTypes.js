@@ -4,10 +4,25 @@ const express = require('express');
 const { getDb } = require('../db');
 const { newBatchId } = require('../services/auditLog');
 const { auditInstanceCreate } = require('../services/instanceAudit');
+// Safe at top level: the expander only requires this module lazily (inside a function).
+const { deriveInstanceName, DEFAULT_NAME_SEPARATOR } = require('../services/unitInstanceExpander');
 
 const router = express.Router({ mergeParams: true });
 
 // ── helpers ──────────────────────────────────────────────────────────────────
+
+const MAX_SEPARATOR_LEN = 4;
+
+// Returns the cleaned separator, or null if invalid. Undefined/null → default.
+// Empty string is valid (names joined directly, e.g. "U102TR"). Whitespace and path
+// separators are rejected because instance names feed hierarchy paths and XML names.
+function normalizeSeparator(raw) {
+  if (raw === undefined || raw === null) return DEFAULT_NAME_SEPARATOR;
+  if (typeof raw !== 'string') return null;
+  if (raw.length > MAX_SEPARATOR_LEN) return null;
+  if (/[\s/\\]/.test(raw)) return null;
+  return raw;
+}
 
 async function loadUnitTypeDetail(db, id) {
   const ut = await db.prepare('SELECT * FROM unit_types WHERE id = ?').get(id);
@@ -69,7 +84,7 @@ router.get('/project/:projectId/types', async (req, res) => {
   try {
     const db   = getDb();
     const rows = await db.prepare(`
-      SELECT ut.id, ut.name, ut.description, ut.created_at,
+      SELECT ut.id, ut.name, ut.description, ut.name_separator, ut.created_at,
              COUNT(utm.id) AS member_count
       FROM unit_types ut
       LEFT JOIN unit_type_members utm ON utm.unit_type_id = ut.id
@@ -86,13 +101,15 @@ router.get('/project/:projectId/types', async (req, res) => {
 // ── POST /api/unit-types/project/:projectId/types — create ───────────────────
 router.post('/project/:projectId/types', async (req, res) => {
   try {
-    const { name, description } = req.body || {};
+    const { name, description, nameSeparator } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
+    const separator = normalizeSeparator(nameSeparator);
+    if (separator === null) return res.status(400).json({ error: `nameSeparator must be at most ${MAX_SEPARATOR_LEN} characters with no spaces, "/" or "\\"` });
     const db  = getDb();
     const row = await db.prepare(
-      'INSERT INTO unit_types (project_id, name, description) VALUES (?, ?, ?)'
-    ).run(req.params.projectId, name.trim(), description || '');
-    res.json({ id: row.lastInsertRowid, name: name.trim(), description: description || '', members: [] });
+      'INSERT INTO unit_types (project_id, name, description, name_separator) VALUES (?, ?, ?, ?)'
+    ).run(req.params.projectId, name.trim(), description || '', separator);
+    res.json({ id: row.lastInsertRowid, name: name.trim(), description: description || '', name_separator: separator, members: [] });
   } catch (err) {
     if (err.message?.toLowerCase().includes('unique') || err.code === '23505') return res.status(409).json({ error: 'Unit type name already exists' });
     res.status(500).json({ error: err.message });
@@ -117,14 +134,17 @@ router.get('/project/:projectId/types/:id', async (req, res) => {
 router.put('/project/:projectId/types/:id', async (req, res) => {
   try {
     const db  = getDb();
-    const { name, description, members } = req.body || {};
+    const { name, description, members, nameSeparator } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
-    const existing = await db.prepare('SELECT id FROM unit_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
+    const existing = await db.prepare('SELECT id, name_separator FROM unit_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
     if (!existing) return res.status(404).json({ error: 'Unit type not found' });
+    // Omitted → keep the stored value (older clients don't send it).
+    const separator = nameSeparator === undefined ? existing.name_separator : normalizeSeparator(nameSeparator);
+    if (separator === null) return res.status(400).json({ error: `nameSeparator must be at most ${MAX_SEPARATOR_LEN} characters with no spaces, "/" or "\\"` });
 
     await db.transaction(async () => {
-      await db.prepare('UPDATE unit_types SET name=?, description=? WHERE id=?')
-        .run(name.trim(), description || '', req.params.id);
+      await db.prepare('UPDATE unit_types SET name=?, description=?, name_separator=? WHERE id=?')
+        .run(name.trim(), description || '', separator, req.params.id);
 
       // Delete existing members (cascade to roles via member_id)
       const oldMembers = await db.prepare('SELECT id FROM unit_type_members WHERE unit_type_id = ?').all(req.params.id);
@@ -179,6 +199,20 @@ router.put('/project/:projectId/types/:id', async (req, res) => {
 });
 
 // ── DELETE /api/unit-types/project/:projectId/types/:id ───────────────────────
+router.patch('/project/:projectId/types/:id/name-separator', async (req, res) => {
+  try {
+    const db = getDb();
+    const separator = req.body?.nameSeparator === undefined ? null : normalizeSeparator(req.body.nameSeparator);
+    if (separator === null) return res.status(400).json({ error: `nameSeparator must be at most ${MAX_SEPARATOR_LEN} characters with no spaces, "/" or "\\"` });
+    const existing = await db.prepare('SELECT id FROM unit_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
+    if (!existing) return res.status(404).json({ error: 'Unit type not found' });
+    await db.prepare('UPDATE unit_types SET name_separator = ? WHERE id = ?').run(separator, req.params.id);
+    res.json({ id: Number(req.params.id), name_separator: separator });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 router.delete('/project/:projectId/types/:id', async (req, res) => {
   try {
     const db = getDb();
@@ -620,16 +654,8 @@ async function expandUnitInstances(db, projectId) {
         const firstSeg = parentPath.split('/').map(s => s.trim()).filter(Boolean)[0];
         const sharedParentId = firstSeg ? await ensureFolder(null, firstSeg, ui.id) : null;
 
-        // Derive an instance name for a composite sub-member of a unit member.
-        // Unit scope:    base = "<unit>_<alias>"  (one instance per unit).
-        // Project scope: base = "<alias>"          (one shared instance, no unit).
-        // Primary keeps the base name; others apply the composite's prefix/suffix.
-        const deriveName = (alias, cm) => {
-          const baseName = cm.scope === 'project' ? alias : `${ui.unit_name}_${alias}`;
-          return cm.is_primary
-            ? baseName
-            : `${cm.name_prefix || ''}${baseName}${cm.name_suffix || ''}`;
-        };
+        const deriveName = (alias, cm) =>
+          deriveInstanceName(ui.unit_name, alias, cm, ut.name_separator);
 
         // ── Pass 1: cache composite members per unit member and build a name map ──
         // nameMap key "<alias>::<subMemberIdx>" → derived instance name, so role

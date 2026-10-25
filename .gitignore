@@ -32,3 +32,10 @@ migrationtostateofart/
 # Windows reserved filenames
 nul.css
 frontend/nul.css
+
+# S88x installer build outputs / third-party binaries
+installer/node_modules/
+installer/build/
+installer/dist/
+installer/vendor/
+installer/seed/

@@ -282,7 +282,7 @@ const PreviewTable = memo(function PreviewTable({ preview, visibleHeaders }) {
 // TAB 1 — UPLOAD
 // ═══════════════════════════════════════════════════════════════════════════════
 function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImport,
-    selectedImportId, columnMaps, allHeaders, activeHeaders, onActiveHeadersChange, setError,
+    selectedImportId, allHeaders, activeHeaders, onActiveHeadersChange, setError,
     preview, setPreview }) {
   const fileRef          = useRef();
   const reimportRef      = useRef();
@@ -290,7 +290,6 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
   const [reimportId, setReimportId] = useState(null);  // import being replaced
   const [availSheets, setAvailSheets] = useState([]);  // sheets from current file
   const [selSheet, setSelSheet]   = useState('');
-  const [selColMap, setSelColMap] = useState('');
 
   // Sliding-highlight geometry for the imports list
   const rowRef = useRef(null);
@@ -336,7 +335,7 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
     setPreview(null);
     setBusy(true);
     try {
-      const r = await uploadIOList(projectId, f, selSheet || null, selColMap || null);
+      const r = await uploadIOList(projectId, f, selSheet || null, null);
       setAvailSheets(r.sheets || []);
       // importId must be present — the grid's datasource pages against it.
       setPreview({ ...r, importId: r.importId });
@@ -511,15 +510,6 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
 
           <div style={{ ...panelSx, flexShrink: 0 }}>
             <div style={{ ...panelHeaderSx, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap', justifyContent: 'center', position: 'relative' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, position: 'absolute', left: 0 }}>
-                <label style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
-                    letterSpacing: '0.04em', color: 'var(--color-text-secondary)' }}>Column map</label>
-                <select value={selColMap} onChange={e => setSelColMap(e.target.value)}
-                  className="io-upload-select" style={{ ...inputSx, width: 190, cursor: 'pointer' }}>
-                  <option value="">(auto-detect)</option>
-                  {columnMaps.map(cm => <option key={cm.id} value={cm.id}>{cm.name}</option>)}
-                </select>
-              </div>
               {selectedImportId && (() => {
                 const selectedImport = imports.find(imp => imp.id === selectedImportId);
                 const recordCount = selectedImport?.total_tags ?? selectedImport?.total_rows ?? '?';
@@ -1357,12 +1347,27 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
     }
     setBusy(true);
     try {
-      // Resolve name — append _copy if name already taken
-      const existingNames = new Set(functionMaps.map(m => m.name));
-      let name = payload.name || 'Imported Map';
-      if (existingNames.has(name)) name = `${name}_copy`;
+      // Resolve name — append _copy if name already taken. The local `functionMaps`
+      // list can be stale (e.g. a previous load silently failed), so the source of
+      // truth is the server's uniqueness error: retry with a suffix on 409 instead
+      // of trusting the client-side check alone.
+      const baseName = payload.name || 'Imported Map';
+      let name = baseName;
+      if (functionMaps.some(m => m.name === name)) name = `${baseName}_copy`;
 
-      const created = await createIOFunctionMap(projectId, { name, description: '' });
+      let created;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          created = await createIOFunctionMap(projectId, { name, description: '' });
+          break;
+        } catch (e) {
+          if (e.message?.toLowerCase().includes('already exists') && attempt < 20) {
+            name = `${baseName}_copy${attempt > 0 ? attempt + 1 : ''}`;
+            continue;
+          }
+          throw e;
+        }
+      }
       await saveIOFunctionMapMappings(projectId, created.id, payload.mappings);
       await onFunctionMapsChange();
       await selectConfig(created.id);
@@ -2324,7 +2329,8 @@ export default function StepIOImport({ savedProjectId, cmtProfiles, compositeCmT
   }, [savedProjectId]);
 
   const loadFunctionMaps = useCallback(async () => {
-    try { setFunctionMaps(await getIOFunctionMaps(savedProjectId)); } catch (_) {}
+    try { setFunctionMaps(await getIOFunctionMaps(savedProjectId)); }
+    catch (e) { console.error('Failed to load function maps:', e); }
   }, [savedProjectId]);
 
   const savePrefsTimer = useRef(null);

@@ -41,6 +41,17 @@ function paramVisible(p) {
   return p.is_visible !== 0 && p.is_visible !== false;
 }
 
+// Real channel count for a module template: sum channel_groups (input+output);
+// fall back to the legacy channel_count field only when the groups sum to 0
+// (mirrors backend's syncedTotalsFromChannelGroups fallback rule, hwConfig.js).
+function totalChannelsFromTemplate(tpl) {
+  if (!tpl) return 0;
+  const cg = tpl.channel_groups || {};
+  const groupTotal = [...(cg.input || []), ...(cg.output || [])]
+    .reduce((s, g) => s + (Number(g.channels) || 0), 0);
+  return groupTotal > 0 ? groupTotal : (tpl.channel_count || 0);
+}
+
 export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwMappingConsumed, userProjects = [] }) {
   const [hwTab,        setHwTab]        = useState("import");
   const [imports,      setImports]      = useState([]);    // all imports for the project; used to derive importId
@@ -67,6 +78,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
   const [loading,      setLoading]      = useState("");
   const [error,        setError]        = useState("");
   const [conflictRows, setConflictRows] = useState(null);  // tabular detail for duplicate-station errors
+  const [duplicateAddrRows, setDuplicateAddrRows] = useState(null);  // tabular detail for duplicate-address errors
   const [genWarnings,  setGenWarnings]  = useState([]);   // identifier diagnostics from last CFG generate
 
   // Inline-edit state
@@ -185,6 +197,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
     setAddingSlot(null);
     setGenWarnings([]);
     setConflictRows(null);
+    setDuplicateAddrRows(null);
     setIoListInfo(null);
     setExcelFile(null);
     setExcelHeaders([]);
@@ -763,6 +776,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
           <div style={alertStyle("#ffeaea", "#e88", "#b00")}>
             <div>{error}</div>
             {conflictRows && conflictRows.length > 0 && <ConflictTable rows={conflictRows} />}
+            {duplicateAddrRows && duplicateAddrRows.length > 0 && <DuplicateAddressTable rows={duplicateAddrRows} />}
           </div>
         )}
         {loading && <div style={alertStyle("#eef4ff", "#99b", "#336")}>{loading}</div>}
@@ -1078,6 +1092,8 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
           parsedRows={reviewQueue[reviewIdx].data.parsedRows}
           fileName={reviewQueue[reviewIdx].data.fileName}
           resolutionStats={reviewQueue[reviewIdx].data.resolutionStats}
+          duplicateAddressRows={reviewQueue[reviewIdx].data.duplicateAddressRows}
+          missingCatalogueRows={reviewQueue[reviewIdx].data.missingCatalogueRows}
           onApplied={handleReviewApplied}
           onClose={handleReviewClosed}
         />
@@ -2337,7 +2353,7 @@ function NavPanel({ hwTab, setHwTab, controllers, selectedId, onSelect, hasClipb
                   transform: `translateY(${glider.top}px)`,
                 }} />
               )}
-              {controllers.map(c => {
+              {[...controllers].sort((a, b) => (a.T16_Controller_TagName || "").localeCompare(b.T16_Controller_TagName || "")).map(c => {
                 const isSelected = selectedId === c.id;
                 const isActive = isSelected && isControllerActive;
                 return (
@@ -4349,6 +4365,7 @@ function StationDetailPanel({
               const ownSlotTpl = slot ? templates.find(t => t.order_no === slot.orderNo) : null;
               const ownHasChannels = !ownSlotTpl || (ownSlotTpl.input_bytes || 0) > 0 || (ownSlotTpl.output_bytes || 0) > 0;
               const isClickable = slot && slot.slot !== 0 && !locked && ownHasChannels;
+              const slotChannelCount = totalChannelsFromTemplate(ownSlotTpl);
 
               const mainRow = (
               <tr key={`slot-${slot ? slot.slot : sli}`}
@@ -4470,8 +4487,8 @@ function StationDetailPanel({
                         </td>
                       </>);
                     })()}
-                    <td style={{ ...tdStyle, textAlign: "center", color: slot.signalCount > 0 ? "#226" : "#bbb" }}>
-                      {slot.signalCount > 0 ? slot.signalCount : "—"}
+                    <td style={{ ...tdStyle, textAlign: "center", color: slotChannelCount > 0 ? "#226" : "#bbb" }}>
+                      {slotChannelCount > 0 ? slotChannelCount : "—"}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
                       {slot.slot !== 0 && !locked && (
@@ -4599,6 +4616,7 @@ function StationDetailPanel({
                 // bytes rather than channel_count, same reasoning as the slot-level gate.
                 const ssHasChannels = !ssTpl || (ssTpl.input_bytes || 0) > 0 || (ssTpl.output_bytes || 0) > 0;
                 const ssClickable = !ssFixed && ssOrderNo && ssHasChannels;
+                const ssChannelCount = totalChannelsFromTemplate(ssTpl);
                 return (
                   <tr key={`ss${ssNo}-${slot.slot}`}
                     onClick={() => { if (ssClickable) onSlotClick(station, slot, ssNo); }}
@@ -4674,7 +4692,9 @@ function StationDetailPanel({
                         color: ssAddr && ssAddr.outputAddr != null ? "#5c1a1a" : "#ccc" }}>
                       {ssAddr && ssAddr.outputAddr != null ? ssAddr.outputAddr : "—"}
                     </td>
-                    <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>
+                    <td style={{ ...ssTdBase, textAlign: "center", color: ssChannelCount > 0 ? "#226" : "#ccc" }}>
+                      {ssChannelCount > 0 ? ssChannelCount : "—"}
+                    </td>
                     <td style={{ ...ssTdBase, textAlign: "center" }}>
                       {!ssFixed && ssOrderNo && (
                         <button
@@ -5078,6 +5098,9 @@ function SlotConfigModal({
                 subslot={activeSlot.subslot}
                 slotName={activeSlot.name}
                 orderNo={activeSlot.orderNo}
+                potentialGroup={activeSlot.subslot == null
+                  ? (station.slots || []).find(sl => sl.slot === activeSlot.slot)?.potentialGroup
+                  : undefined}
                 subslots={activeSlot.subslots}
                 templates={templates}
                 onClose={() => setActiveSlot(null)}
@@ -5100,7 +5123,7 @@ function SlotConfigModal({
 }
 
 // ── Slot Signal Panel ─────────────────────────────────────────────────────────
-function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, orderNo, subslots, templates, onClose }) {
+function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, orderNo, subslots, templates, onClose, potentialGroup }) {
   const [channels, setChannels] = useState([]);
   const [loading,  setLoading]  = useState(true);
   const [saving,   setSaving]   = useState(null); // channel index being saved
@@ -5277,16 +5300,24 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                     Module Parameters
                   </div>
                   <div style={{ display: "grid", gap: 3 }}>
-                    {params.moduleLevel.filter(paramVisible).map(p => (
-                      <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "#446" }}>
-                        <span style={{ fontFamily: "monospace", fontWeight: 600, color: "#224", minWidth: 140 }}>
-                          {p.parameter_name}
-                        </span>
-                        <span style={{ fontFamily: "monospace", color: "#669" }}>
-                          {p.parameter_value || "—"}
-                        </span>
-                      </div>
-                    ))}
+                    {params.moduleLevel.filter(paramVisible).map(p => {
+                      // POTENTIAL_GROUP is a per-slot value (grid dropdown), not a static
+                      // catalogue default — show the live slot value once one exists.
+                      const isPotentialGroup = p.parameter_name === 'POTENTIAL_GROUP';
+                      const displayValue = (isPotentialGroup && potentialGroup !== undefined)
+                        ? (potentialGroup || "—")
+                        : (p.parameter_value || "—");
+                      return (
+                        <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "#446" }}>
+                          <span style={{ fontFamily: "monospace", fontWeight: 600, color: "#224", minWidth: 140 }}>
+                            {p.parameter_name}
+                          </span>
+                          <span style={{ fontFamily: "monospace", color: "#669" }}>
+                            {displayValue}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}
@@ -5555,6 +5586,33 @@ function ConflictTable({ rows }) {
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.name || "—"}</td>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.ip || "—"}</td>
             <td style={{ padding: "4px 8px" }}>{r.reasons.join(", ")}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// Tabular breakdown of a "Duplicate signal addresses" error — two different tags
+// claiming the same station/slot/channel. Mirrors ConflictTable above.
+function DuplicateAddressTable({ rows }) {
+  return (
+    <table style={{ marginTop: 8, borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
+      <thead>
+        <tr style={{ borderBottom: "1px solid #e88" }}>
+          <th style={{ textAlign: "left", padding: "4px 8px" }}>Station</th>
+          <th style={{ textAlign: "left", padding: "4px 8px" }}>Slot</th>
+          <th style={{ textAlign: "left", padding: "4px 8px" }}>Channel</th>
+          <th style={{ textAlign: "left", padding: "4px 8px" }}>Conflicting Tags</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} style={{ borderBottom: "1px solid #f3d0d0" }}>
+            <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.address}</td>
+            <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.slot}</td>
+            <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.channel}</td>
+            <td style={{ padding: "4px 8px" }}>{r.tags.join(", ")}</td>
           </tr>
         ))}
       </tbody>

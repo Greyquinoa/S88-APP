@@ -1,9 +1,10 @@
 // src/services/auditLog.js — generic, module-agnostic audit trail capture.
 // Append-only by convention: this file exposes no update/delete function.
-// No auth system exists yet, so `changedBy` defaults to DEFAULT_CHANGED_BY —
-// swap this for the logged-in user's identity once login is implemented.
+// `changedBy` defaults to the signed-in user of the current request (auth/requestContext);
+// DEFAULT_CHANGED_BY is only used outside a request (scripts, startup).
 'use strict';
 const crypto = require('crypto');
+const { currentActor } = require('../auth/requestContext');
 
 const DEFAULT_CHANGED_BY = 'System';
 
@@ -44,7 +45,7 @@ async function recordAudit(db, {
   action,
   fieldChanges = null,
   description,
-  changedBy = DEFAULT_CHANGED_BY,
+  changedBy = currentActor() || DEFAULT_CHANGED_BY,
   reason = null,
   source,
   location = null,

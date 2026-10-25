@@ -1,6 +1,19 @@
 // services/unitInstanceExpander.js — Unit instance expansion with conflict detection
 'use strict';
 
+const DEFAULT_NAME_SEPARATOR = '_';
+
+// Unit scope:    "<unit><separator><alias>" (one instance per unit).
+// Project scope: "<alias>" (shared, no unit part, so no separator).
+// Primary keeps the base name; others apply the composite member's prefix/suffix.
+function deriveInstanceName(unitName, alias, cm, separator) {
+  const sep = typeof separator === 'string' ? separator : DEFAULT_NAME_SEPARATOR;
+  const baseName = cm.scope === 'project' ? alias : `${unitName}${sep}${alias}`;
+  return cm.is_primary
+    ? baseName
+    : `${cm.name_prefix || ''}${baseName}${cm.name_suffix || ''}`;
+}
+
 /**
  * Plans unit instance expansion without modifying the database.
  * Returns list of instances that would be created.
@@ -27,14 +40,6 @@ async function planUnitInstanceExpansion(db, projectId) {
   ).all(projectId);
   const defaultUserProject = upRows[0]?.name || '';
 
-  // Helper: derive instance name for a composite sub-member
-  const deriveName = (unitName, alias, cm) => {
-    const baseName = cm.scope === 'project' ? alias : `${unitName}_${alias}`;
-    return cm.is_primary
-      ? baseName
-      : `${cm.name_prefix || ''}${baseName}${cm.name_suffix || ''}`;
-  };
-
   for (const ui of unitInsts) {
     const ut = await loadUnitTypeDetail(db, ui.unit_type_id);
     if (!ut) continue;
@@ -49,7 +54,7 @@ async function planUnitInstanceExpansion(db, projectId) {
       ).all(m.compositeCmId);
 
       for (const cm of subMembers) {
-        const instanceName = deriveName(ui.unit_name, m.alias, cm);
+        const instanceName = deriveInstanceName(ui.unit_name, m.alias, cm, ut.name_separator);
 
         // Project scope: instantiate once per (User Project, name)
         if (cm.scope === 'project') {
@@ -188,6 +193,8 @@ async function detectUnitInstanceConflicts(db, projectId, plannedInstances) {
 }
 
 module.exports = {
+  DEFAULT_NAME_SEPARATOR,
+  deriveInstanceName,
   planUnitInstanceExpansion,
   detectUnitInstanceConflicts,
 };

@@ -57,7 +57,7 @@ router.post('/upload', upload.single('library'), async (req, res) => {
     res.json({ token, preview });
   } catch (err) {
     console.error('[Library] Parse error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(err.name === 'UnsafeXmlError' ? 400 : 500).json({ error: err.message });
   }
 });
 
@@ -337,22 +337,37 @@ async function _mergeUpdatedCmType(cmTypeId, newType, db, batchId = null, projec
         });
       }
 
+      // Snapshot old variables before wiping them, so user-set `val`/`is_valid` can be
+      // carried over to the matching new variable. Raw XML never carries `isValid` (it's
+      // a PCS7-app-only concept) and `val` in the XML is just the library's shipped
+      // default, so blindly taking the new file's values here would silently erase every
+      // "Exposed for wiring" toggle and default-value override on each re-import.
+      const oldVars = await db.prepare(
+        `SELECT id, lib_id, name, val, is_valid FROM lib_variables WHERE block_id = ?`
+      ).all(oldBlock.id);
+      const oldVarByKey = new Map();
+      for (const ov of oldVars) {
+        oldVarByKey.set(ov.lib_id || ov.name, { val: ov.val, is_valid: ov.is_valid });
+      }
+
       // Delete old variables and insert new ones
-      const oldVarIds = (await db.prepare(`SELECT id FROM lib_variables WHERE block_id = ?`).all(oldBlock.id)).map(r => r.id);
-      for (const vid of oldVarIds) {
-        await db.prepare('DELETE FROM lib_var_links WHERE var_id = ?').run(vid);
+      for (const ov of oldVars) {
+        await db.prepare('DELETE FROM lib_var_links WHERE var_id = ?').run(ov.id);
       }
       await db.prepare('DELETE FROM lib_variables WHERE block_id = ?').run(oldBlock.id);
       await db.prepare('DELETE FROM lib_messages WHERE block_id = ?').run(oldBlock.id);
 
-      // Insert new variables
+      // Insert new variables, preserving user configuration for ones that already existed
       for (const v of newBlock.vars) {
+        const preserved = oldVarByKey.get(v.libId || v.name);
+        const val      = preserved ? preserved.val : (v.val || '');
+        const isValid  = preserved ? !!preserved.is_valid : !!v.isValid;
         const varRow = await db.prepare(`
           INSERT INTO lib_variables
             (block_id, lib_id, name, dir, dtype, val, comment, vtype, enumeration, negation, is_valid, sort_order)
           VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-        `).run(oldBlock.id, v.libId, v.name, v.dir||'', v.dtype||'', v.val||'',
-               v.comment||'', v.vtype||'', v.enumeration||'', !!v.negation, !!v.isValid, v.sortOrder);
+        `).run(oldBlock.id, v.libId, v.name, v.dir||'', v.dtype||'', val,
+               v.comment||'', v.vtype||'', v.enumeration||'', !!v.negation, isValid, v.sortOrder);
         const varId = varRow.lastInsertRowid;
         totalVars++;
         for (const tgt of v.libLinks) {
@@ -718,7 +733,7 @@ router.patch('/block/:blockId/conditional', async (req, res) => {
   }
 });
 
-const LIBRARY_ENTITY_TYPES = ['LibraryCmType', 'LibraryBlock', 'LibraryVariable'];
+const LIBRARY_ENTITY_TYPES = ['LibraryCmType', 'LibraryBlock', 'LibraryVariable', 'CompositeCmType'];
 
 // ── GET /api/library/audit-log — module-level feed, paginated + filterable ────
 router.get('/audit-log', async (req, res) => {

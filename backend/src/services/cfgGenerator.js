@@ -684,12 +684,21 @@ async function renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotC
     const perSubslotOutBytes = (tpl && tpl.output_bytes > 0) ? tpl.output_bytes : 0;
     const pipNo = slot.pipNo != null ? slot.pipNo : 8;
 
-    // Index channels 0..(funcCount-1) to subslots 1..funcCount.
-    const channelsBySubslot = new Map();
-    for (const ch of (slot.channels || [])) {
-      // channel field = 0-based function index; subslot = channel + 1
-      if (ch.channel != null) channelsBySubslot.set(ch.channel, ch);
-    }
+    // Real allocated addresses per function subslot (set by allocateAddresses'
+    // GSD/PA per-subslot branch — each entry carries its OWN input/output address,
+    // computed from that subslot's own catalogue row, not the slot-level device
+    // template). Falls back to the legacy uniform fi*perSubslotBytes stepping
+    // below when a slot didn't take that allocation path (e.g. a standard
+    // catalogued multi-channel PA module).
+    const subslotAddrByNo = new Map((slot.subslotAddrs || []).map(sa => [sa.subslotNo, sa]));
+
+    // Real per-subslot tagged channels live on slot.subslots[].symbols (rows keyed
+    // to this subslot's own subslot_no), NOT on slot.channels (which only holds
+    // rows with subslot_no IS NULL, i.e. the slot's own identity row). Using
+    // slot.channels here silently dropped every PA subslot's tag/SYMBOL line.
+    const subslotSymbolsByNo = new Map(
+      (Array.isArray(slot.subslots) ? slot.subslots : []).map(ss => [ss.subslotNo, ss.symbols || []])
+    );
 
     out.push(blocks.cfuPaPaSlotBlock({
       ioNo, addr, slotNo,
@@ -701,43 +710,49 @@ async function renderCfuPa(station, templateMap, ioNo, diag, warnings, autoSlotC
     // Emit one signal subslot per function
     for (let fi = 0; fi < funcCount; fi++) {
       const ssNo = fi + 1;
-      const ssInAddr  = slot.inputAddr  != null ? slot.inputAddr  + fi * perSubslotBytes    : null;
-      const ssOutAddr = slot.outputAddr != null ? slot.outputAddr + fi * perSubslotOutBytes : null;
+      const subslotOrder = subslotProfileMap.get(ssNo) || defaultSubslotOrder;
+      // The subslot's OWN catalogue row (e.g. "Analog Input (AI)short") — carries
+      // its real input_bytes/output_bytes/in_addr_fmt/channel_groups. Using the
+      // slot-level device template here (as before) silently produced empty
+      // address lines whenever that template had 0 bytes of its own.
+      const ssTpl = findTemplate(templateMap, subslotOrder);
+      const sa = subslotAddrByNo.get(ssNo);
+      const ssInAddr  = sa ? sa.inputAddr  : (slot.inputAddr  != null ? slot.inputAddr  + fi * perSubslotBytes    : null);
+      const ssOutAddr = sa ? sa.outputAddr : (slot.outputAddr != null ? slot.outputAddr + fi * perSubslotOutBytes : null);
+      const ssChannels = subslotSymbolsByNo.get(ssNo) || [];
 
       // Build address lines for this individual subslot
       let ssAddressLines;
-      if (tpl && tpl.in_addr_fmt && ssInAddr != null) {
-        // Template with addr_fmt: build using single-subslot byte counts
-        const ssTpl = { ...tpl, channel_count: 1 };
-        const ch = channelsBySubslot.get(fi);
+      if (ssTpl && ssTpl.in_addr_fmt) {
+        // Real subslot template: input/output built independently and symmetrically,
+        // with full channel_groups-aware SYMBOL offsets (handles multi-datatype
+        // profiles like AI-value + status-byte in one subslot).
         ssAddressLines = buildAddressLines(ssTpl, {
-          ...slot,
           inputAddr:  ssInAddr,
           outputAddr: ssOutAddr,
-          channels:   ch ? [ch] : [],
-        }, warnings, { addr, slot: slotNo, order: slot.orderNo });
-      } else if (ssInAddr != null) {
-        // GSD-path fallback: construct ADDRESS line directly.
-        // SYMBOL identifiers are always "I" (input) or "O" (output).
-        const ch = channelsBySubslot.get(fi);
-        ssAddressLines = [
-          'LOCAL_IN_ADDRESSES',
-          `  ADDRESS  ${ssInAddr}, 0, ${perSubslotBytes}, 0, ${pipNo}, 0`,
-        ];
-        if (ch && ch.tag) {
-          ssAddressLines.push(`SYMBOL  I , 0, "${ch.tag}", "${ch.desc || ''}"`);
+          channels:   ssChannels,
+          pipNo,
+        }, warnings, { addr, slot: slotNo, order: subslotOrder });
+      } else {
+        // No catalogue subslot row: flat GSD fallback, input and output each
+        // independent (not nested) so an output-only profile still emits.
+        ssAddressLines = [];
+        if (ssInAddr != null) {
+          ssAddressLines.push('LOCAL_IN_ADDRESSES', `  ADDRESS  ${ssInAddr}, 0, ${perSubslotBytes}, 0, ${pipNo}, 0`);
         }
-        if (perSubslotOutBytes > 0 && ssOutAddr != null) {
+        if (ssOutAddr != null && perSubslotOutBytes > 0) {
           ssAddressLines.push('LOCAL_OUT_ADDRESSES', `  ADDRESS  ${ssOutAddr}, 0, ${perSubslotOutBytes}, 0, ${pipNo}, 0`);
-          if (ch && ch.tag) {
+        }
+        for (const ch of ssChannels) {
+          if (!ch.tag) continue;
+          if (ssInAddr != null && (ch.signalType || 'AI') !== 'AO' && (ch.signalType || '') !== 'DO') {
+            ssAddressLines.push(`SYMBOL  I , 0, "${ch.tag}", "${ch.desc || ''}"`);
+          } else if (ssOutAddr != null) {
             ssAddressLines.push(`SYMBOL  O , 0, "${ch.tag}", "${ch.desc || ''}"`);
           }
         }
-      } else {
-        ssAddressLines = [];
       }
 
-      const subslotOrder = subslotProfileMap.get(ssNo) || defaultSubslotOrder;
       out.push(blocks.cfuPaPaSubslot1Block({
         ioNo, addr, slotNo,
         subslotNo: ssNo,

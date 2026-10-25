@@ -74,7 +74,7 @@ router.patch('/instances/:id/accept', async (req, res) => {
     const instanceId = parseInt(req.params.id, 10);
     if (!instanceId) return err(res, 400, 'instance id required');
 
-    const acceptedBy = req.body?.acceptedBy || req.query.acceptedBy || 'user';
+    const acceptedBy = req.user.email;   // never trust a client-supplied name
     await acceptDummy(db, instanceId, acceptedBy);
     res.json({ success: true, id: instanceId, status: 'DUMMY_ACCEPTED' });
   } catch (e) {
@@ -106,13 +106,13 @@ router.patch('/instances/:id/revert', async (req, res) => {
 router.patch('/instances/bulk-accept', async (req, res) => {
   try {
     const db = getDb();
-    const { instanceIds, acceptedBy } = req.body || {};
+    const { instanceIds } = req.body || {};
 
     if (!Array.isArray(instanceIds) || instanceIds.length === 0) {
       return err(res, 400, 'instanceIds array required');
     }
 
-    const count = await bulkAcceptDummies(db, instanceIds, acceptedBy || 'user');
+    const count = await bulkAcceptDummies(db, instanceIds, req.user.email);
     res.json({ success: true, accepted: count });
   } catch (e) {
     if (e.message.includes('No instances')) return err(res, 404, e.message);

@@ -1,0 +1,695 @@
+<!doctype html>
+<title>PCS7 Engineering Studio</title>
+<style>
+:root{
+  --ink:#1a2332;
+  --ink-soft:#4a5568;
+  --paper:#f7f5f0;
+  --paper-raised:#ffffff;
+  --line:#dcd8ce;
+  --accent:#c4611f;
+  --accent-soft:#e8d9c8;
+  --signal-good:#2f7a4f;
+  --signal-warn:#b8860b;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --serif: 'Fraunces', Georgia, serif;
+  --sans: 'IBM Plex Sans', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ink:#eae6dc;
+    --ink-soft:#a8a196;
+    --paper:#161513;
+    --paper-raised:#201e1a;
+    --line:#3a372f;
+    --accent:#e08a45;
+    --accent-soft:#3a2c1c;
+    --signal-good:#5fbf82;
+    --signal-warn:#e0b84a;
+  }
+}
+:root[data-theme="dark"]{
+  --ink:#eae6dc;
+  --ink-soft:#a8a196;
+  --paper:#161513;
+  --paper-raised:#201e1a;
+  --line:#3a372f;
+  --accent:#e08a45;
+  --accent-soft:#3a2c1c;
+  --signal-good:#5fbf82;
+  --signal-warn:#e0b84a;
+}
+
+*{box-sizing:border-box;}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  margin:0;
+  padding-block:0;
+}
+::selection{background:var(--accent-soft);}
+
+.deck{
+  max-width:980px;
+  margin:0 auto;
+  padding:0 24px 120px;
+}
+
+/* ---------- Cover ---------- */
+.cover{
+  min-height:auto;
+  padding:72px 0 56px;
+  border-bottom:3px solid var(--ink);
+  margin-bottom:8px;
+}
+.cover .kicker{
+  font-family:var(--mono);
+  font-size:0.78rem;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:18px;
+}
+.cover h1{
+  font-family:var(--serif);
+  font-weight:600;
+  font-size:clamp(2.4rem,6vw,4.2rem);
+  line-height:1.02;
+  letter-spacing:-0.01em;
+  margin:0 0 20px;
+  text-wrap:balance;
+}
+.cover .sub{
+  font-size:1.15rem;
+  color:var(--ink-soft);
+  max-width:640px;
+  line-height:1.5;
+  margin-bottom:32px;
+}
+.cover .meta{
+  display:flex;
+  gap:28px;
+  flex-wrap:wrap;
+  font-family:var(--mono);
+  font-size:0.82rem;
+  color:var(--ink-soft);
+}
+.cover .meta b{color:var(--ink); font-weight:600;}
+
+/* ---------- Slide sections ---------- */
+.slide{
+  padding:56px 0;
+  border-bottom:1px solid var(--line);
+}
+.slide:last-child{border-bottom:none;}
+.slide-num{
+  font-family:var(--mono);
+  font-size:0.75rem;
+  color:var(--ink-soft);
+  letter-spacing:0.08em;
+  margin-bottom:10px;
+}
+.slide h2{
+  font-family:var(--serif);
+  font-weight:600;
+  font-size:clamp(1.6rem,3.4vw,2.3rem);
+  margin:0 0 8px;
+  letter-spacing:-0.01em;
+  text-wrap:balance;
+}
+.slide .deck-line{
+  color:var(--ink-soft);
+  font-size:1.02rem;
+  margin:0 0 28px;
+  max-width:640px;
+  line-height:1.55;
+}
+
+/* speaker notes */
+.notes{
+  margin-top:28px;
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-left:3px solid var(--accent);
+  border-radius:4px;
+  padding:16px 20px;
+}
+.notes summary{
+  font-family:var(--mono);
+  font-size:0.72rem;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--accent);
+  cursor:pointer;
+  outline:none;
+}
+.notes[open] summary{margin-bottom:12px;}
+.notes p{margin:0 0 10px; font-size:0.92rem; line-height:1.6; color:var(--ink-soft);}
+.notes p:last-child{margin-bottom:0;}
+.notes strong{color:var(--ink);}
+.timebox{
+  display:inline-block;
+  font-family:var(--mono);
+  font-size:0.75rem;
+  color:var(--accent);
+  background:var(--accent-soft);
+  padding:2px 8px;
+  border-radius:3px;
+  margin-left:8px;
+}
+
+/* grids */
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+.grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px;}
+@media (max-width:640px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+.card{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:20px 22px;
+}
+.card h3{
+  font-family:var(--sans);
+  font-weight:600;
+  font-size:1rem;
+  margin:0 0 8px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.card p{margin:0; color:var(--ink-soft); font-size:0.92rem; line-height:1.55;}
+
+/* pain -> fix table */
+.compare{
+  width:100%;
+  border-collapse:collapse;
+  margin-bottom:8px;
+}
+.compare th{
+  text-align:left;
+  font-family:var(--mono);
+  font-size:0.72rem;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:var(--ink-soft);
+  padding:0 16px 10px 0;
+  border-bottom:2px solid var(--ink);
+}
+.compare td{
+  padding:14px 16px 14px 0;
+  border-bottom:1px solid var(--line);
+  vertical-align:top;
+  font-size:0.95rem;
+  line-height:1.5;
+}
+.compare tr:last-child td{border-bottom:none;}
+.compare .old{color:var(--ink-soft);}
+.compare .old::before{content:"✕ "; color:var(--signal-warn); font-family:var(--mono);}
+.compare .new::before{content:"→ "; color:var(--signal-good); font-family:var(--mono); font-weight:700;}
+
+/* pipeline / flow */
+.flow{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0;
+  align-items:stretch;
+  margin-bottom:8px;
+}
+.flow-step{
+  flex:1 1 140px;
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  padding:16px 14px;
+  position:relative;
+}
+.flow-step .n{
+  font-family:var(--mono);
+  font-size:0.7rem;
+  color:var(--accent);
+  letter-spacing:0.08em;
+}
+.flow-step h4{
+  font-size:0.92rem;
+  margin:6px 0 4px;
+  font-weight:600;
+}
+.flow-step p{margin:0; font-size:0.8rem; color:var(--ink-soft); line-height:1.4;}
+.flow-arrow{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 6px;
+  color:var(--ink-soft);
+  font-family:var(--mono);
+  flex:0 0 auto;
+}
+@media (max-width:760px){
+  .flow{flex-direction:column;}
+  .flow-arrow{transform:rotate(90deg); padding:4px 0;}
+}
+
+/* screen mock */
+.screen{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-radius:8px;
+  overflow:hidden;
+  box-shadow:0 1px 3px rgba(0,0,0,0.06);
+}
+.screen-bar{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--mono);
+  font-size:0.72rem;
+  padding:9px 14px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  letter-spacing:0.02em;
+}
+.screen-bar .dots{display:flex; gap:5px; margin-right:6px;}
+.screen-bar .dots span{width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.25); display:inline-block;}
+.screen-body{padding:18px 20px;}
+.tag-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.tag{
+  font-family:var(--mono);
+  font-size:0.72rem;
+  padding:4px 10px;
+  border-radius:20px;
+  border:1px solid var(--line);
+  color:var(--ink-soft);
+}
+.tag.active{background:var(--accent); border-color:var(--accent); color:#fff;}
+
+table.mini{width:100%; border-collapse:collapse; font-size:0.85rem;}
+table.mini th{
+  text-align:left; font-family:var(--mono); font-size:0.68rem; text-transform:uppercase;
+  letter-spacing:0.06em; color:var(--ink-soft); padding:6px 10px; border-bottom:1px solid var(--line);
+}
+table.mini td{padding:7px 10px; border-bottom:1px solid var(--line); font-family:var(--mono); font-size:0.82rem;}
+table.mini tr:last-child td{border-bottom:none;}
+.pill{
+  display:inline-block; font-family:var(--mono); font-size:0.7rem; padding:2px 8px; border-radius:3px;
+}
+.pill.good{background:color-mix(in srgb, var(--signal-good) 18%, transparent); color:var(--signal-good);}
+.pill.warn{background:color-mix(in srgb, var(--signal-warn) 18%, transparent); color:var(--signal-warn);}
+
+/* big stat row */
+.stats{display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin:8px 0 8px;}
+@media (max-width:700px){.stats{grid-template-columns:repeat(2,1fr);}}
+.stat{
+  background:var(--paper-raised);
+  border:1px solid var(--line);
+  border-radius:6px;
+  padding:18px 16px;
+}
+.stat .num{
+  font-family:var(--serif);
+  font-size:2.1rem;
+  font-weight:600;
+  color:var(--accent);
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+}
+.stat .lbl{font-size:0.8rem; color:var(--ink-soft); margin-top:6px; line-height:1.35;}
+
+/* timeline / agenda */
+.agenda{list-style:none; margin:0; padding:0; counter-reset:agenda;}
+.agenda li{
+  counter-increment:agenda;
+  display:grid;
+  grid-template-columns:52px 1fr auto;
+  gap:16px;
+  align-items:baseline;
+  padding:13px 0;
+  border-bottom:1px solid var(--line);
+}
+.agenda li:last-child{border-bottom:none;}
+.agenda li::before{
+  content:counter(agenda,decimal-leading-zero);
+  font-family:var(--mono);
+  color:var(--accent);
+  font-size:0.85rem;
+}
+.agenda .a-title{font-weight:600; font-size:0.98rem;}
+.agenda .a-time{font-family:var(--mono); font-size:0.78rem; color:var(--ink-soft); white-space:nowrap;}
+
+/* roadmap */
+.roadmap{display:flex; flex-direction:column; gap:0;}
+.rm-row{display:grid; grid-template-columns:140px 1fr; gap:20px; padding:16px 0; border-bottom:1px solid var(--line);}
+.rm-row:last-child{border-bottom:none;}
+.rm-when{font-family:var(--mono); font-size:0.78rem; color:var(--accent); padding-top:2px;}
+.rm-what b{display:block; margin-bottom:3px; font-size:0.96rem;}
+.rm-what span{color:var(--ink-soft); font-size:0.88rem;}
+
+/* checklist for "how to present" section */
+.howto-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:14px;}
+.howto-list li{
+  display:grid;
+  grid-template-columns:28px 1fr;
+  gap:12px;
+  padding-bottom:14px;
+  border-bottom:1px solid var(--line);
+}
+.howto-list li:last-child{border:none; padding-bottom:0;}
+.howto-list .ico{
+  font-family:var(--mono);
+  color:var(--accent);
+  font-weight:700;
+  font-size:0.9rem;
+}
+.howto-list b{display:block; margin-bottom:3px;}
+.howto-list span{color:var(--ink-soft); font-size:0.9rem; line-height:1.5;}
+
+.closer{
+  text-align:left;
+  padding:64px 0 40px;
+}
+.closer h2{font-family:var(--serif); font-size:clamp(1.8rem,4vw,2.6rem); margin-bottom:14px;}
+.closer p{color:var(--ink-soft); font-size:1.05rem; max-width:600px; line-height:1.6;}
+
+code{font-family:var(--mono); background:var(--accent-soft); padding:1px 6px; border-radius:3px; font-size:0.88em;}
+
+.toc-jump{
+  position:fixed;
+  bottom:18px;
+  right:18px;
+  background:var(--ink);
+  color:var(--paper);
+  font-family:var(--mono);
+  font-size:0.72rem;
+  padding:8px 14px;
+  border-radius:20px;
+  text-decoration:none;
+  opacity:0.85;
+  z-index:10;
+}
+.toc-jump:hover{opacity:1;}
+</style>
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+
+<div class="deck">
+
+  <!-- COVER -->
+  <div class="cover" id="top">
+    <div class="kicker">Internal Engineering Tools — 45 min walkthrough</div>
+    <h1>From IO List to PCS7 Project.<br>Without the Manual Middle.</h1>
+    <div class="sub">
+      A working demo of the PCS7 Engineering Studio: how we turned days of manual matrix building,
+      symbol table editing, and CFC wiring into a guided, auditable, repeatable pipeline —
+      and what it means for how this team delivers projects.
+    </div>
+    <div class="meta">
+      <span><b>Audience</b> Automation engineers · Team leads · Managers</span>
+      <span><b>Duration</b> 45 min (30 present + 15 Q&A)</span>
+      <span><b>Format</b> Live tool + slides</span>
+    </div>
+  </div>
+
+  <!-- AGENDA -->
+  <div class="slide">
+    <div class="slide-num">Agenda</div>
+    <h2>What we'll cover</h2>
+    <p class="deck-line">Ordered to build the case before the demo, and to leave real time for questions from the floor — this group asks good ones.</p>
+    <ul class="agenda">
+      <li><span class="a-title">The problem we actually have</span><span></span><span class="a-time">5 min</span></li>
+      <li><span class="a-title">What the tool is, in one pass</span><span></span><span class="a-time">3 min</span></li>
+      <li><span class="a-title">Live walkthrough: IO list → generated project</span><span></span><span class="a-time">15 min</span></li>
+      <li><span class="a-title">What's under the hood (for the engineers)</span><span></span><span class="a-time">5 min</span></li>
+      <li><span class="a-title">Impact: time, quality, consistency</span><span></span><span class="a-time">4 min</span></li>
+      <li><span class="a-title">Roadmap & what we need from this room</span><span></span><span class="a-time">3 min</span></li>
+      <li><span class="a-title">Open floor</span><span></span><span class="a-time">15 min</span></li>
+    </ul>
+    <details class="notes">
+      <summary>Speaker notes</summary>
+      <p><strong>Say this, don't read it:</strong> "I'm not here to sell you a tool — I'm here to show you a working one, live, on real project data, and then take your questions. If something breaks during the demo, that's useful information too — flag it."</p>
+      <p>Naming three audiences up front signals you've thought about what each group needs — engineers want mechanism, leads want repeatability, managers want time and risk. Callback to this in the impact section.</p>
+    </details>
+  </div>
+
+  <!-- PROBLEM -->
+  <div class="slide">
+    <div class="slide-num">01 — The Problem</div>
+    <h2>Every PCS7 project starts the same way</h2>
+    <p class="deck-line">An IO list in Excel, a pile of hardware catalogues, and a deadline. Everything between those two things has been manual, error-prone, and locked in one engineer's head.</p>
+    <table class="compare">
+      <tr><th>Today, without the tool</th><th>What actually happens</th></tr>
+      <tr>
+        <td class="old">IO addresses assigned by hand per station</td>
+        <td class="new">Copy-paste errors, duplicate addresses caught in FAT, not before</td>
+      </tr>
+      <tr>
+        <td class="old">Unit types & instances tracked in spreadsheets</td>
+        <td class="new">Naming drifts across engineers; no single source of truth</td>
+      </tr>
+      <tr>
+        <td class="old">Hardware config re-typed from catalogue PDFs</td>
+        <td class="new">Slot/subslot mistakes only surface at commissioning</td>
+      </tr>
+      <tr>
+        <td class="old">CFC/SFC wiring done module-by-module in the Engineering System</td>
+        <td class="new">Hours of repetitive clicking for work that follows a fixed pattern</td>
+      </tr>
+      <tr>
+        <td class="old">Handover between engineers</td>
+        <td class="new">Tribal knowledge — the project "works" because one person remembers why</td>
+      </tr>
+    </table>
+    <details class="notes">
+      <summary>Speaker notes</summary>
+      <p><strong>Tone:</strong> matter-of-fact, not accusatory. Everyone in the room has lived at least one row of this table. Let a beat of silence do the work after you read the last row — managers connect it to schedule risk, engineers to their own frustration.</p>
+      <p><strong>If asked "isn't this just Excel discipline?"</strong> — no: the failure mode isn't sloppiness, it's that PCS7 project structure (hierarchy, addressing, symbol tables) genuinely doesn't fit in a flat spreadsheet, so people build workarounds that don't survive a handover.</p>
+    </details>
+  </div>
+
+  <!-- SOLUTION OVERVIEW -->
+  <div class="slide">
+    <div class="slide-num">02 — The Approach</div>
+    <h2>One guided pipeline, not one big black box</h2>
+    <p class="deck-line">Each stage is a real step you can inspect, correct, and re-run — not a single "generate" button that hides the decisions being made.</p>
+    <div class="flow">
+      <div class="flow-step"><div class="n">01</div><h4>IO Import</h4><p>Excel IO list in, addresses & duplicates resolved</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">02</div><h4>EPH/EM Import</h4><p>Equipment lists mapped to composite types</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">03</div><h4>Library</h4><p>Reusable unit types, versioned & audited</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">04</div><h4>Hierarchy & Instances</h4><p>Plant structure, deduplicated by name</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">05</div><h4>HW Config</h4><p>Controllers, slots, fieldbuses from catalogue</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step"><div class="n">06</div><h4>Generate</h4><p>CFC/SFC XML, ready to import to ES</p></div>
+    </div>
+    <p class="deck-line" style="margin-top:22px;">Everything in blue below is <em>this session's live demo path</em>.</p>
+    <details class="notes">
+      <summary>Speaker notes</summary>
+      <p>Point at the diagram, not the screen, while introducing this — it's the map for the whole demo, come back to it verbally between each live step ("we just finished box 2, moving to box 3").</p>
+      <p><strong>For team leads:</strong> emphasize each box is independently re-runnable. A change to the IO list doesn't mean redoing hardware config. That's the repeatability pitch.</p>
+    </details>
+  </div>
+
+  <!-- DEMO 1: IO IMPORT -->
+  <div class="slide">
+    <div class="slide-num">03 — Live Demo · Step 1</div>
+    <h2>IO Import: from Excel chaos to resolved addresses</h2>
+    <p class="deck-line">Upload the plant's IO list. The engine allocates addresses per controller, catches duplicate tags before they become a FAT finding, and shows you exactly what it consolidated.</p>
+    <div class="screen">
+      <div class="screen-bar"><span class="dots"><span></span><span></span><span></span></span> pcs7-studio.local / io-import</div>
+      <div class="screen-body">
+        <div class="tag-row">
+          <span class="tag active">Upload</span>
+          <span class="tag">Column Mapping</span>
+          <span class="tag">Review</span>
+          <span class="tag">Duplicates (3)</span>
+        </div>
+        <table class="mini">
+          <tr><th>Tag Name</th><th>Unit</th><th>Address</th><th>Status</th></tr>
+          <tr><td>101-FT-001</td><td>U-101</td><td>%IW1024</td><td><span class="pill good">OK</span></td></tr>
+          <tr><td>101-LT-002</td><td>U-101</td><td>%IW1026</td><td><span class="pill good">OK</span></td></tr>
+          <tr><td>101-PV-003</td><td>U-101</td><td>%QW512</td><td><span class="pill warn">VAL-002 dup</span></td></tr>
+          <tr><td>102-FT-001</td><td>U-102</td><td>%IW1024</td><td><span class="pill good">OK</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">~4 min live</span></summary>
+      <p><strong>Do live:</strong> Upload a real (or sanitized) project IO list. Show the column mapping screen once — say "you map it once, the tool remembers your mapping next time," then jump to Review.</p>
+      <p><strong>Land this line for engineers:</strong> "Addresses are allocated per controller, not globally — so pulling one station out doesn't reshuffle everyone else's addresses." That's a subtle but real pain point people will recognize.</p>
+      <p><strong>Land this line for managers:</strong> "That duplicate warning would have been a FAT punch-list item. Here it's a checkbox before the project even has hardware configured."</p>
+    </details>
+  </div>
+
+  <!-- DEMO 2: LIBRARY / INSTANCES -->
+  <div class="slide">
+    <div class="slide-num">04 — Live Demo · Step 2</div>
+    <h2>Library & Instances: one type, many plants</h2>
+    <p class="deck-line">Define a unit type once — its CFC blocks, parameters, IO connections — then stamp out instances across the plant hierarchy. Every instance stays traceable to its type, with full audit history.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Library (the "master")</h3>
+        <p>Composite CM types built from real hardware/software blocks. Every change is logged — who changed which block↔variable mapping, and when. This is what makes reuse safe across projects, not just convenient.</p>
+      </div>
+      <div class="card">
+        <h3>Instances (the "stamp")</h3>
+        <p>Hundreds of physical units, each an instance of a library type, placed correctly in the plant hierarchy. Name collisions are caught project-wide — not just within one import file.</p>
+      </div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">~5 min live</span></summary>
+      <p><strong>Do live:</strong> Open Library, show the audit log for one composite type (the hierarchical block↔variable view). Then jump to Instances and filter/search at scale — this is where the perf work (batched writes, memoized filters) actually shows: the grid should feel instant even with hundreds of rows. Say so explicitly: "this used to lag noticeably before we optimized it — worth naming since it's exactly the kind of thing that erodes trust in a tool."</p>
+      <p><strong>Team lead angle:</strong> the audit log is the answer to "who changed this and why did the project break." That's usually the first question in any post-mortem.</p>
+    </details>
+  </div>
+
+  <!-- DEMO 3: HW CONFIG -->
+  <div class="slide">
+    <div class="slide-num">05 — Live Demo · Step 3</div>
+    <h2>Hardware Configuration: catalogue-driven, not hand-typed</h2>
+    <p class="deck-line">Controllers, slots, and fieldbuses come from a shared hardware catalogue — imported once, reused across every project, exportable to share between sites.</p>
+    <div class="grid3">
+      <div class="card"><h3>Catalogue</h3><p>Export/import with preview + selective commit, so a shared library update never silently overwrites local work.</p></div>
+      <div class="card"><h3>Slot Model</h3><p>Data-driven slot/subslot rules — fixed and replaceable defaults — with no per-hardware-family special-casing in code.</p></div>
+      <div class="card"><h3>Fieldbuses</h3><p>Controllers and their fieldbus topology configured together, cascading cleanly if a controller is later removed.</p></div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">~3 min live</span></summary>
+      <p><strong>Do live:</strong> Show the searchable module combobox and the "show all CFG subslots" import modal — recent additions, and a nice concrete "we listened to feedback and shipped it" beat if anyone in the room requested it.</p>
+      <p><strong>Keep this brief</strong> — hardware config is the least visually interesting step; don't over-invest time here relative to Generate, which is the payoff.</p>
+    </details>
+  </div>
+
+  <!-- DEMO 4: GENERATE -->
+  <div class="slide">
+    <div class="slide-num">06 — Live Demo · Step 4 (the payoff)</div>
+    <h2>Generate: press one button, watch it happen</h2>
+    <p class="deck-line">Everything upstream resolves into real CFC/SFC XML, ready to import straight into the Engineering System — with a live progress stream, not a frozen spinner and hope.</p>
+    <div class="screen">
+      <div class="screen-bar"><span class="dots"><span></span><span></span><span></span></span> pcs7-studio.local / generate</div>
+      <div class="screen-body">
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <div style="font-family:var(--mono); font-size:0.82rem;">AS02: building XML…</div>
+        </div>
+        <div style="height:10px; border-radius:6px; background:var(--line); overflow:hidden;">
+          <div style="height:100%; width:68%; background:var(--accent); border-radius:6px;"></div>
+        </div>
+        <div style="font-family:var(--mono); font-size:0.72rem; color:var(--ink-soft); margin-top:6px;">68% · 4 of 6 stations · est. 40s remaining</div>
+        <table class="mini" style="margin-top:18px;">
+          <tr><th>Station</th><th>Instances</th><th>Result</th></tr>
+          <tr><td>AS01</td><td>212</td><td><span class="pill good">Generated</span></td></tr>
+          <tr><td>AS02</td><td>184</td><td><span class="pill warn">In progress</span></td></tr>
+        </table>
+      </div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">~3 min live</span></summary>
+      <p><strong>Do live:</strong> Click Generate on the demo project and let the SSE progress bar actually run — real percentages, auto-jump to this tab when done. Don't fake it with a canned screenshot if you can run it live; the real thing landing is more convincing than any slide.</p>
+      <p><strong>Say out loud:</strong> "This one click replaces what used to be hours of manual CFC wiring per station, done consistently every time — the tool doesn't get tired on station six the way a person does."</p>
+      <p>If generation is slow on the demo dataset, pre-stage a smaller project so this doesn't eat your clock.</p>
+    </details>
+  </div>
+
+  <!-- UNDER THE HOOD -->
+  <div class="slide">
+    <div class="slide-num">07 — For the Engineers in the Room</div>
+    <h2>What makes this trustworthy, not just fast</h2>
+    <p class="deck-line">Speed without correctness is worse than doing it by hand — so most of the engineering effort has gone into making the automation provably right.</p>
+    <div class="grid2">
+      <div class="card"><h3>Deterministic addressing</h3><p>Sequential packing with cursor-based allocation and explicit identifier resolution — the same input always produces the same addresses, matching CFG baseline generation exactly.</p></div>
+      <div class="card"><h3>Cascade-safe deletes</h3><p>Removing a controller cleans up every dependent import, signal, config, and fieldbus — no orphaned records silently corrupting the next generation run.</p></div>
+      <div class="card"><h3>Global uniqueness checks</h3><p>Unit names are validated project-wide, with per-conflict prompts during generation rather than a blanket failure that tells you nothing.</p></div>
+      <div class="card"><h3>Full audit trail</h3><p>Library changes and instance history are logged hierarchically — block↔variable relationships, not just "something changed."</p></div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">~5 min</span></summary>
+      <p>This slide exists for the skeptics — every engineering team has at least one person who distrusts automation until they see the guardrails. Naming the guardrails explicitly (dedup, cascade delete, deterministic addressing) pre-empts "but what if it messes up my project" before it's asked.</p>
+      <p><strong>Optional if time allows:</strong> open one specific example — e.g. the duplicate-instance prompt — and show it actually stopping you rather than silently overwriting.</p>
+    </details>
+  </div>
+
+  <!-- IMPACT -->
+  <div class="slide">
+    <div class="slide-num">08 — Impact</div>
+    <h2>What this changes for how we deliver</h2>
+    <p class="deck-line">Framed for three audiences at once: engineers get their week back, leads get a repeatable process, managers get a predictable schedule.</p>
+    <div class="stats">
+      <div class="stat"><div class="num">Hours→Min</div><div class="lbl">CFC/SFC wiring per station, previously manual click-by-click</div></div>
+      <div class="stat"><div class="num">1×</div><div class="lbl">Source of truth for unit types — no spreadsheet forks between engineers</div></div>
+      <div class="stat"><div class="num">Pre-FAT</div><div class="lbl">Duplicate/address conflicts caught at import, not commissioning</div></div>
+      <div class="stat"><div class="num">100%</div><div class="lbl">Of library changes attributed and timestamped in the audit log</div></div>
+    </div>
+    <p class="deck-line" style="margin-top:8px;"><em>Note: swap in your team's real before/after numbers here before presenting — a specific project timeline beats a general claim every time.</em></p>
+    <details class="notes">
+      <summary>Speaker notes</summary>
+      <p><strong>Do this before the real presentation:</strong> replace the placeholder stats with one real number from your own project history — e.g. "Project X's IO list was 1,400 rows and took engineer Y three days to address by hand; the tool did it in four minutes." A single concrete anecdote beats four abstract stat tiles.</p>
+      <p><strong>Manager framing:</strong> this isn't about replacing engineers — it's about moving their time from repetitive data entry to the judgment calls the tool can't make (process design, edge-case handling, commissioning).</p>
+    </details>
+  </div>
+
+  <!-- ROADMAP -->
+  <div class="slide">
+    <div class="slide-num">09 — Roadmap</div>
+    <h2>Where this goes next</h2>
+    <p class="deck-line">Recently shipped, in progress, and where we'd like input from this room.</p>
+    <div class="roadmap">
+      <div class="rm-row">
+        <div class="rm-when">Shipped</div>
+        <div class="rm-what"><b>SFC import & sequencer properties</b><span>Branching, loops, and jumps now render from real project XML; Technological Pre-Actions moved to a dedicated modal for clarity.</span></div>
+      </div>
+      <div class="rm-row">
+        <div class="rm-when">Shipped</div>
+        <div class="rm-what"><b>Performance pass on Instances grid</b><span>Batched writes and memoized filtering — the grid stays responsive at hundreds of rows instead of degrading.</span></div>
+      </div>
+      <div class="rm-row">
+        <div class="rm-when">In progress</div>
+        <div class="rm-what"><b>Generic hardware slot model</b><span>Removing remaining per-hardware-family special cases so new controller families need data, not code changes.</span></div>
+      </div>
+      <div class="rm-row">
+        <div class="rm-when">Asking this room</div>
+        <div class="rm-what"><b>Which manual step hurts the most right now?</b><span>We've prioritized by what we've seen — tell us what we haven't seen.</span></div>
+      </div>
+    </div>
+    <details class="notes">
+      <summary>Speaker notes</summary>
+      <p>The last row is the actual point of this slide — it's an invitation, not a status update. Pause after reading it. If the room is quiet, prompt team leads by name if you know their current project pain points.</p>
+    </details>
+  </div>
+
+  <!-- CLOSER -->
+  <div class="slide closer">
+    <div class="slide-num">10 — Wrap</div>
+    <h2>Questions, pushback, and "what if" scenarios welcome</h2>
+    <p>The tool is running on real project structure, not a sandbox — so if you've got an edge case from your own project, we can try it live right now instead of taking it as an action item.</p>
+    <details class="notes">
+      <summary>Speaker notes <span class="timebox">15 min floor</span></summary>
+      <p><strong>Have ready:</strong> the app running and logged into a real (or realistic demo) project, so "can it handle X" can become "let's find out" instead of "let me get back to you."</p>
+      <p><strong>Likely questions to pre-think answers for:</strong> "What happens if the IO list format changes next project?" (column mapping is remembered/reusable). "Can two engineers work on the same project at once?" (check current concurrency model before presenting — confirm this honestly rather than guess). "What's the failure mode if generation fails halfway?" (point to the per-station status list from the Generate demo).</p>
+    </details>
+  </div>
+
+  <!-- HOW TO PRESENT THIS -->
+  <div class="slide" id="howto">
+    <div class="slide-num">Appendix — For You, Not the Audience</div>
+    <h2>How to make this land in the room</h2>
+    <p class="deck-line">Delivery mechanics matter more than slide count for a mixed technical/management audience. Twelve things that make the difference between "nice tool" and "we need this."</p>
+    <ul class="howto-list">
+      <li><span class="ico">01</span><div><b>Lead with the live tool, not the slides, for the demo block.</b><span>Slides for framing (problem, roadmap, impact) — screen-share the actual running app for steps 3–6. A live tool that works is more persuasive than any mockup, including the ones in this deck.</span></div></li>
+      <li><span class="ico">02</span><div><b>Rehearse the demo path twice, on the actual machine you'll present from.</b><span>Once for timing, once to catch anything environment-specific (VPN, DB connection, a stale port). Screen-share lag and unexpected dialogs are the #1 killer of technical demos.</span></div></li>
+      <li><span class="ico">03</span><div><b>Pre-stage a small, clean demo project.</b><span>Not your messiest real project. Something with ~2 stations and a deliberately-included duplicate/conflict so the "catches errors" story has something to catch on cue.</span></div></li>
+      <li><span class="ico">04</span><div><b>Have a fallback recording for the Generate step.</b><span>If the live generation is slow or the network is unreliable in the room, a 30-second screen recording as backup means you're never stuck narrating a spinner.</span></div></li>
+      <li><span class="ico">05</span><div><b>Say the audience's job title before you say the feature.</b><span>"For team leads, this means..." primes people to listen for their own stake. This deck's speaker notes are written this way deliberately — reuse the pattern out loud.</span></div></li>
+      <li><span class="ico">06</span><div><b>Replace every placeholder stat before you present.</b><span>Slide 08 has intentional placeholders. A real number from a real past project ("this took 3 days, now it's 4 minutes") is the single highest-leverage edit you can make to this deck.</span></div></li>
+      <li><span class="ico">07</span><div><b>Budget time asymmetrically — don't split 45 minutes evenly.</b><span>The IO Import and Generate demos are the emotional core. Hardware Config can be 90 seconds. Protect the 15-minute floor at the end; that's where buy-in actually happens, in the back-and-forth.</span></div></li>
+      <li><span class="ico">08</span><div><b>Name the guardrails before someone asks about risk.</b><span>Slide 07 exists so you say "cascade-safe deletes" and "audit trail" before a skeptical engineer asks "what happens if it breaks something." Pre-empting the objection lands better than defending against it.</span></div></li>
+      <li><span class="ico">09</span><div><b>Invite an edge case from the room during Q&A instead of just answering in the abstract.</b><span>"Give me a case from your last project" and trying it live (if safe/available) turns skeptics into your best advocates — they watch their own problem get solved in real time.</span></div></li>
+      <li><span class="ico">10</span><div><b>Don't oversell — name one thing it doesn't do yet.</b><span>The roadmap slide's honesty (an open question, not just wins) builds more trust than a deck that claims the tool is finished. Managers especially notice when a pitch has zero caveats.</span></div></li>
+      <li><span class="ico">11</span><div><b>Stand near the screen, not behind a lectern, during the live demo.</b><span>Physically signals "watch this happen," not "listen to me talk about it." If remote, keep your camera on during the demo narration, not just the slides.</span></div></li>
+      <li><span class="ico">12</span><div><b>End on the invitation, not a summary slide.</b><span>Closing with "which manual step hurts you most right now" (slide 09/10) gives the room something to do with the next 15 minutes, rather than passively receiving a recap they already heard.</span></div></li>
+    </ul>
+  </div>
+
+</div>
+
+<a class="toc-jump" href="#top">↑ top</a>

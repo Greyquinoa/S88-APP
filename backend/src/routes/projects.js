@@ -10,6 +10,9 @@ const {
   buildInstanceLookups, folderPath, auditInstanceCreate, auditInstanceDelete, auditInstanceUpdate,
 } = require('../services/instanceAudit');
 
+const { authorize } = require('../auth/access');
+const { audit } = require('../auth/audit');
+
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
 const router = express.Router();
@@ -41,7 +44,8 @@ router.get('/', async (req, res) => {
     const db = getDb();
     const rows = await db.prepare(`
       SELECT
-        p.id, p.name, p.comment, p.created_at, p.updated_at,
+        p.id, p.name, p.comment, p.created_at, p.updated_at, p.owner_id,
+        (SELECT u.email FROM users u WHERE u.id = p.owner_id) AS owner_email,
         (SELECT COUNT(*) FROM project_instances pi
           JOIN lib_cm_types lct ON lct.name = pi.cm_type AND lct.project_id = pi.project_id
           WHERE pi.project_id = p.id AND (lct.cm_type = 'ControlModule' OR lct.cm_type = '')) AS cm_count,
@@ -52,8 +56,15 @@ router.get('/', async (req, res) => {
           JOIN lib_cm_types lct ON lct.name = pi.cm_type AND lct.project_id = pi.project_id
           WHERE pi.project_id = p.id AND lct.cm_type = 'EquipmentPhase') AS eph_count
       FROM projects p
-      ORDER BY p.updated_at DESC
-    `).all();
+      WHERE p.deleted_at IS NULL
+        AND (?::boolean OR p.owner_id = ?::uuid
+             OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = ?::uuid))
+      ORDER BY LOWER(p.name) ASC
+    `).all(
+      // Users see the projects they own or were given access to. Admins see those by
+      // default and every project (owner shown) with ?all=true.
+      req.user.role === 'admin' && req.query.all === 'true', req.user.id, req.user.id,
+    );
     res.json(rows.map(r => ({
       ...r,
       cm_count: Number(r.cm_count),
@@ -174,14 +185,29 @@ router.post('/', async (req, res) => {
 
     const db = getDb();
 
+    // This endpoint is an upsert by name, so it is an ownership boundary: a user
+    // may only overwrite a project they own (admins may overwrite any, audited).
+    const existing = await db.prepare(`SELECT id, owner_id, deleted_at,
+      EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = projects.id AND pm.user_id = ?::uuid) AS is_member FROM projects WHERE name = ?`).get(req.user.id, name);
+    if (existing) {
+      if (authorize(req.user, existing) !== 'allow') {
+        return res.status(409).json({ error: 'A project with this name already exists.' });
+      }
+      if (req.user.role === 'admin' && existing.owner_id !== req.user.id) {
+        await audit(req, { action: 'admin.project.modify', targetType: 'project', targetId: existing.id,
+                           details: { owner_id: existing.owner_id, method: 'POST', path: '/api/projects' } });
+      }
+    }
+
     const save = db.transaction(async () => {
+      // owner_id is set on first insert only; later saves never change ownership.
       await db.prepare(`
-        INSERT INTO projects (name, comment)
-        VALUES (?, ?)
+        INSERT INTO projects (name, comment, owner_id)
+        VALUES (?, ?, ?)
         ON CONFLICT(name) DO UPDATE SET
           comment = excluded.comment,
           updated_at = NOW()
-      `).run(name, comment || '');
+      `).run(name, comment || '', req.user.id);
 
       const row = await db.prepare(`SELECT id FROM projects WHERE name = ?`).get(name);
       const projectId = row.id;
@@ -402,7 +428,7 @@ router.post('/:id/pcs7-config/parse-xml', upload.single('pcs7xml'), async (req, 
     res.json({ config: saved, missing });
   } catch (err) {
     console.error('[Projects] pcs7-config parse error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(err.name === 'UnsafeXmlError' ? 400 : 500).json({ error: err.message });
   }
 });
 
@@ -633,7 +659,7 @@ router.post('/:id/user-projects/:userProjectName/pcs7-config/parse-xml', upload.
     res.json(response);
   } catch (err) {
     console.error('[Projects] user-project pcs7-config parse error:', err.message);
-    res.status(500).json({ error: err.message });
+    res.status(err.name === 'UnsafeXmlError' ? 400 : 500).json({ error: err.message });
   }
 });
 
@@ -692,20 +718,82 @@ router.post('/:id/user-projects/:userProjectName/pcs7-config/save-with-warning',
   }
 });
 
-// ── DELETE /api/projects/:id ──────────────────────────────────────────────────
+// ── Soft delete ────────────────────────────────────────────────────────────────
+// DELETE only marks the project deleted; an admin can restore it and the purge
+// job (scripts/purge-deleted-projects.js) hard-deletes it after PROJECT_PURGE_DAYS.
 router.delete('/:id', async (req, res) => {
   try {
     const db = getDb();
-    const project = await db.prepare(`SELECT id FROM projects WHERE id = ?`).get(req.params.id);
-    if (!project) return res.status(404).json({ error: 'Project not found' });
+    const r = await db.prepare(
+      `UPDATE projects SET deleted_at = NOW(), deleted_by = ? WHERE id = ? AND deleted_at IS NULL`
+    ).run(req.user.id, req.params.id);
+    if (!r.rowCount) return res.status(404).json({ error: 'Project not found' });
+    await audit(req, { action: 'project.delete', targetType: 'project', targetId: req.params.id });
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
 
+// Permanent cascade delete (used only by the purge job). Not exposed over HTTP.
+async function hardDeleteProject(id) {
+  const db = getDb();
     const del = db.transaction(async () => {
+      // io_imports (and everything hanging off an import) carry a project_id
+      // FK but were never cascaded here, so any project with an IO import hit
+      // an FK violation on delete and couldn't be removed from the UI at all.
+      const ioImportIds = (await db.prepare('SELECT id FROM io_imports WHERE project_id = ?').all(id)).map(r => r.id);
+      for (const importId of ioImportIds) {
+        await db.prepare('DELETE FROM io_tags            WHERE import_id = ?').run(importId);
+        await db.prepare('DELETE FROM io_hierarchy_nodes WHERE import_id = ?').run(importId);
+        await db.prepare('DELETE FROM io_validation_log  WHERE import_id = ?').run(importId);
+        await db.prepare('DELETE FROM io_audit_trail     WHERE import_id = ?').run(importId);
+      }
+      await db.prepare('DELETE FROM io_imports WHERE project_id = ?').run(id);
+
+      const ioColumnMapIds = (await db.prepare('SELECT id FROM io_column_mappings WHERE project_id = ?').all(id)).map(r => r.id);
+      for (const mapId of ioColumnMapIds) {
+        await db.prepare('DELETE FROM io_hierarchy_configs WHERE column_map_id = ?').run(mapId);
+      }
+      await db.prepare('DELETE FROM io_column_mappings WHERE project_id = ?').run(id);
+
+      const ioFunctionMapConfigIds = (await db.prepare('SELECT id FROM io_function_map_configs WHERE project_id = ?').all(id)).map(r => r.id);
+      for (const configId of ioFunctionMapConfigIds) {
+        await db.prepare('DELETE FROM io_function_mappings WHERE config_id = ?').run(configId);
+      }
+      await db.prepare('DELETE FROM io_function_map_configs WHERE project_id = ?').run(id);
+
+      // eph_em_imports (and everything hanging off an import), plus the
+      // eph_em_*_configs tables — same class of bug as io_imports above,
+      // never cascaded from a project delete.
+      const ephEmImportIds = (await db.prepare('SELECT id FROM eph_em_imports WHERE project_id = ?').all(id)).map(r => r.id);
+      for (const importId of ephEmImportIds) {
+        await db.prepare('DELETE FROM eph_em_import_rows WHERE import_id = ?').run(importId);
+      }
+      await db.prepare('DELETE FROM eph_em_imports WHERE project_id = ?').run(id);
+      await db.prepare('DELETE FROM eph_em_column_mappings WHERE project_id = ?').run(id);
+
+      const ephEmFunctionMapConfigIds = (await db.prepare('SELECT id FROM eph_em_function_map_configs WHERE project_id = ?').all(id)).map(r => r.id);
+      for (const configId of ephEmFunctionMapConfigIds) {
+        await db.prepare('DELETE FROM eph_em_function_mappings WHERE config_id = ?').run(configId);
+      }
+      await db.prepare('DELETE FROM eph_em_function_map_configs WHERE project_id = ?').run(id);
+      await db.prepare('DELETE FROM eph_em_type_mapping_configs WHERE project_id = ?').run(id);
+
+      // EPH pool + upload log — same class of bug.
+      await db.prepare('DELETE FROM sfc_equipment_phases WHERE project_id = ?').run(id);
+      await db.prepare('DELETE FROM sfc_imports WHERE project_id = ?').run(id);
+
+      // Standalone project-scoped tables with no children.
+      await db.prepare('DELETE FROM signal_mappings           WHERE project_id = ?').run(id);
+      await db.prepare('DELETE FROM unit_resolved_connections WHERE project_id = ?').run(id);
+
       // hw_controllers/hw_imports (and everything hanging off an import) carry
       // a project_id FK but were never cascaded here — only the separate
       // DELETE /api/hw-controllers/:id route cascaded them, keyed by
       // controller not project. Any project with hardware data therefore hit
       // an FK violation on delete and couldn't be removed from the UI at all.
-      const controllers = await db.prepare('SELECT id FROM hw_controllers WHERE project_id = ?').all(req.params.id);
+      const controllers = await db.prepare('SELECT id FROM hw_controllers WHERE project_id = ?').all(id);
       for (const { id: controllerId } of controllers) {
         const imports = await db.prepare('SELECT id FROM hw_imports WHERE hw_controller_id = ?').all(controllerId);
         for (const { id: importId } of imports) {
@@ -724,7 +812,7 @@ router.delete('/:id', async (req, res) => {
         await db.prepare('DELETE FROM hw_controllers WHERE id = ?').run(controllerId);
       }
       // Imports created standalone before a controller was assigned.
-      const strayImports = await db.prepare('SELECT id FROM hw_imports WHERE project_id = ?').all(req.params.id);
+      const strayImports = await db.prepare('SELECT id FROM hw_imports WHERE project_id = ?').all(id);
       for (const { id: importId } of strayImports) {
         const signals = await db.prepare('SELECT id FROM hw_signals WHERE hw_import_id = ?').all(importId);
         for (const { id: sigId } of signals) {
@@ -738,19 +826,19 @@ router.delete('/:id', async (req, res) => {
         await db.prepare('DELETE FROM hw_imports WHERE id = ?').run(importId);
       }
 
-      await db.prepare(`DELETE FROM project_instances         WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM project_cmt_profiles      WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM project_user_projects     WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM project_hierarchy_folders WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM project_config_devices    WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM project_config            WHERE project_id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM project_instances         WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM project_cmt_profiles      WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM project_user_projects     WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM project_hierarchy_folders WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM project_config_devices    WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM project_config            WHERE project_id = ?`).run(id);
 
       // Library / Composite CM Types / Unit Types are project-scoped (each
       // project owns its own clone) — tear down their full trees before the
       // project row itself, or the FK to projects(id) blocks the delete.
-      await db.prepare(`DELETE FROM user_cm_block_prefs WHERE project_id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM user_cm_block_prefs WHERE project_id = ?`).run(id);
 
-      const cmIds = (await db.prepare(`SELECT id FROM lib_cm_types WHERE project_id = ?`).all(req.params.id)).map(r => r.id);
+      const cmIds = (await db.prepare(`SELECT id FROM lib_cm_types WHERE project_id = ?`).all(id)).map(r => r.id);
       for (const cmId of cmIds) {
         const blockIds = (await db.prepare(`SELECT id FROM lib_blocks WHERE cm_type_id = ?`).all(cmId)).map(r => r.id);
         for (const blockId of blockIds) {
@@ -762,9 +850,9 @@ router.delete('/:id', async (req, res) => {
         await db.prepare(`DELETE FROM lib_blocks   WHERE cm_type_id = ?`).run(cmId);
         await db.prepare(`DELETE FROM lib_em_roles WHERE cm_type_id = ?`).run(cmId);
       }
-      await db.prepare(`DELETE FROM lib_cm_types WHERE project_id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM lib_cm_types WHERE project_id = ?`).run(id);
 
-      const compIds = (await db.prepare(`SELECT id FROM composite_cm_types WHERE project_id = ?`).all(req.params.id)).map(r => r.id);
+      const compIds = (await db.prepare(`SELECT id FROM composite_cm_types WHERE project_id = ?`).all(id)).map(r => r.id);
       for (const compId of compIds) {
         const modeIds = (await db.prepare(`SELECT id FROM composite_matrix_modes WHERE composite_id = ?`).all(compId)).map(r => r.id);
         for (const modeId of modeIds) await db.prepare(`DELETE FROM composite_matrix_cells WHERE mode_id = ?`).run(modeId);
@@ -773,27 +861,23 @@ router.delete('/:id', async (req, res) => {
         await db.prepare(`DELETE FROM composite_cm_connections WHERE composite_id = ?`).run(compId);
         await db.prepare(`DELETE FROM composite_cm_members     WHERE composite_id = ?`).run(compId);
       }
-      await db.prepare(`DELETE FROM composite_cm_types WHERE project_id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM composite_cm_types WHERE project_id = ?`).run(id);
 
-      const unitTypeIds = (await db.prepare(`SELECT id FROM unit_types WHERE project_id = ?`).all(req.params.id)).map(r => r.id);
+      const unitTypeIds = (await db.prepare(`SELECT id FROM unit_types WHERE project_id = ?`).all(id)).map(r => r.id);
       for (const utId of unitTypeIds) {
         const memberIds = (await db.prepare(`SELECT id FROM unit_type_members WHERE unit_type_id = ?`).all(utId)).map(r => r.id);
         for (const memberId of memberIds) await db.prepare(`DELETE FROM unit_type_member_roles WHERE member_id = ?`).run(memberId);
         await db.prepare(`DELETE FROM unit_type_members            WHERE unit_type_id = ?`).run(utId);
         await db.prepare(`DELETE FROM unit_type_member_connections WHERE unit_type_id = ?`).run(utId);
       }
-      await db.prepare(`DELETE FROM unit_instances WHERE project_id = ?`).run(req.params.id);
-      await db.prepare(`DELETE FROM unit_types     WHERE project_id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM unit_instances WHERE project_id = ?`).run(id);
+      await db.prepare(`DELETE FROM unit_types     WHERE project_id = ?`).run(id);
 
-      await db.prepare(`DELETE FROM projects WHERE id = ?`).run(req.params.id);
+      await db.prepare(`DELETE FROM projects WHERE id = ?`).run(id);
     });
     await del();
+}
 
-    res.json({ success: true });
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-});
 
 // ── DELETE /api/projects/:projectId/instances/:instanceName ──────────────────
 // Delete an instance and all its related data (derived values, IOs, matrix overrides, etc)
@@ -974,3 +1058,4 @@ router.get('/:projectId/instances/audit-log', async (req, res) => {
 });
 
 module.exports = router;
+module.exports.hardDeleteProject = hardDeleteProject;

@@ -8,6 +8,7 @@ export const ROUTES = {
   INSTANCES: '/instances',
   HW_CONFIG: '/hw-config',
   GENERATE: '/generate',
+  SFC_IMPORT: '/sfc-import',
 };
 
 export const ROUTE_TO_STEP = {
@@ -20,6 +21,7 @@ export const ROUTE_TO_STEP = {
   '/instances': 6,
   '/hw-config': 7,
   '/generate': 8,
+  '/sfc-import': 9,
 };
 
 export const STEP_TO_ROUTE = {
@@ -32,4 +34,5 @@ export const STEP_TO_ROUTE = {
   6: '/instances',
   7: '/hw-config',
   8: '/generate',
+  9: '/sfc-import',
 };

@@ -60,12 +60,18 @@ const MAP_COLS = '1fr 1fr 1fr 1fr 40px';
 // Module scope, not component scope: as a component-level object literal this is
 // rebuilt every render, which gives every useCallback that closes over it a new
 // identity, which re-fires the "on mount" effects that depend on them.
-const STORAGE_KEYS = {
-  UNIT_COLUMN: 'ephemUpload_selectedUnitColumn',
-  TYPE_MAPPING: 'ephemUpload_selectedTypeMapping',
-  ASSIGNMENT_SUCCESS: 'ephemUpload_assignmentSuccess',
-  IMPORT_ID: 'ephemUpload_currentImportId',
-};
+// Keyed per-project so switching projects never restores another project's
+// selected import/column/type-mapping — these are saved user choices, but
+// they only make sense scoped to the project whose imports they reference.
+function storageKeys(projectId) {
+  return {
+    UNIT_COLUMN: `ephemUpload_selectedUnitColumn_${projectId}`,
+    TYPE_MAPPING: `ephemUpload_selectedTypeMapping_${projectId}`,
+    ASSIGNMENT_SUCCESS: `ephemUpload_assignmentSuccess_${projectId}`,
+    IMPORT_ID: `ephemUpload_currentImportId_${projectId}`,
+    ASSIGNMENT_COLUMN: `ephemUpload_selectedAssignmentColumn_${projectId}`,
+  };
+}
 
 const PHASE = {
   TYPE_MAPPINGS: 'type_mappings',
@@ -222,6 +228,12 @@ const styles = {
 };
 
 export default function StepEphEmImport({ projectId, onComplete }) {
+  // Stable per-project storage keys. `projectId` does not change over the
+  // component's life in normal usage (each project renders its own instance
+  // of this step), but memoizing keeps the lazy initializers below in sync
+  // with it regardless.
+  const STORAGE_KEYS = useMemo(() => storageKeys(projectId), [projectId]);
+
   const [phase, setPhase] = useState(PHASE.TYPE_MAPPINGS);
   const [importId, setImportId] = useState(null);
   const [importing, setImporting] = useState(false);
@@ -232,7 +244,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
     return localStorage.getItem(STORAGE_KEYS.UNIT_COLUMN) || null;
   });
   const [assignmentColumn, setAssignmentColumn] = useState(() => {
-    return localStorage.getItem('ephemUpload_selectedAssignmentColumn') || null;
+    return localStorage.getItem(STORAGE_KEYS.ASSIGNMENT_COLUMN) || null;
   });
   const [selectedTypeMapping, setSelectedTypeMapping] = useState(() => {
     const saved = localStorage.getItem(STORAGE_KEYS.TYPE_MAPPING);
@@ -255,6 +267,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
   const [editingConfig, setEditingConfig] = useState(null);
   const [editConfigName, setEditConfigName] = useState('');
   const [editConfigMappings, setEditConfigMappings] = useState([]);
+  const [typeMapImportWarnings, setTypeMapImportWarnings] = useState([]); // unknown composite types after import
   const [configSaving, setConfigSaving] = useState(false);
   const [assignmentLoading, setAssignmentLoading] = useState(false);
   const [assignmentError, setAssignmentError] = useState(null);
@@ -279,7 +292,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
 
     if (impId) localStorage.setItem(STORAGE_KEYS.IMPORT_ID, String(impId));
     else localStorage.removeItem(STORAGE_KEYS.IMPORT_ID);
-  }, []);
+  }, [STORAGE_KEYS]);
 
   // Clear form selections from localStorage
   const clearFormState = useCallback(() => {
@@ -287,7 +300,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
     localStorage.removeItem(STORAGE_KEYS.TYPE_MAPPING);
     localStorage.removeItem(STORAGE_KEYS.ASSIGNMENT_SUCCESS);
     localStorage.removeItem(STORAGE_KEYS.IMPORT_ID);
-  }, []);
+    localStorage.removeItem(STORAGE_KEYS.ASSIGNMENT_COLUMN);
+  }, [STORAGE_KEYS]);
 
   // Sliding-highlight geometry for the config sidebar. The row height is
   // measured rather than assumed: rows size to their own font/padding, so a
@@ -313,6 +327,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
   }, [imports, importId]);
 
   const fileInputRef = useRef(null);
+  const typeMapImportFileRef = useRef(null);
 
   // Load stored EPH/EM imports from database
   const loadStoredImports = useCallback(async () => {
@@ -383,6 +398,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
     setEditingConfig(config);
     setEditConfigName(config.name);
     setEditConfigMappings(configToRows(config));
+    setTypeMapImportWarnings([]);
   }, [configToRows]);
 
   // Start a brand-new config. Kept unsaved until "Save mappings" so an
@@ -391,6 +407,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
     setEditingConfig(0);
     setEditConfigName(`Type Map ${typeMappingConfigs.length + 1}`);
     setEditConfigMappings([BLANK_MAPPING_ROW()]);
+    setTypeMapImportWarnings([]);
   }, [typeMappingConfigs.length]);
 
   // Patch one field of one editor row.
@@ -470,6 +487,80 @@ export default function StepEphEmImport({ projectId, onComplete }) {
       alert('Error deleting config: ' + e.message);
     }
   }, [projectId, loadTypeMappingConfigs]);
+
+  // Export a saved type mapping config as a JSON file (cross-project portable),
+  // mirroring the IO import's function-map export.
+  const exportTypeMappingConfig = useCallback(() => {
+    if (!editingConfig) return;
+    const payload = {
+      _type: 'ephem_type_map',
+      name: editConfigName,
+      mappings: editConfigMappings
+        .filter(m => (m.type_column || '').trim() && (m.composite_type || '').trim())
+        .map(({ type_column, composite_type, match_mode, priority }) =>
+          ({ type_column, composite_type, match_mode: match_mode || 'exact', priority: priority || 0 })),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `${(editConfigName || 'type_map').replace(/[^a-z0-9_-]/gi, '_')}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [editingConfig, editConfigName, editConfigMappings]);
+
+  // Import a type mapping config JSON file; creates a new config in the DB.
+  const handleImportTypeMappingFile = useCallback(async (e) => {
+    const file = e.target.files?.[0];
+    if (!typeMapImportFileRef.current) return;
+    typeMapImportFileRef.current.value = '';
+    if (!file) return;
+    let payload;
+    try {
+      payload = JSON.parse(await file.text());
+    } catch {
+      alert('Invalid JSON file.'); return;
+    }
+    if (payload._type !== 'ephem_type_map' || !Array.isArray(payload.mappings)) {
+      alert('File is not a valid Type Map export.'); return;
+    }
+    setConfigSaving(true);
+    try {
+      // Resolve name — append _copy if name already taken. Retry with a suffix
+      // on a server-side uniqueness error rather than trusting only the local list.
+      const baseName = payload.name || 'Imported Map';
+      let name = baseName;
+      if (typeMappingConfigs.some(c => c.name === name)) name = `${baseName}_copy`;
+
+      let created;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          created = await createEphEmTypeMappingConfig(projectId, { name, mappings: payload.mappings });
+          break;
+        } catch (err) {
+          if (err.message?.toLowerCase().includes('already exists') && attempt < 20) {
+            name = `${baseName}_copy${attempt > 0 ? attempt + 1 : ''}`;
+            continue;
+          }
+          throw err;
+        }
+      }
+      const fresh = await loadTypeMappingConfigs();
+      const match = (fresh || []).find(c => String(c.id) === String(created?.id));
+      if (match) selectConfig(match);
+
+      // Warn about composite types not present in this project's library
+      const knownTypes = new Set((allComposites || []).map(c => c.name));
+      const unknown = payload.mappings
+        .map(m => m.composite_type)
+        .filter(t => t && !knownTypes.has(t));
+      setTypeMapImportWarnings([...new Set(unknown)]);
+    } catch (err) {
+      alert('Error importing config: ' + err.message);
+    } finally {
+      setConfigSaving(false);
+    }
+  }, [projectId, typeMappingConfigs, allComposites, loadTypeMappingConfigs, selectConfig]);
 
   // Handle file upload
   const handleFileUpload = useCallback(async (file) => {
@@ -794,10 +885,20 @@ export default function StepEphEmImport({ projectId, onComplete }) {
 
           {/* Config list panel */}
           <div style={glassPanelSx}>
-            <div style={glassPanelHeaderSx}>
+            <div style={{ ...glassPanelHeaderSx, display: 'flex', flexDirection: 'column', gap: 6 }}>
               <Btn primary onClick={startNewConfig} disabled={configSaving} style={{ width: '100%' }}>
                 <i className="ti ti-plus" /> New config
               </Btn>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <Btn onClick={() => typeMapImportFileRef.current?.click()} disabled={configSaving} style={{ flex: 1, fontSize: 11, padding: '5px 8px' }}>
+                  <i className="ti ti-upload" /> Import
+                </Btn>
+                <Btn onClick={exportTypeMappingConfig} disabled={!editingConfig || configSaving} style={{ flex: 1, fontSize: 11, padding: '5px 8px' }}>
+                  <i className="ti ti-download" /> Export
+                </Btn>
+              </div>
+              <input ref={typeMapImportFileRef} type="file" accept=".json" style={{ display: 'none' }}
+                onChange={handleImportTypeMappingFile} />
             </div>
             <div className="glass-radio-group-vertical" style={{ flex: 1, overflowY: 'auto' }}>
               {configsLoading ? (
@@ -869,6 +970,23 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                       borderRadius: '8px', background: '#FFFFFF', outline: 'none' }} />
                 </div>
 
+                {typeMapImportWarnings.length > 0 && (
+                  <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 8,
+                      padding: '8px 12px', marginBottom: '1rem', fontSize: 12, color: '#92400E',
+                      display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                    <i className="ti ti-alert-triangle" style={{ flexShrink: 0, marginTop: 1 }} />
+                    <div>
+                      <b>Unknown composite types in this project:</b>{' '}
+                      {typeMapImportWarnings.join(', ')}. These rows are highlighted — assign a valid type or add the composite CM type first.
+                      <button onClick={() => setTypeMapImportWarnings([])}
+                        style={{ marginLeft: 10, background: 'none', border: 'none', cursor: 'pointer',
+                          color: '#92400E', fontWeight: 600, fontSize: 12, padding: 0 }}>
+                        Dismiss
+                      </button>
+                    </div>
+                  </div>
+                )}
+
                 <SLabel text={`Mappings (${editConfigMappings.length})`}>
                   <Btn onClick={() => setEditConfigMappings(m => [...m, BLANK_MAPPING_ROW()])}
                     style={{ fontSize: 11, padding: '5px 12px' }}>
@@ -894,11 +1012,14 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                       ))}
                     </div>
 
-                    {editConfigMappings.map((m, i) => (
+                    {editConfigMappings.map((m, i) => {
+                      const knownTypes = new Set((allComposites || []).map(c => c.name));
+                      const typeUnknown = m.composite_type && !knownTypes.has(m.composite_type);
+                      return (
                       <div key={i} style={{ display: 'grid', gridTemplateColumns: MAP_COLS, gap: 12,
                           padding: '10px 16px', alignItems: 'center',
                           borderBottom: '1px solid rgba(28,27,25,0.08)',
-                          background: '#FFFFFF' }}>
+                          background: typeUnknown ? '#FFF7ED' : '#FFFFFF' }}>
                         <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
                           <input value={m.type_column}
                             onChange={e => updateMappingRow(i, 'type_column', e.target.value.toUpperCase())}
@@ -906,9 +1027,13 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                         </div>
                         <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
                           <select value={m.composite_type}
-                            onChange={e => updateMappingRow(i, 'composite_type', e.target.value)}
-                            style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1 }}>
+                            onChange={e => { updateMappingRow(i, 'composite_type', e.target.value); setTypeMapImportWarnings(w => w.filter(t => t !== m.composite_type)); }}
+                            style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1,
+                              border: typeUnknown ? '1.5px solid #F97316' : undefined,
+                              background: typeUnknown ? '#FFF7ED' : undefined,
+                              color: typeUnknown ? '#C2410C' : undefined }}>
                             <option value="">- pick type -</option>
+                            {typeUnknown && <option value={m.composite_type} style={{ color: '#C2410C' }}>{m.composite_type} ⚠ not found</option>}
                             {compositesLoading && <option disabled>Loading...</option>}
                             {allComposites.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                           </select>
@@ -936,7 +1061,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                           <i className="ti ti-x" />
                         </button>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
@@ -1202,8 +1328,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                         value={assignmentColumn || ''}
                         onChange={(e) => {
                           setAssignmentColumn(e.target.value || null);
-                          if (e.target.value) localStorage.setItem('ephemUpload_selectedAssignmentColumn', e.target.value);
-                          else localStorage.removeItem('ephemUpload_selectedAssignmentColumn');
+                          if (e.target.value) localStorage.setItem(STORAGE_KEYS.ASSIGNMENT_COLUMN, e.target.value);
+                          else localStorage.removeItem(STORAGE_KEYS.ASSIGNMENT_COLUMN);
                         }}
                         style={{ ...inputSx, padding: '8px 10px', marginBottom: '1rem' }}>
                         <option value="">-- No AS assignment --</option>
@@ -1365,7 +1491,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
 
                     // Save successful state to localStorage
                     saveFormState(unitColumn, selectedTypeMapping, true, importId);
-                    if (assignmentColumn) localStorage.setItem('ephemUpload_selectedAssignmentColumn', assignmentColumn);
+                    if (assignmentColumn) localStorage.setItem(STORAGE_KEYS.ASSIGNMENT_COLUMN, assignmentColumn);
 
                     // Navigate to review phase
                     setPhase(PHASE.REVIEW);

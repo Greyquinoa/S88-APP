@@ -1,6 +1,8 @@
 // src/api.js — All REST calls in one place
 // When migrating to SQL Server, only the backend changes — this file stays the same.
 
+import { getCsrfToken } from './auth/authFetch';
+
 const BASE = `${import.meta.env.VITE_API_BASE_URL || ''}/api`;
 
 async function request(method, path, body, isFile = false) {
@@ -22,7 +24,11 @@ async function request(method, path, body, isFile = false) {
   }
   if (!res.ok) {
     const e = new Error(data?.error || `HTTP ${res.status}`);
+    e.status = res.status;
+    if (data?.conflicts) e.conflicts = data.conflicts;
     if (data?.conflictRows) e.conflictRows = data.conflictRows;
+    if (data?.duplicateAddressRows) e.duplicateAddressRows = data.duplicateAddressRows;
+    if (data?.missingCatalogueRows) e.missingCatalogueRows = data.missingCatalogueRows;
     throw e;
   }
   return data;
@@ -41,6 +47,8 @@ export async function previewLibraryUpload(projectId, file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${BASE}/projects/${projectId}/library/upload`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('X-CSRF-Token', getCsrfToken());
     xhr.onload = () => {
       try {
         const data = JSON.parse(xhr.responseText);
@@ -251,6 +259,7 @@ export async function getUnitTypes(projectId)             { return request('GET'
 export async function getUnitType(projectId, id)          { return request('GET',    `/unit-types/project/${projectId}/types/${id}`); }
 export async function createUnitType(projectId, data)     { return request('POST',   `/unit-types/project/${projectId}/types`, data); }
 export async function updateUnitType(projectId, id, data) { return request('PUT',    `/unit-types/project/${projectId}/types/${id}`, data); }
+export async function updateUnitTypeNameSeparator(projectId, id, nameSeparator) { return request('PATCH', `/unit-types/project/${projectId}/types/${id}/name-separator`, { nameSeparator }); }
 export async function deleteUnitType(projectId, id)       { return request('DELETE', `/unit-types/project/${projectId}/types/${id}`); }
 
 // ── Unit Type Connections ─────────────────────────────────────────────────────
@@ -419,6 +428,7 @@ export async function executeWorkflowStream({ importId, projectId, functionMapId
     if (obj.error) {
       const e = new Error(obj.error);
       if (obj.conflictRows) e.conflictRows = obj.conflictRows;
+      if (obj.duplicateAddressRows) e.duplicateAddressRows = obj.duplicateAddressRows;
       throw e;
     }
     if (obj.done) { result = obj; return; }
@@ -1040,4 +1050,78 @@ export async function bulkAcceptDummyInstances(instanceIds, acceptedBy) {
 
 export async function bulkRevertDummyInstances(instanceIds) {
   return request('PATCH', '/reconciliation/instances/bulk-revert', { instanceIds });
+}
+
+// ── SFC Import (Milestone 1: SFC Import → Postgres → PCS7 Export) ─────────────
+function postSfcFile(path, file, fields, onProgress) {
+  const fd = new FormData();
+  fd.append('sfcfile', file);
+  for (const [k, v] of Object.entries(fields || {})) fd.append(k, v);
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${BASE}${path}`);
+    xhr.withCredentials = true;
+    xhr.setRequestHeader('X-CSRF-Token', getCsrfToken());
+    xhr.onload = () => {
+      try {
+        const data = JSON.parse(xhr.responseText);
+        if (xhr.status >= 400) reject(new Error(data.error || `HTTP ${xhr.status}`));
+        else resolve(data);
+      } catch { reject(new Error('Invalid response')); }
+    };
+    xhr.onerror = () => reject(new Error('Network error'));
+    if (onProgress) xhr.upload.onprogress = e => onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.send(fd);
+  });
+}
+
+// Returns { fileName, phases: [{ folderId, name, path, summary, existsInPool }] } — imports nothing.
+export function previewSfcImport(projectId, file) {
+  return postSfcFile(`/sfc-import/project/${projectId}/preview`, file);
+}
+
+// Imports only the chosen phases. Returns { fileName, added, replaced, phases }.
+export function uploadSfcImport(projectId, file, selectedFolderIds, onProgress) {
+  return postSfcFile(`/sfc-import/project/${projectId}/upload`, file,
+    { selectedFolderIds: JSON.stringify(selectedFolderIds) }, onProgress);
+}
+
+export async function listSfcPhases(projectId) {
+  return request('GET', `/sfc-import/project/${projectId}/phases`);
+}
+
+export async function getSfcPhase(phaseId) {
+  return request('GET', `/sfc-import/phases/${phaseId}`);
+}
+
+export async function applySfcTemplate(phaseId, { overwrite = false } = {}) {
+  return request('POST', `/sfc-import/phases/${phaseId}/apply-template`, { overwrite });
+}
+
+export async function deleteSfcPhases(projectId, ids) {
+  return request('DELETE', `/sfc-import/project/${projectId}/phases?ids=${ids.join(',')}`);
+}
+
+async function downloadFrom(url, fallbackName) {
+  const res = await fetch(url);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || `HTTP ${res.status}`);
+  }
+  const blob = await res.blob();
+  const cd = res.headers.get('Content-Disposition') || '';
+  const fnMatch = cd.match(/filename="?([^"]+)"?/);
+  const filename = fnMatch ? fnMatch[1] : fallbackName;
+  const dlUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = dlUrl; a.download = filename; a.click();
+  URL.revokeObjectURL(dlUrl);
+}
+
+export async function exportSfcPhases(projectId, ids) {
+  return downloadFrom(`${BASE}/sfc-import/project/${projectId}/export?ids=${ids.join(',')}`, 'EPH_export.xml');
+}
+
+export async function exportSfcPhase(phaseId) {
+  return downloadFrom(`${BASE}/sfc-import/phases/${phaseId}/export`, `sfc-phase-${phaseId}.xml`);
 }

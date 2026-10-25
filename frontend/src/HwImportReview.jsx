@@ -47,6 +47,60 @@ function ConflictTable({ rows }) {
   );
 }
 
+// Tabular breakdown of a "Duplicate signal addresses" error — shows which tags are
+// colliding on the same station/slot/channel, mirroring ConflictTable above.
+function DuplicateAddressTable({ rows }) {
+  return (
+    <table style={{ marginTop: 8, borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
+      <thead>
+        <tr style={{ borderBottom: '1px solid #fca5a5' }}>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Station</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Slot</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Channel</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Conflicting Tags</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} style={{ borderBottom: '1px solid #fee2e2' }}>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.address}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.slot}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.channel}</td>
+            <td style={{ padding: '4px 8px' }}>{r.tags.join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// Tabular breakdown of a "Module order numbers not in hardware catalogue" error — shows
+// which order numbers have no matching hw_module_templates row, mirroring the tables above.
+function MissingCatalogueTable({ rows }) {
+  return (
+    <table style={{ marginTop: 8, borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
+      <thead>
+        <tr style={{ borderBottom: '1px solid #fca5a5' }}>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Order No</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Rows</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Stations</th>
+          <th style={{ textAlign: 'left', padding: '4px 8px' }}>Sample Rows</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => (
+          <tr key={i} style={{ borderBottom: '1px solid #fee2e2' }}>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.orderNo}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.rowCount}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.stations.join(', ')}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.sampleRowNumbers.join(', ')}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 function CheckboxCell({ value, node, onToggle }) {
   return (
     <input type="checkbox" checked={value} style={{ cursor: 'pointer' }}
@@ -133,7 +187,7 @@ function ResolutionStatsBanner({ stats }) {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function HwImportReview({ importId, summary, items, parsedRows, fileName, resolutionStats, controllerName, queuePosition, onApplied, onClose }) {
+export default function HwImportReview({ importId, summary, items, parsedRows, fileName, resolutionStats, controllerName, queuePosition, duplicateAddressRows, missingCatalogueRows, onApplied, onClose }) {
   const [filter, setFilter]   = useState('all');
   const [selected, setSelected] = useState(() => {
     // Pre-select all non-unchanged rows
@@ -144,6 +198,10 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
   const [applying, setApplying] = useState(false);
   const [applyError, setApplyError] = useState(null);
   const [applyConflictRows, setApplyConflictRows] = useState(null);
+  // Seeded from the preview response so the conflict is visible the moment the
+  // review screen opens, not only after a failed Apply.
+  const [applyDuplicateAddrRows, setApplyDuplicateAddrRows] = useState(duplicateAddressRows || null);
+  const [applyMissingCatalogueRows, setApplyMissingCatalogueRows] = useState(missingCatalogueRows || null);
 
   // Expand rows for modified items (one row per property change, or one row if no changes)
   const flatItems = useMemo(() => {
@@ -200,12 +258,16 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
     setApplying(true);
     setApplyError(null);
     setApplyConflictRows(null);
+    setApplyDuplicateAddrRows(null);
+    setApplyMissingCatalogueRows(null);
     try {
       await applyHwIoList(importId, [...selected], parsedRows, fileName, missingKeys);
       onApplied();
     } catch (e) {
       setApplyError(e.message);
       setApplyConflictRows(e.conflictRows || null);
+      setApplyDuplicateAddrRows(e.duplicateAddressRows || null);
+      setApplyMissingCatalogueRows(e.missingCatalogueRows || null);
       setApplying(false);
     }
   };
@@ -228,6 +290,13 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
         if (p.data.stationConflicts && p.data.stationConflicts.length > 0) {
           return (
             <div title={p.data.stationConflicts.join('\n')} style={{ cursor: 'help' }}>
+              {badge}
+            </div>
+          );
+        }
+        if (p.data.addressConflict && p.data.addressConflict.length > 0) {
+          return (
+            <div title={`Same address used by: ${p.data.addressConflict.join(', ')}`} style={{ cursor: 'help' }}>
               {badge}
             </div>
           );
@@ -284,11 +353,21 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
     if (p.data.stationConflicts && p.data.stationConflicts.length > 0) {
       return { background: '#fee2e2', borderLeft: '3px solid #dc2626' };
     }
+    // Highlight duplicate-address rows (two tags sharing one slot/channel) in orange
+    if (p.data.addressConflict && p.data.addressConflict.length > 0) {
+      return { background: '#ffedd5', borderLeft: '3px solid #ea580c' };
+    }
     const s = STATUS_STYLE[p.data.status];
     return { background: s?.bg || '#fff' };
   }, []);
 
   const selectedCount = selected.size;
+  // Only an unresolved conflict blocks Apply — once the user re-imports a fixed
+  // file, a fresh review opens with duplicateAddressRows empty and this clears.
+  const hasUnresolvedDuplicateAddrs = !!applyDuplicateAddrRows?.length;
+  // Same treatment for module order numbers with no catalogue template — apply-iolist
+  // rejects these outright (see hwConfig.js), so block client-side too.
+  const hasMissingCatalogueOrders = !!applyMissingCatalogueRows?.length;
 
   return (
     <div style={{
@@ -327,6 +406,31 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             cursor: 'pointer', lineHeight: 1, padding: '0 4px',
           }}>✕</button>
         </div>
+
+        {/* Duplicate-address conflict — shown at the top, as soon as the review opens
+            (before Apply is ever clicked), since these rows would be rejected by the
+            server anyway. */}
+        {!applyError && applyDuplicateAddrRows && applyDuplicateAddrRows.length > 0 && (
+          <div style={{
+            padding: '10px 20px', borderBottom: '1px solid #fca5a5',
+            background: '#fef2f2', color: '#991b1b', fontSize: 13, flexShrink: 0,
+          }}>
+            <div>⚠ Duplicate signal addresses — resolve in the source file before applying:</div>
+            <DuplicateAddressTable rows={applyDuplicateAddrRows} />
+          </div>
+        )}
+
+        {/* Missing-catalogue conflict — same treatment: shown as soon as the review
+            opens, since these rows would be rejected by the server anyway. */}
+        {!applyError && applyMissingCatalogueRows && applyMissingCatalogueRows.length > 0 && (
+          <div style={{
+            padding: '10px 20px', borderBottom: '1px solid #fca5a5',
+            background: '#fef2f2', color: '#991b1b', fontSize: 13, flexShrink: 0,
+          }}>
+            <div>⚠ Module order numbers not in the hardware catalogue — add them to the Catalogue before applying:</div>
+            <MissingCatalogueTable rows={applyMissingCatalogueRows} />
+          </div>
+        )}
 
         {/* Tier 1 / Tier 2 resolution stats */}
         <ResolutionStatsBanner stats={resolutionStats} />
@@ -386,6 +490,12 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             {applyConflictRows && applyConflictRows.length > 0 && (
               <ConflictTable rows={applyConflictRows} />
             )}
+            {applyDuplicateAddrRows && applyDuplicateAddrRows.length > 0 && (
+              <DuplicateAddressTable rows={applyDuplicateAddrRows} />
+            )}
+            {applyMissingCatalogueRows && applyMissingCatalogueRows.length > 0 && (
+              <MissingCatalogueTable rows={applyMissingCatalogueRows} />
+            )}
           </div>
         )}
 
@@ -413,11 +523,13 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             }}>Select All Changes</button>
             <button
               onClick={handleApply}
-              disabled={applying || selectedCount === 0}
+              disabled={applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders}
+              title={hasUnresolvedDuplicateAddrs ? 'Resolve duplicate signal addresses before applying'
+                : hasMissingCatalogueOrders ? 'Add the missing order numbers to the hardware catalogue before applying' : undefined}
               style={{
                 padding: '6px 18px', borderRadius: 6, border: 'none',
-                background: applying || selectedCount === 0 ? '#9ca3af' : '#1e40af',
-                color: '#fff', cursor: applying || selectedCount === 0 ? 'default' : 'pointer',
+                background: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? '#9ca3af' : '#1e40af',
+                color: '#fff', cursor: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? 'default' : 'pointer',
                 fontSize: 13, fontWeight: 700,
               }}
             >{applying ? 'Applying…' : `Apply ${selectedCount} Change${selectedCount !== 1 ? 's' : ''}`}</button>

@@ -172,4 +172,86 @@ function buildConflictTable(stations) {
   return rows;
 }
 
-module.exports = { findStationConflicts, loadExistingStations, buildConflictTable };
+/**
+ * Given parsed HW Excel rows, find addresses (station+slot+subslot+channel) claimed by
+ * more than one distinct tag. Infra rows (no tag, no signal type) are ignored — only
+ * genuine signal rows compete for an address. Rows sharing an address with the SAME tag
+ * are not a conflict (e.g. re-import of an unchanged row).
+ *
+ * @param {Array<{stationAddr, slot, channel, tag, signalType, subslotNo, rowNum}>} rows
+ * @returns {Array<{address, slot, subslotNo, channel, tags: string[], rows: number[]}>}
+ */
+function findDuplicateAddresses(rows) {
+  const byAddr = new Map(); // "station:slot:subslot:channel" -> Map(tag -> [rowNum,...])
+  for (const r of rows) {
+    if (!r.tag && !r.signalType) continue;      // infra rows don't carry a channel identity
+    if (r.channel == null) continue;             // no channel = nothing to collide on
+    const tag = (r.tag || '').trim();
+    if (!tag) continue;                          // blank tag isn't a real collision either
+    const key = `${r.stationAddr}:${r.slot}:${r.subslotNo ?? ''}:${r.channel}`;
+    if (!byAddr.has(key)) byAddr.set(key, new Map());
+    const tagMap = byAddr.get(key);
+    if (!tagMap.has(tag)) tagMap.set(tag, []);
+    tagMap.get(tag).push(r.rowNum);
+  }
+
+  const dups = [];
+  for (const [key, tagMap] of byAddr) {
+    if (tagMap.size <= 1) continue; // only one distinct tag at this address — fine
+    const [stationAddr, slot, subslotNo, channel] = key.split(':');
+    dups.push({
+      address: Number(stationAddr),
+      slot: Number(slot),
+      subslotNo: subslotNo === '' ? null : Number(subslotNo),
+      channel: Number(channel),
+      tags: [...tagMap.keys()],
+      rows: [...tagMap.values()].flat().sort((a, b) => a - b),
+    });
+  }
+  dups.sort((a, b) => a.address - b.address || a.slot - b.slot || a.channel - b.channel);
+  return dups;
+}
+
+/**
+ * Given parsed HW Excel rows and the current catalogue's order numbers, find rows whose
+ * module_order_no has no matching hw_module_templates row. GSD PA device paths (META\...)
+ * are excluded — they use their own PA_GSD_FALLBACK_BYTES fallback (hwAddressEngine.js) and
+ * not having a catalogue template is expected, not a mistake. Tier-2 unresolved placeholders
+ * (row.unresolved, order number like UNRESOLVED_<PROTOCOL>_<SIGNALTYPE>) are also excluded —
+ * already flagged by the existing Tier-2 resolution path.
+ *
+ * @param {Array<{orderNo, stationAddr, slot, rowNum, unresolved}>} rows
+ * @param {Set<string>} catalogueOrderNos - from `SELECT DISTINCT order_no FROM hw_module_templates`
+ * @returns {Array<{orderNo, rowCount, sampleRowNumbers: number[], stations: number[]}>}
+ */
+function findMissingCatalogueOrders(rows, catalogueOrderNos) {
+  const { isGsdPaPath } = require('./hwAddressEngine');
+  const byOrder = new Map(); // orderNo -> { rowCount, sampleRowNumbers, stations: Set }
+
+  for (const r of rows) {
+    const orderNo = (r.orderNo || '').trim();
+    if (!orderNo) continue;
+    if (r.unresolved) continue;
+    if (isGsdPaPath(orderNo)) continue;
+    if (catalogueOrderNos.has(orderNo)) continue;
+
+    if (!byOrder.has(orderNo)) {
+      byOrder.set(orderNo, { rowCount: 0, sampleRowNumbers: [], stations: new Set() });
+    }
+    const entry = byOrder.get(orderNo);
+    entry.rowCount++;
+    if (entry.sampleRowNumbers.length < 5) entry.sampleRowNumbers.push(r.rowNum);
+    if (r.stationAddr != null) entry.stations.add(r.stationAddr);
+  }
+
+  const missing = [...byOrder.entries()].map(([orderNo, entry]) => ({
+    orderNo,
+    rowCount: entry.rowCount,
+    sampleRowNumbers: entry.sampleRowNumbers,
+    stations: [...entry.stations].sort((a, b) => a - b),
+  }));
+  missing.sort((a, b) => a.orderNo.localeCompare(b.orderNo));
+  return missing;
+}
+
+module.exports = { findStationConflicts, loadExistingStations, buildConflictTable, findDuplicateAddresses, findMissingCatalogueOrders };

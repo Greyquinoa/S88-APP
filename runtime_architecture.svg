@@ -1,0 +1,222 @@
+<svg viewBox="0 0 1400 900" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <style>
+      .system-box { fill: #e3f2fd; stroke: #1976d2; stroke-width: 2; }
+      .service-box { fill: #f3e5f5; stroke: #7b1fa2; stroke-width: 2; }
+      .data-box { fill: #e8f5e9; stroke: #388e3c; stroke-width: 2; }
+      .external-box { fill: #fff3e0; stroke: #f57c00; stroke-width: 2; }
+      .trust-boundary { stroke: #d32f2f; stroke-width: 3; stroke-dasharray: 5,5; fill: none; }
+      .title { font-size: 18px; font-weight: bold; fill: #000; }
+      .label { font-size: 13px; font-weight: 600; fill: #1a1a1a; }
+      .detail { font-size: 11px; fill: #444; }
+      .arrow { stroke: #333; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+      .arrow-label { font-size: 11px; fill: #333; font-weight: bold; }
+      .primary-path { stroke: #d32f2f; stroke-width: 3; }
+      .card-box { fill: #f5f5f5; stroke: #999; stroke-width: 1; }
+      .card-title { font-size: 12px; font-weight: bold; fill: #1a1a1a; }
+      .card-text { font-size: 10px; fill: #555; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#333" />
+    </marker>
+  </defs>
+
+  <!-- Main Title -->
+  <text x="700" y="30" font-size="28" font-weight="bold" text-anchor="middle" fill="#000">
+    PCS7 App — Runtime Architecture
+  </text>
+  <text x="700" y="55" font-size="13" fill="#666" text-anchor="middle">
+    10 Core Components | Primary Path | Trust Boundaries &amp; External Dependencies
+  </text>
+
+  <!-- ==================== TRUST BOUNDARY 1: CLIENT (Browser) ==================== -->
+  <rect class="trust-boundary" x="30" y="80" width="300" height="280"/>
+  <text x="40" y="100" font-size="12" font-weight="bold" fill="#d32f2f">CLIENT (Untrusted)</text>
+
+  <!-- React Frontend -->
+  <rect class="system-box" x="50" y="120" width="260" height="70" rx="4"/>
+  <text class="label" x="180" y="140" text-anchor="middle">1. React Frontend</text>
+  <text class="detail" x="60" y="160" text-anchor="start">React Router | ag-grid</text>
+  <text class="detail" x="60" y="175" text-anchor="start">LocalStorage, Session Mgmt</text>
+
+  <!-- Local State & Import Cache -->
+  <rect class="system-box" x="50" y="210" width="260" height="70" rx="4"/>
+  <text class="label" x="180" y="230" text-anchor="middle">2. Client State</text>
+  <text class="detail" x="60" y="250" text-anchor="start">Redux/Context | Temp Imports</text>
+  <text class="detail" x="60" y="265" text-anchor="start">Form Selections, UI State</text>
+
+  <!-- ==================== TRUST BOUNDARY 2: API + Auth ==================== -->
+  <rect class="trust-boundary" x="350" y="80" width="280" height="680"/>
+  <text x="360" y="100" font-size="12" font-weight="bold" fill="#d32f2f">API SERVER (Authenticated)</text>
+
+  <!-- Express API Server -->
+  <rect class="system-box" x="370" y="120" width="240" height="70" rx="4"/>
+  <text class="label" x="490" y="140" text-anchor="middle">3. Express API</text>
+  <text class="detail" x="380" y="160" text-anchor="start">Helmet, CORS, Auth Middleware</text>
+  <text class="detail" x="380" y="175" text-anchor="start">24 Route Groups, Request Logging</text>
+
+  <!-- Auth & Session Service -->
+  <rect class="service-box" x="370" y="210" width="240" height="70" rx="4"/>
+  <text class="label" x="490" y="230" text-anchor="middle">4. Auth Service</text>
+  <text class="detail" x="380" y="250" text-anchor="start">Session Validation, CSRF Token</text>
+  <text class="detail" x="380" y="265" text-anchor="start">JWT Cookies, Role-Based Access</text>
+
+  <!-- Business Logic Services -->
+  <rect class="service-box" x="370" y="300" width="240" height="70" rx="4"/>
+  <text class="label" x="490" y="320" text-anchor="middle">5. Import Engines</text>
+  <text class="detail" x="380" y="340" text-anchor="start">IO Parser | EPH/EM | SFC | Library</text>
+  <text class="detail" x="380" y="355" text-anchor="start">Data Validation &amp; Conflict Detection</text>
+
+  <!-- CFG Generator & Core Logic -->
+  <rect class="service-box" x="370" y="390" width="240" height="70" rx="4"/>
+  <text class="label" x="490" y="410" text-anchor="middle">6. CFG Generator</text>
+  <text class="detail" x="380" y="430" text-anchor="start">XML to CFG Transformation</text>
+  <text class="detail" x="380" y="445" text-anchor="start">HW Address Engine, Field Mapping</text>
+
+  <!-- Audit & Reconciliation -->
+  <rect class="service-box" x="370" y="480" width="240" height="70" rx="4"/>
+  <text class="label" x="490" y="500" text-anchor="middle">7. Audit &amp; Reconciliation</text>
+  <text class="detail" x="380" y="520" text-anchor="start">Audit Log Partitions | Conflict Mgmt</text>
+  <text class="detail" x="380" y="535" text-anchor="start">Instance Deduplication</text>
+
+  <!-- ==================== TRUST BOUNDARY 3: Persistence ==================== -->
+  <rect class="trust-boundary" x="660" y="80" width="320" height="680"/>
+  <text x="670" y="100" font-size="12" font-weight="bold" fill="#d32f2f">DATA PERSISTENCE</text>
+
+  <!-- PostgreSQL -->
+  <rect class="data-box" x="680" y="120" width="280" height="100" rx="4"/>
+  <text class="label" x="820" y="145" text-anchor="middle">8. PostgreSQL</text>
+  <text class="detail" x="690" y="165" text-anchor="start">• Projects, Instances, Hierarchy</text>
+  <text class="detail" x="690" y="180" text-anchor="start">• Libraries, CM Types, Hardware Config</text>
+  <text class="detail" x="690" y="195" text-anchor="start">• Signal Mappings, Audit Log (Partitioned)</text>
+
+  <!-- Data Repositories -->
+  <rect class="data-box" x="680" y="240" width="280" height="100" rx="4"/>
+  <text class="label" x="820" y="265" text-anchor="middle">9. Entity Repositories</text>
+  <text class="detail" x="690" y="285" text-anchor="start">• Import Storage (Excel, XML files)</text>
+  <text class="detail" x="690" y="300" text-anchor="start">• Generated XML &amp; CFG Output</text>
+  <text class="detail" x="690" y="315" text-anchor="start">• Module Parameter Database</text>
+
+  <!-- ==================== EXTERNAL SYSTEMS ==================== -->
+  <rect class="external-box" x="1020" y="120" width="340" height="320" rx="4"/>
+  <text class="label" x="1190" y="145" text-anchor="middle">10. External Dependencies</text>
+
+  <text class="detail" x="1040" y="175" font-weight="bold">Import Sources:</text>
+  <text class="detail" x="1050" y="195" text-anchor="start">→ STEP7 XML (simaticml parser)</text>
+  <text class="detail" x="1050" y="210" text-anchor="start">→ Excel IO Lists (column-mapped)</text>
+  <text class="detail" x="1050" y="225" text-anchor="start">→ Excel Hardware Config</text>
+  <text class="detail" x="1050" y="240" text-anchor="start">→ SFC XML Import</text>
+
+  <text class="detail" x="1040" y="270" font-weight="bold">Export Targets:</text>
+  <text class="detail" x="1050" y="290" text-anchor="start">→ CFG Files (PCS7 native)</text>
+  <text class="detail" x="1050" y="305" text-anchor="start">→ SIMATIC XML (SIMIT)</text>
+  <text class="detail" x="1050" y="320" text-anchor="start">→ Excel Report (HW IO List)</text>
+
+  <!-- ==================== PRIMARY REQUEST PATH ==================== -->
+  <!-- 1. Browser → API -->
+  <path class="primary-path arrow" d="M 310 155 L 370 155"/>
+  <text class="arrow-label" x="335" y="150">HTTP/JSON</text>
+
+  <!-- 2. API → Auth -->
+  <path class="primary-path arrow" d="M 490 190 L 490 210"/>
+  <text class="arrow-label" x="510" y="205">validates</text>
+
+  <!-- 3. Auth → Business Logic -->
+  <path class="primary-path arrow" d="M 490 280 L 490 300"/>
+  <text class="arrow-label" x="510" y="295">auth OK</text>
+
+  <!-- 4. Business Logic → PostgreSQL -->
+  <path class="primary-path arrow" d="M 610 330 L 680 330"/>
+  <text class="arrow-label" x="635" y="325">CRUD</text>
+
+  <!-- 5. PostgreSQL → CFG Generator -->
+  <path class="arrow" d="M 680 380 L 610 410" stroke="#888"/>
+  <text class="arrow-label" x="630" y="400" fill="#666">data</text>
+
+  <!-- 6. CFG Generator → Response -->
+  <path class="primary-path arrow" d="M 370 420 L 310 280"/>
+  <text class="arrow-label" x="320" y="360">JSON/XML</text>
+
+  <!-- ==================== SUPPORTING DETAIL CARDS ==================== -->
+
+  <!-- Card: Project Lifecycle -->
+  <rect class="card-box" x="30" y="400" width="300" height="130" rx="3"/>
+  <text class="card-title" x="45" y="420">Project Lifecycle</text>
+  <text class="card-text" x="45" y="438">1. Create project → set hierarchy</text>
+  <text class="card-text" x="45" y="452">2. Import IO, EPH/EM, Library</text>
+  <text class="card-text" x="45" y="466">3. Build instances &amp; map signals</text>
+  <text class="card-text" x="45" y="480">4. Configure HW (controllers, slots)</text>
+  <text class="card-text" x="45" y="494">5. Generate CFG XML output</text>
+
+  <!-- Card: Data Flow Pattern -->
+  <rect class="card-box" x="30" y="560" width="300" height="100" rx="3"/>
+  <text class="card-title" x="45" y="580">Validation Pipeline</text>
+  <text class="card-text" x="45" y="598">• Parse &amp; validate imports</text>
+  <text class="card-text" x="45" y="612">• Detect conflicts (duplicate signals)</text>
+  <text class="card-text" x="45" y="626">• Auto-resolve or prompt user</text>
+  <text class="card-text" x="45" y="640">• Audit all changes (immutable log)</text>
+
+  <!-- Card: Auth Trust Model -->
+  <rect class="card-box" x="350" y="580" width="280" height="100" rx="3"/>
+  <text class="card-title" x="365" y="600">Auth &amp; Trust Boundaries</text>
+  <text class="card-text" x="365" y="618">✓ Session tokens (HTTP-only cookie)</text>
+  <text class="card-text" x="365" y="632">✓ CSRF token validation</text>
+  <text class="card-text" x="365" y="646">✓ Object-level authorization</text>
+  <text class="card-text" x="365" y="660">✓ Request ID correlation logging</text>
+
+  <!-- Card: API Endpoints -->
+  <rect class="card-box" x="350" y="710" width="280" height="50" rx="3"/>
+  <text class="card-title" x="365" y="730">24 Route Groups</text>
+  <text class="card-text" x="365" y="748">/projects, /io, /eph-em, /library, /generate, /hw-*, /signal-mappings, /workflow, /reconciliation, ...</text>
+
+  <!-- Card: Database Schema -->
+  <rect class="card-box" x="660" y="380" width="320" height="120" rx="3"/>
+  <text class="card-title" x="675" y="400">Core Tables (40+)</text>
+  <text class="card-text" x="675" y="418">projects | instances | hierarchy</text>
+  <text class="card-text" x="675" y="432">cm_types | unit_types | libraries</text>
+  <text class="card-text" x="675" y="446">hw_controllers | hw_config | io_imports</text>
+  <text class="card-text" x="675" y="460">signal_mappings | audit_log (partitioned)</text>
+
+  <!-- Card: Key Services -->
+  <rect class="card-box" x="660" y="530" width="320" height="130" rx="3"/>
+  <text class="card-title" x="675" y="550">Core Services (40+)</text>
+  <text class="card-text" x="675" y="568">• ioParser, ephEmImporter, libraryImporter</text>
+  <text class="card-text" x="675" y="582">• cfgGenerator, hwAddressEngine</text>
+  <text class="card-text" x="675" y="596">• hierarchyBuilder, autoRoleAssignment</text>
+  <text class="card-text" x="675" y="610">• reconciliationEngine, auditLog</text>
+  <text class="card-text" x="675" y="624">• workflowEngine, instanceConflictResolver</text>
+
+  <!-- Card: External Integration -->
+  <rect class="card-box" x="1020" y="480" width="340" height="180" rx="3"/>
+  <text class="card-title" x="1035" y="500">Integration Patterns</text>
+  <text class="card-text" x="1035" y="518">File Uploads:</text>
+  <text class="card-text" x="1045" y="532">→ Store in database, parse on import</text>
+  <text class="card-text" x="1045" y="546">→ Support re-import from history</text>
+  <text class="card-text" x="1035" y="560">Output Generation:</text>
+  <text class="card-text" x="1045" y="574">→ Stream CFG/XML to user download</text>
+  <text class="card-text" x="1045" y="588">→ Version tracking in audit log</text>
+  <text class="card-text" x="1035" y="602">External Systems:</text>
+  <text class="card-text" x="1045" y="616">→ No direct DB access (API-only)</text>
+  <text class="card-text" x="1045" y="630">→ No bidirectional sync</text>
+
+  <!-- Legend -->
+  <g y="800">
+    <rect class="system-box" x="30" y="800" width="80" height="40" rx="2"/>
+    <text class="detail" x="40" y="825" text-anchor="start">API/Frontend</text>
+
+    <rect class="service-box" x="130" y="800" width="80" height="40" rx="2"/>
+    <text class="detail" x="140" y="825" text-anchor="start">Business Logic</text>
+
+    <rect class="data-box" x="230" y="800" width="80" height="40" rx="2"/>
+    <text class="detail" x="240" y="825" text-anchor="start">Data Layer</text>
+
+    <rect class="external-box" x="330" y="800" width="80" height="40" rx="2"/>
+    <text class="detail" x="340" y="825" text-anchor="start">External</text>
+
+    <line x1="430" y1="820" x2="480" y2="820" class="trust-boundary" stroke-dasharray="5,5"/>
+    <text class="detail" x="490" y="825" text-anchor="start">Trust Boundary</text>
+
+    <line x1="700" y1="820" x2="750" y2="820" class="primary-path arrow" stroke="#d32f2f"/>
+    <text class="detail" x="760" y="825" text-anchor="start">Primary Request Path</text>
+  </g>
+</svg>

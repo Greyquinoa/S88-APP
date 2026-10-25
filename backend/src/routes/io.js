@@ -47,9 +47,9 @@ router.post('/project/:projectId/upload', upload.single('iolist'), async (req, r
 
     // Create the import record
     const impRow = await db.prepare(`
-      INSERT INTO io_imports (project_id, file_name, file_size_bytes, sheet_name, total_rows, status)
-      VALUES (?,?,?,?,?,'pending')
-    `).run(projectId, req.file.originalname, req.file.size, targetSheet, rows.length);
+      INSERT INTO io_imports (project_id, file_name, file_size_bytes, sheet_name, total_rows, status, created_by_user_id)
+      VALUES (?,?,?,?,?,'pending',?)
+    `).run(projectId, req.file.originalname, req.file.size, targetSheet, rows.length, req.user?.id || null);
     const importId = impRow.lastInsertRowid;
 
     // Bulk-insert raw rows in batches of 500
@@ -186,7 +186,14 @@ router.post('/imports/:id/reimport', upload.single('iolist'), async (req, res) =
 router.get('/imports/latest', async (req, res) => {
   try {
     const db  = getDb();
-    const imp = await db.prepare('SELECT * FROM io_imports ORDER BY imported_at DESC LIMIT 1').get();
+    // Scoped to projects the caller may see (admins: all, live projects only for users).
+    const isAdmin = req.user?.role === 'admin';
+    const imp = await db.prepare(`
+      SELECT i.* FROM io_imports i JOIN projects p ON p.id = i.project_id
+      WHERE p.deleted_at IS NULL AND (? OR p.owner_id = ?::uuid
+            OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = ?::uuid))
+      ORDER BY i.imported_at DESC LIMIT 1
+    `).get(isAdmin, req.user?.id || null, req.user?.id || null);
     res.json(imp || null);
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
@@ -288,6 +295,11 @@ router.delete('/imports/:id', async (req, res) => {
       await db.prepare('DELETE FROM io_tags WHERE import_id=?').run(req.params.id);
       await db.prepare('DELETE FROM io_hierarchy_nodes WHERE import_id=?').run(req.params.id);
       await db.prepare('DELETE FROM io_imports WHERE id=?').run(req.params.id);
+      // "Import Instances" (StepIOImport.jsx) auto-creates a transient
+      // __io_instances_<importId> column-map config scoped to this import — never
+      // shown in the mapping sidebar (filtered by name prefix) and not reused once
+      // the import is gone, so it must be cleaned up here or it orphans forever.
+      await db.prepare("DELETE FROM io_column_mappings WHERE name=?").run(`__io_instances_${req.params.id}`);
     })();
     res.json({ success: true });
   } catch (e) { res.status(500).json({ error: e.message }); }

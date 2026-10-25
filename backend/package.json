@@ -3,18 +3,34 @@
   "version": "1.0.0",
   "description": "PCS7 CM Generator — Express + Postgres backend",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "create-admin": "node scripts/create-admin.js",
+    "audit-retention": "node scripts/audit-retention.js",
+    "purge-deleted-projects": "node scripts/purge-deleted-projects.js",
+    "test:auth": "node src/tests/auth.test.js",
+    "test:security": "node src/tests/security.test.js",
+    "test:authz-matrix": "node src/tests/authzMatrix.test.js",
+    "test:epht-template": "node src/tests/ephtTemplate.test.js"
   },
   "dependencies": {
+    "argon2": "^0.45.1",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "exceljs": "^4.4.0",
     "express": "^4.22.2",
+    "express-rate-limit": "^8.7.0",
+    "helmet": "^8.3.0",
+    "jszip": "^3.10.1",
     "multer": "^2.0.0",
     "pg": "^8.22.0",
-    "xml2js": "^0.6.2"
+    "xml2js": "^0.6.2",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "nodemon": "^3.0.2"

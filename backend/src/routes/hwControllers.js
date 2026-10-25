@@ -77,6 +77,9 @@ router.put('/:id', async (req, res) => {
 
 // DELETE /api/hw-controllers/:id
 // Cascades to all imports, signals, fieldbuses, and generated configs.
+// project_instances referencing this controller are unassigned (hw_controller_id
+// set to NULL), not deleted — the instance is a hierarchy node independent of
+// hardware allocation.
 // Catalogue tables (templates, hardware_resolution) are NOT deleted — they are project-wide.
 router.delete('/:id', async (req, res) => {
   try {
@@ -113,7 +116,14 @@ router.delete('/:id', async (req, res) => {
       // ── Step 3: Delete fieldbuses scoped to this controller ────────────────
       await db.prepare('DELETE FROM hw_fieldbuses WHERE hw_controller_id = ?').run(controllerId);
 
-      // ── Step 4: Delete the controller itself ──────────────────────────────
+      // ── Step 4: Unassign instances pointed at this controller ──────────────
+      // project_instances.hw_controller_id is just an assignment tag (which
+      // controller an instance's IO/hardware is allocated to) — the instance
+      // itself (composite/EPH/EM/hierarchy node) is not owned by the controller
+      // and must survive, just becoming unassigned again.
+      await db.prepare('UPDATE project_instances SET hw_controller_id = NULL WHERE hw_controller_id = ?').run(controllerId);
+
+      // ── Step 5: Delete the controller itself ──────────────────────────────
       await db.prepare('DELETE FROM hw_controllers WHERE id = ?').run(controllerId);
     })();
 
@@ -249,11 +259,12 @@ router.post('/:id/copy', async (req, res) => {
       const newBaselineCfg = rewriteBaselineCfg(sourceImport.baseline_cfg, oldName, newName);
 
       const impResult = await db.prepare(`
-        INSERT INTO hw_imports (project_id, hw_controller_id, baseline_cfg, excel_name, column_map, status, baseline_info, imported_at)
-        VALUES (?,?,?,?,?,?,?,NOW())
+        INSERT INTO hw_imports (project_id, hw_controller_id, baseline_cfg, excel_name, column_map, status, baseline_info, imported_at, created_by_user_id)
+        VALUES (?,?,?,?,?,?,?,NOW(),?)
       `).run(
         sourceCanon.project_id, newControllerId, newBaselineCfg, sourceImport.excel_name,
         sourceImport.column_map, 'pending', baselineInfo ? JSON.stringify(baselineInfo) : null,
+        req.user?.id || null,
       );
       newImportId = impResult.lastInsertRowid;
 

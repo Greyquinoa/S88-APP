@@ -2,6 +2,7 @@
 // JS port of the Python xml_to_config.py script.
 'use strict';
 const xml2js = require('xml2js');
+const { assertSafeXml } = require('./auth/xmlSafety');
 
 const NS = 'http://www.siemens.com/automation/2005/SimaticML';
 
@@ -65,6 +66,7 @@ function isElement(tagName) {
  */
 async function parsePcs7Config(xmlBuffer) {
   const text = Buffer.isBuffer(xmlBuffer) ? xmlBuffer.toString('utf8') : xmlBuffer;
+  assertSafeXml(text);   // before the try: an UnsafeXmlError must not be re-wrapped
   let parsed;
   try {
     parsed = await xml2js.parseStringPromise(text, PARSE_OPTS);

@@ -215,19 +215,33 @@ function allocateAddresses(stations, templateMap, baseInput, baseOutput, control
 
         if (tpl && tpl.signal_type === 'PA' && (tpl.input_bytes || 0) === 0 && isGsdPaPath(slot.orderNo)) {
           // GSD-referenced PA device slot (META\...): bytes come from per-subslot profile assignments.
-          // Each function subslot (1..channel_count) gets its own address block.
+          // Each function subslot (1..channel_count) gets its own address block(s) — a
+          // profile can carry BOTH input and output bytes (e.g. a positioner "SP" profile),
+          // so each direction is allocated independently from the subslot's OWN catalogue
+          // row (pTpl), not the slot-level device template (which has 0 bytes here).
           const funcCount = (tpl.channel_count || 0) > 0 ? tpl.channel_count : 1;
           const ssMap = new Map((slot.subslots || []).map(ss => [ss.subslotNo, ss.paProfile]));
           analog = true;
           slot.subslotAddrs = [];
           for (let ssNo = 1; ssNo <= funcCount; ssNo++) {
-            const profile  = ssMap.get(ssNo) || slot.paProfile || null;
-            const pTpl     = profile ? templateMap.get(profile) : null;
-            const ssBytes  = pTpl ? (pTpl.input_bytes || PA_GSD_FALLBACK_BYTES) : PA_GSD_FALLBACK_BYTES;
-            const ssAddr   = ptr.anaIn;
-            ptr.anaIn += ssBytes;
-            inBytes   += ssBytes;
-            slot.subslotAddrs.push({ subslotNo: ssNo, inputAddr: ssAddr, bytes: ssBytes });
+            const profile   = ssMap.get(ssNo) || slot.paProfile || null;
+            const pTpl      = profile ? templateMap.get(profile) : null;
+            const ssInBytes  = pTpl ? (pTpl.input_bytes  || PA_GSD_FALLBACK_BYTES) : PA_GSD_FALLBACK_BYTES;
+            const ssOutBytes = pTpl ? (pTpl.output_bytes || 0) : 0;
+            const ssInAddr  = ptr.anaIn;
+            ptr.anaIn += ssInBytes;
+            inBytes   += ssInBytes;
+            let ssOutAddr = null;
+            if (ssOutBytes > 0) {
+              ssOutAddr = ptr.anaOut;
+              ptr.anaOut += ssOutBytes;
+              outBytes  += ssOutBytes;
+            }
+            slot.subslotAddrs.push({
+              subslotNo: ssNo,
+              inputAddr: ssInAddr, bytes: ssInBytes,
+              outputAddr: ssOutAddr, outBytes: ssOutBytes,
+            });
           }
         } else if (tpl) {
           // Standard module: multiply template bytes by channel_count for multi-channel PA slots.
@@ -251,9 +265,11 @@ function allocateAddresses(stations, templateMap, baseInput, baseOutput, control
 
         if (slot.subslotAddrs) {
           // Per-subslot PA: ptr already advanced inside the loop above.
-          // Slot-level inputAddr = first subslot's start address (for display / baseline tracking).
-          slot.inputAddr  = slot.subslotAddrs.length > 0 ? slot.subslotAddrs[0].inputAddr : null;
-          slot.outputAddr = null;
+          // Slot-level inputAddr/outputAddr = first subslot's start address (for
+          // display / baseline tracking) — the real per-direction addresses used at
+          // render time live on each slot.subslotAddrs[i] entry.
+          slot.inputAddr  = slot.subslotAddrs.length > 0 ? slot.subslotAddrs[0].inputAddr  : null;
+          slot.outputAddr = slot.subslotAddrs.length > 0 ? slot.subslotAddrs[0].outputAddr : null;
         } else {
           // A slot whose own module carries no process image (e.g. an IO-Link
           // master: signal_type INFRA, 0 bytes) can still hold subslot children

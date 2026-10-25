@@ -2,10 +2,12 @@
 'use strict';
 const express = require('express');
 const { getDb }        = require('../db');
+const { currentActor } = require('../auth/requestContext');
 const { generateXML }  = require('../xmlGenerator');
 const { loadMappingsForProject } = require('../signalMappings');
 const { loadConnectionIOsForProject } = require('../connections');
 const { parseDerivedValueSpec } = require('../derivedValues');
+const { authorize } = require('../auth/access');
 
 const router = express.Router();
 
@@ -581,7 +583,7 @@ async function runGeneration(db, body, onProgress) {
           VALUES (?,?,?,?,?,?,?,?)
         `).run(
           out.userProject,
-          generatedBy || process.env.USERNAME || 'unknown',
+          generatedBy || currentActor() || 'unknown',
           out.instances.length,
           out.stats.blocks,
           out.stats.vars,
@@ -614,7 +616,7 @@ async function runGeneration(db, body, onProgress) {
 router.post('/', async (req, res) => {
   try {
     const db = getDb();
-    const { outputs, auditIds } = await runGeneration(db, req.body);
+    const { outputs, auditIds } = await runGeneration(db, { ...req.body, generatedBy: req.user.email });
     res.json({ success: true, outputs, auditIds });
   } catch (err) {
     console.error('[Generate] Error:', err.message || err);
@@ -637,7 +639,7 @@ router.post('/stream', async (req, res) => {
 
   try {
     const db = getDb();
-    const { outputs, auditIds } = await runGeneration(db, req.body, send);
+    const { outputs, auditIds } = await runGeneration(db, { ...req.body, generatedBy: req.user.email }, send);
     send({ done: true, outputs, auditIds });
     res.end();
   } catch (err) {
@@ -658,9 +660,12 @@ router.get('/history', async (req, res) => {
         g.id, g.project_name, g.generated_by, g.generated_at,
         g.instance_count, g.block_count, g.var_count, g.xml_size_kb
       FROM audit_generations g
+      WHERE ?::boolean OR g.project_name IN
+        (SELECT name FROM projects WHERE deleted_at IS NULL AND (owner_id = ?::uuid
+           OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = projects.id AND pm.user_id = ?::uuid)))
       ORDER BY g.generated_at DESC
       LIMIT ?
-    `).all(limit);
+    `).all(req.user.role === 'admin', req.user.id, req.user.id, limit);
     res.json(rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -673,6 +678,11 @@ router.get('/history/:id', async (req, res) => {
     const db  = getDb();
     const gen = await db.prepare(`SELECT * FROM audit_generations WHERE id = ?`).get(req.params.id);
     if (!gen) return res.status(404).json({ error: 'Generation not found' });
+    const owner = await db.prepare(`SELECT id, owner_id, deleted_at,
+      EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = projects.id AND pm.user_id = ?::uuid) AS is_member FROM projects WHERE name = ?`).get(req.user.id, gen.project_name);
+    if (req.user.role !== 'admin' && authorize(req.user, owner) !== 'allow') {
+      return res.status(404).json({ error: 'Generation not found' });
+    }
     const instances = await db.prepare(`
       SELECT * FROM audit_instances WHERE generation_id = ? ORDER BY id
     `).all(req.params.id);

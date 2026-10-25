@@ -19,7 +19,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
   const CORE_MANDATORY_FIELDS = [
     { key: 'station_address', label: 'Station Address', desc: 'Hardware device ID' },
     { key: 'slot', label: 'Slot', desc: 'Module position in rack' },
-    { key: 'tag', label: 'Tag', desc: 'Signal identifier' },
+    { key: 'tag', label: 'Signal Tag', desc: 'Symbol' },
     { key: 'channel', label: 'Channel', desc: 'Signal channel number' },
     { key: 'as_assignment', label: 'AS Assignment', desc: 'Controller this row belongs to (e.g. AS01)' },
   ];
@@ -188,6 +188,8 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
           parsedRows: data.parsedRows,
           fileName: data.fileName,
           resolutionStats: data.resolutionStats,
+          duplicateAddressRows: data.duplicateAddressRows,
+          missingCatalogueRows: data.missingCatalogueRows,
         });
       }
       // Reset
