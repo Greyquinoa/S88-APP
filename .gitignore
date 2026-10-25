@@ -39,3 +39,6 @@ installer/build/
 installer/dist/
 installer/vendor/
 installer/seed/
+
+# Enterprise-parity DB dumps
+backups/
