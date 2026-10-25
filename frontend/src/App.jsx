@@ -109,11 +109,6 @@ export default function App() {
   const [unitTypes, setUnitTypes]           = useState([]);   // global library list
   const [unitInstances, setUnitInstances]   = useState([]);   // per-project
   const [savedProjectId, setSavedProjectId] = useState(null); // DB id of current project
-  // Server-backed Instances grid (read-only "Server view"); stable identity so the grid datasource is not rebuilt each render.
-  const gridServerApi = useMemo(() => (savedProjectId ? {
-    query: (body) => queryGrid(savedProjectId, 'instances', body),
-    distinct: (col, search, limit) => getGridDistinct(savedProjectId, 'instances', col, search, limit),
-  } : undefined), [savedProjectId]);
   // { groups, skipped, ambiguous, totalRows, ioImportId, hardwareMappings } handed off
   // from the unified IO screen; `groups` is one entry per controller the rows split across.
   const [pendingHwMapping, setPendingHwMapping] = useState(null);
@@ -4657,6 +4652,11 @@ function InstanceTab({ libType, label, instances, cmtProfiles, userProjects, hwC
     reconData, setReconData, reconModal, setReconModal, reconSummary, setReconSummary,
     onAddComposite, onRunReconciliation, onViewOverview }) {
   const [selectedId, setSelectedId] = useState(null);
+  // Server-backed Instances grid (read-only "Server view"); stable identity so the grid datasource is not rebuilt each render.
+  const gridServerApi = useMemo(() => (savedProjectId ? {
+    query: (body) => queryGrid(savedProjectId, 'instances', body),
+    distinct: (col, search, limit) => getGridDistinct(savedProjectId, 'instances', col, search, limit),
+  } : undefined), [savedProjectId]);
   const [mapInst, setMapInst] = useState(null);   // instance whose signal-mapping modal is open
   const [exportPreview, setExportPreview] = useState(null); // instance for export preview { projectId, instanceName, cmTypeName }
   const [connResult, setConnResult] = useState(null); // last "Generate Connections" outcome
