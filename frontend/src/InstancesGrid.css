@@ -262,3 +262,40 @@
   cursor: default;
   flex-shrink: 0;
 }
+
+/* ── Cell range selection (gridParity) ───────────────────────────────────────── */
+/* An ::after overlay is used so it sits above inline cellStyle backgrounds
+   (duplicate / missing-value highlights) without overriding them. */
+.ig-grid-wrap .ag-cell.ig-range::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-sizing: border-box;
+  background: rgba(12, 68, 124, 0.14);
+}
+.ig-grid-wrap .ag-cell.ig-range-top::after    { border-top: 2px solid #0C447C; }
+.ig-grid-wrap .ag-cell.ig-range-bottom::after { border-bottom: 2px solid #0C447C; }
+.ig-grid-wrap .ag-cell.ig-range-left::after   { border-left: 2px solid #0C447C; }
+.ig-grid-wrap .ag-cell.ig-range-right::after  { border-right: 2px solid #0C447C; }
+
+/* ── Status bar ──────────────────────────────────────────────────────────────── */
+.ig-statusbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 2px 12px;
+  font-size: 11px;
+  color: var(--color-text-secondary, #6b7280);
+  border: 0.5px solid var(--color-border-tertiary, rgba(0,0,0,0.10));
+  border-top: none;
+  border-radius: 0 0 var(--border-radius-lg, 12px) var(--border-radius-lg, 12px);
+}
+.ig-statusbar-text { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.ig-statusbar-msg { color: var(--color-text-primary, #111827); font-weight: 600; }
+.ig-statusbar-hint { opacity: 0.75; }
+.ig-statusbar b { color: var(--color-text-primary, #111827); font-variant-numeric: tabular-nums; }
+.ig-statusbar-undo { padding: 2px 8px; font-size: 11px; }

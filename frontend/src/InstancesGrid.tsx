@@ -18,6 +18,8 @@ import {
 // @ts-ignore — Vite handles CSS imports; TS doesn't need to resolve them
 import "./InstancesGrid.css";
 import ReconciliationStatusRenderer from "./ReconciliationStatusRenderer";
+import { useRangeClipboard } from "./gridParity/useRangeClipboard.ts";
+import RangeStatusBar from "./gridParity/RangeStatusBar.tsx";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -299,6 +301,19 @@ export default function InstancesGrid({
   const [genConn, setGenConn] = useState(false);
   const [selectedRows, setSelectedRows] = useState<InstanceRow[]>([]);
 
+  // Enterprise-style cell range selection + clipboard (see gridParity/).
+  const range = useRangeClipboard<InstanceRow>({
+    gridRef,
+    excludeColIds: ["rowNum", "id"],
+    textOverrides: {
+      reconStatus: (d) => reconciliationDataByInstance?.[d.instanceName]?.status ?? "",
+      connStatus: (d) => {
+        const st = connStatusByInstance?.[d.instanceName];
+        return st && st.total > 0 ? `${st.real}/${st.total}` : "";
+      },
+    },
+  });
+
   const handleGenerateConnections = async () => {
     if (!onGenerateConnections || genConn) return;
     setGenConn(true);
@@ -399,6 +414,7 @@ export default function InstancesGrid({
     () => [
       {
         headerName: "#",
+        colId: "rowNum",
         valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1,
         sortable: false,
         filter: false,
@@ -575,6 +591,7 @@ export default function InstancesGrid({
       },
       {
         headerName: "",
+        colId: "id",
         field: "id",
         sortable: false,
         filter: false,
@@ -623,8 +640,9 @@ export default function InstancesGrid({
   const defaultColDef = useMemo<ColDef>(
     () => ({
       suppressMovable: false,
+      cellClassRules: range.cellClassRules,
     }),
-    []
+    [range.cellClassRules]
   );
 
   const getRowId = useCallback(
@@ -734,7 +752,7 @@ export default function InstancesGrid({
       )}
 
       {/* Grid */}
-      <div className="ig-grid-wrap">
+      <div className="ig-grid-wrap" ref={range.wrapRef}>
         <AgGridReact<InstanceRow>
           ref={gridRef}
           theme={theme}
@@ -746,6 +764,11 @@ export default function InstancesGrid({
           quickFilterText={quickFilter}
           onCellValueChanged={onCellValueChanged}
           onRowClicked={onRowClicked}
+          onSortChanged={range.onViewChanged}
+          onFilterChanged={range.onViewChanged}
+          onColumnMoved={range.onColumnsChanged}
+          onColumnVisible={range.onColumnsChanged}
+          onColumnPinned={range.onColumnsChanged}
           onSelectionChanged={handleSelectionChanged}
           getRowStyle={getRowStyle}
           stopEditingWhenCellsLoseFocus
@@ -768,6 +791,12 @@ export default function InstancesGrid({
           // laggy scrolling once instance counts got into the thousands.
         />
       </div>
+      <RangeStatusBar
+        summary={range.summary}
+        message={range.message}
+        canUndo={range.canUndo}
+        onUndo={range.undo}
+      />
     </div>
   );
 }
