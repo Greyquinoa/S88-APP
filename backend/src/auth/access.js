@@ -101,6 +101,7 @@ const RULES = [
   [/^\/reconciliation\/instances\/bulk-/,             (_m, req) => instanceIds(req)],
   [/^\/reconciliation\/instances\/(\d+)(?:\/|$)/,     viaTable('project_instances')],
   [/^\/sfc-import\/project\/(\d+)(?:\/|$)/,           direct],
+  [/^\/grid\/project\/(\d+)(?:\/|$)/,                 direct],
   [/^\/sfc-import\/phases\/(\d+)(?:\/|$)/,            viaTable('sfc_equipment_phases')],
   [/^\/simit-export\/(\d+)(?:\/|$)/,                  direct],
   [/^\/generate\/history(?:\/|$)/,                    () => NONE],

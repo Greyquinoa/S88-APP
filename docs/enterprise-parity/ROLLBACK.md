@@ -21,7 +21,12 @@ PowerShell:
     pg_restore --clean --if-exists --no-owner -d $env:PGDATABASE backups\pre-enterprise-parity-20261025-1941.dump
 
 ## (c) Down-migrations
-Migrations added by this work live in backend/migrations/enterprise-parity/ (NNN_name.up.sql / .down.sql).
-Run the down scripts in reverse numeric order, e.g.:
-    psql -d $env:PGDATABASE -v ON_ERROR_STOP=1 -f backend/migrations/enterprise-parity/002_xxx.down.sql
-(Runner command will be added here once the first migration exists.)
+Migrations live in backend/migrations/enterprise-parity/ (NNN_name.up.sql + NNN_name.down.sql);
+applied names are recorded in the table parity_migrations. From backend/:
+    npm run migrate:parity -- status        # applied / pending
+    npm run migrate:parity -- up            # apply pending
+    npm run migrate:parity -- down          # revert the newest one
+    npm run migrate:parity -- down 3        # revert the newest three
+Down scripts only drop what the matching up script created. 001 leaves the pg_trgm
+extension installed on purpose. Migrations are NOT applied automatically: run `up`
+yourself (stop the app first if you want to avoid the brief index-build write lock).

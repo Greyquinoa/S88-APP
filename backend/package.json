@@ -1,7 +1,7 @@
 {
   "name": "pcs7-backend",
   "version": "1.0.0",
-  "description": "PCS7 CM Generator — Express + Postgres backend",
+  "description": "PCS7 CM Generator \u2014 Express + Postgres backend",
   "main": "src/server.js",
   "engines": {
     "node": ">=24"
@@ -15,7 +15,11 @@
     "test:auth": "node src/tests/auth.test.js",
     "test:security": "node src/tests/security.test.js",
     "test:authz-matrix": "node src/tests/authzMatrix.test.js",
-    "test:epht-template": "node src/tests/ephtTemplate.test.js"
+    "test:epht-template": "node src/tests/ephtTemplate.test.js",
+    "migrate:parity": "node scripts/migrate-parity.js",
+    "test:grid-query": "node src/tests/gridQuery.test.js",
+    "test:grid-integration": "node src/tests/gridQuery.integration.test.js",
+    "perf:grid": "node scripts/perf-grid-query.js"
   },
   "dependencies": {
     "argon2": "^0.45.1",

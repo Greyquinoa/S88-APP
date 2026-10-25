@@ -41,6 +41,7 @@ const ioConflictRoutes       = require('./routes/ioConflicts');
 const reconciliationRoutes = require('./routes/reconciliation');
 const simitExportRoutes    = require('./routes/simitExport');
 const sfcImportRoutes      = require('./routes/sfcImport');
+const gridRoutes           = require('./routes/grid');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -128,6 +129,7 @@ app.use('/api/io-conflicts',       ioConflictRoutes);
 app.use('/api/reconciliation',   reconciliationRoutes);
 app.use('/api/simit-export',     simitExportRoutes);
 app.use('/api/sfc-import',       sfcImportRoutes);
+app.use('/api/grid',             gridRoutes);
 
 // Unknown /api paths get JSON, never the SPA shell.
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
