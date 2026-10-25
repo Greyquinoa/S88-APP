@@ -2,7 +2,7 @@
 // statement timeout. Kept separate from the route so tests can call it directly.
 'use strict';
 const { DATASETS } = require('./datasets');
-const { buildQuery, GridQueryError } = require('./builder');
+const { buildQuery, buildDistinct, GridQueryError } = require('./builder');
 
 const TIMEOUT_MS = Number(process.env.GRID_QUERY_TIMEOUT_MS) || 8000;
 
@@ -41,4 +41,18 @@ async function runGridQuery(db, datasetName, projectId, body) {
   return result;
 }
 
-module.exports = { runGridQuery, TIMEOUT_MS };
+/** @returns {{values: Array<{value: any, count: number}>, truncated: boolean}} */
+async function runGridDistinct(db, datasetName, projectId, colId, search, limit) {
+  const ds = dataset(datasetName);
+  const q = buildDistinct(ds, projectId, colId, search, limit);
+  const rows = await db.transaction(async () => {
+    await db.prepare(`SET LOCAL statement_timeout = ${Math.trunc(TIMEOUT_MS)}`).run();
+    return db.prepare(q.sql).all(q.params);
+  })();
+  return {
+    values: rows.slice(0, q.limit).map((r) => ({ value: r.v, count: r.n })),
+    truncated: rows.length > q.limit,
+  };
+}
+
+module.exports = { runGridQuery, runGridDistinct, TIMEOUT_MS };

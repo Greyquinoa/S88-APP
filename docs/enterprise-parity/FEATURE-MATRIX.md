@@ -21,12 +21,12 @@ Chosen approach unless you object: **dual-mode**.
 ## Matrix
 | # | Feature | Community-native? | Plan (no Enterprise) | Effort | Risk | Status |
 |---|---|---|---|---|---|---|
-| 1 | Server-side sort/filter/paging | No (Infinite RM is Community; SSRM is Enterprise) | `POST /api/grid/query`, zod-validated, column allowlist, parameterised SQL, Infinite Row Model datasource, statement_timeout, rate limit | L | M | Backend done (grid server-mode toggle pending) |
+| 1 | Server-side sort/filter/paging | No (Infinite RM is Community; SSRM is Enterprise) | `POST /api/grid/query`, zod-validated, column allowlist, parameterised SQL, Infinite Row Model datasource, statement_timeout, rate limit | L | M | Done, not browser-verified (Server view toggle, read-only) |
 | 2 | Row grouping + aggregation | No | Client mode: custom grouping via `isFullWidthRow`/group renderer over flat rows. Server mode: `GROUP BY`/`GROUPING SETS`, lazy expand | L | H | Planned |
 | 3 | Pivoting | No | Server only: conditional aggregation `FILTER (WHERE ...)`, capped pivot columns (e.g. 50) | L | H | Planned |
 | 4 | Tree data | Partly (Enterprise in AG Grid) | Recursive CTE on hierarchy path (PC/TR/Unit/CM); custom tree cell renderer | M | M | Planned |
 | 5 | Master/detail | No | Full-width detail rows (`isFullWidthRow`) with nested Community grid (e.g. connections/blocks) | M | M | Planned |
-| 6 | Set filter | No | Custom filter component; distinct values from `GET /api/grid/distinct` (server mode) or loaded rows (client mode) | M | L | Planned |
+| 6 | Set filter | No | Custom filter component; distinct values from `GET /api/grid/distinct` (server mode) or loaded rows (client mode) | M | L | Implemented, not browser-verified |
 | 7 | Multi filter | No | Custom filter composing text/set/number | M | M | Planned |
 | 8 | Advanced filter builder | No | Nested AND/OR UI -> filter model -> client predicate and SQL translation | L | M | Server side done (builder); UI pending |
 | 9 | Cell range selection + status summary | No | Custom pointer/keyboard range overlay, custom status panel (count/sum/avg/min/max) | L | H | Implemented, not browser-verified |

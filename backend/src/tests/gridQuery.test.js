@@ -2,7 +2,7 @@
 // Unit tests for the grid SQL builder (no database needed), including
 // injection attempts.   Run: node src/tests/gridQuery.test.js
 
-const { buildQuery, GridQueryError, LIMITS } = require('../services/gridQuery/builder');
+const { buildQuery, buildDistinct, GridQueryError, LIMITS } = require('../services/gridQuery/builder');
 const { DATASETS } = require('../services/gridQuery/datasets');
 
 const ds = DATASETS.instances;
@@ -129,6 +129,22 @@ rejects('too many quick-filter words', { quickFilter: 'a b c d e f' });
 rejects('filterModel as array', { filterModel: [] });
 rejects('invalid project id', {}, 0);
 rejects('non-integer project id', {}, 1.5);
+
+// ── distinct (set-filter values) ─────────────────────────────────────────────
+{
+  const d = buildDistinct(ds, 4, 'cmType', 'va_l%', 50);
+  check('distinct: grouped, ordered, limit+1', /GROUP BY pi\.cm_type ORDER BY pi\.cm_type ASC NULLS FIRST LIMIT \$3$/.test(d.sql) && d.params[2] === 51, true);
+  check('distinct: search escaped and bound', d.params[1], '%va\\_l\\%%');
+  check('distinct: joined column adds its join', buildDistinct(ds, 4, 'controllerName').sql.includes('LEFT JOIN hw_controllers c'), true);
+  check('distinct: default limit 200', buildDistinct(ds, 4, 'cmType').limit, 200);
+  const outcome = (fn) => { try { fn(); return 'accepted'; } catch (e) { return e instanceof GridQueryError ? 'rejected' : 'crashed'; } };
+  check('distinct: unknown column rejected', outcome(() => buildDistinct(ds, 1, 'x; DROP TABLE y')), 'rejected');
+  check('distinct: __proto__ rejected', outcome(() => buildDistinct(ds, 1, '__proto__')), 'rejected');
+  check('distinct: limit cap', outcome(() => buildDistinct(ds, 1, 'cmType', '', LIMITS.maxDistinct + 1)), 'rejected');
+  check('distinct: bad project', outcome(() => buildDistinct(ds, -1, 'cmType')), 'rejected');
+  const q = buildDistinct(ds, 1, 'cmType', "'; DROP TABLE project_instances; --");
+  check('distinct: payload only in params', !q.sql.includes('DROP') && q.params.some((p) => String(p).includes('DROP')), true);
+}
 
 // Property: no accepted request may put client text into the SQL string.
 {

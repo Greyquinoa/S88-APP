@@ -20,6 +20,7 @@ const LIMITS = {
   maxDepth: 5,
   maxQuickWords: 5,
   maxTextLength: 500,
+  maxDistinct: 500,
 };
 
 const escLike = (s) => s.replace(/[\\%_]/g, (m) => '\\' + m);
@@ -242,4 +243,26 @@ function buildQuery(ds, projectId, req = {}) {
   return { sql, params: P.values, countSql, countParams, startRow, pageSize };
 }
 
-module.exports = { buildQuery, GridQueryError, LIMITS };
+/**
+ * Distinct values of one column (set-filter list). Optional case-insensitive
+ * search. Fetches limit+1 so the caller can tell if the list was truncated.
+ * @returns {{sql, params, limit}}
+ */
+function buildDistinct(ds, projectId, colId, search, limit) {
+  if (!Number.isInteger(projectId) || projectId <= 0) bad('Invalid project');
+  const col = column(ds, colId);
+  const lim = limit === undefined ? 200 : limit;
+  if (!Number.isInteger(lim) || lim < 1 || lim > LIMITS.maxDistinct) bad(`limit must be 1-${LIMITS.maxDistinct}`);
+  const P = makeParams();
+  const where = [`${ds.projectColumn} = ${P.add(projectId)}`];
+  if (search !== undefined && search !== '') {
+    const text = str(search, 'search');
+    where.push(`${col.expr}::text ILIKE ${P.add(`%${escLike(text)}%`)}${LIKE_ESCAPE}`);
+  }
+  const join = col.join ? ds.joins[col.join] : '';
+  const sql = `SELECT ${col.expr} AS v, count(*)::int AS n FROM ${ds.from} ${join} WHERE ${where.join(' AND ')} `
+    + `GROUP BY ${col.expr} ORDER BY ${col.expr} ASC NULLS FIRST LIMIT ${P.add(lim + 1)}`;
+  return { sql, params: P.values, limit: lim, type: col.type };
+}
+
+module.exports = { buildQuery, buildDistinct, GridQueryError, LIMITS };

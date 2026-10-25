@@ -10,7 +10,7 @@ const express = require('express');
 const rateLimit = require('express-rate-limit');
 const { z } = require('zod');
 const { getDb } = require('../db');
-const { runGridQuery } = require('../services/gridQuery/run');
+const { runGridQuery, runGridDistinct } = require('../services/gridQuery/run');
 const { GridQueryError } = require('../services/gridQuery/builder');
 
 const router = express.Router();
@@ -49,6 +49,29 @@ router.post('/project/:projectId/:dataset/query', limiter, async (req, res) => {
     if (e instanceof GridQueryError) return res.status(e.status).json({ error: e.message });
     if (e.code === '57014') return res.status(504).json({ error: 'Query timed out. Narrow the filter.', code: 'timeout' });
     console.error('[Grid] query failed:', e.message);
+    res.status(500).json({ error: 'Query failed' });
+  }
+});
+
+const DistinctSchema = z.object({
+  col: colId,
+  search: z.string().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(500).optional(),
+}).strict();
+
+// GET /api/grid/project/:projectId/:dataset/distinct?col=cmType&search=va&limit=200
+router.get('/project/:projectId/:dataset/distinct', limiter, async (req, res) => {
+  const projectId = Number(req.params.projectId);
+  if (!Number.isInteger(projectId) || projectId <= 0) return res.status(400).json({ error: 'Invalid project' });
+  const parsed = DistinctSchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ error: 'Invalid request' });
+  try {
+    const { col, search, limit } = parsed.data;
+    res.json(await runGridDistinct(getDb(), req.params.dataset, projectId, col, search, limit));
+  } catch (e) {
+    if (e instanceof GridQueryError) return res.status(e.status).json({ error: e.message });
+    if (e.code === '57014') return res.status(504).json({ error: 'Query timed out.', code: 'timeout' });
+    console.error('[Grid] distinct failed:', e.message);
     res.status(500).json({ error: 'Query failed' });
   }
 });

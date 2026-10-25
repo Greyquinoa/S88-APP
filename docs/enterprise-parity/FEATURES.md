@@ -46,7 +46,22 @@ Response: `{ rows, lastRow, totalCount? }`. `lastRow` is null until the end of d
 | advanced OR/AND tree | 921 | 763 |
 Reproduce on a throwaway database only: `PGDATABASE=<name containing test/perf/tpl/scratch> npm run perf:grid -- 1000000 --explain` (the script refuses other names).
 
-Tests: `npm run test:grid-query` (54 unit checks incl. injection attempts), `npm run test:grid-integration` (30 checks over HTTP with real login). The integration test and `test:authz-matrix` clone the dev database, which fails while the app is connected; stop the app first, or restore a dump into a scratch database and point `PGDATABASE` at it.
+Tests: `npm run test:grid-query` (63 unit checks incl. injection attempts), `npm run test:grid-integration` (39 checks over HTTP with real login). The integration test and `test:authz-matrix` clone the dev database, which fails while the app is connected; stop the app first, or restore a dump into a scratch database and point `PGDATABASE` at it.
+
+## Set filter  (matrix #6)  — implemented, NOT yet browser-verified
+Code: `frontend/src/gridParity/SetFilter.tsx` (custom AG Grid Community filter component).
+- Checkbox list with search, "Select all" (tri-state; with a search it means "select all results"), value counts and a "(Blanks)" entry.
+- Client mode collects values from the loaded rows. Server mode calls `GET /api/grid/project/:id/instances/distinct?col=&search=&limit=` (allowlisted column, max 500 values, search escaped and bound, same rate limit and timeout).
+- Produces `{filterType: "set", values: [...]}`, which the server's SQL builder turns into `= ANY($n)` (null = blanks).
+- Applied today to the Status column (it previously used `agSetColumnFilter`, an Enterprise filter that does nothing in Community) and to Type, Controller, Hierarchy, Status and Source in Server view. Status now also has a real value, so it sorts too.
+- Limits: when a column has more than 500 distinct values only the first 500 are listed; changing the selection then limits the filter to the listed values (the filter shows a note). Client mode does not narrow the list by other active filters. Set filter on date columns is not supported.
+
+## Server view  (matrix #1 UI)  — implemented, NOT yet browser-verified
+A "Server view" toggle in the Instances toolbar (shown when a project is saved) switches the grid to AG Grid's Infinite Row Model fed by `POST /api/grid/.../query`.
+- Sorting, filtering (text / number / set), quick search and paging run in PostgreSQL; the grid keeps about 30 blocks of 100 rows in memory.
+- Read-only on purpose: it shows saved rows, so inline edit, delete, bulk actions, CSV export and the role pane are hidden. Unsaved edits and the derived Connections / Blocks columns are not shown. Refresh button re-queries.
+- Range selection and clipboard copy work on loaded rows; paste is skipped because the cells are not editable.
+- Excel export of the full result is a later item.
 
 ## Tests
 - Unit (pure logic): `npm run test:unit` in `frontend/` — 6 passing.

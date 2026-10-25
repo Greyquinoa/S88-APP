@@ -88,6 +88,23 @@ async function main() {
         { colId: 'samplingTime', filterType: 'number', type: 'greaterThan', filter: 3400 } ] } ] }, countTotal: true });
     check('advanced nested filter (1 + 5 rows)', r.data.totalCount === 1 + 5, `got ${r.data.totalCount}`);
 
+    // ── distinct values ───────────────────────────────────────────────────────
+    const dUrl = (qs) => `/api/grid/project/${P1}/instances/distinct?${qs}`;
+    r = await c.req('GET', dUrl('col=cmType'));
+    check('distinct: type values with counts', r.status === 200 && r.data.values.length === 2
+      && r.data.values.every((v) => v.count === 125) && r.data.truncated === false, JSON.stringify(r.data));
+    r = await c.req('GET', dUrl('col=instanceName&limit=10'));
+    check('distinct: truncated flag when over limit', r.data.values.length === 10 && r.data.truncated === true);
+    r = await c.req('GET', dUrl('col=instanceName&search=0250'));
+    check('distinct: search narrows', r.data.values.length === 1 && r.data.values[0].value === 'INST_0250');
+    r = await c.req('GET', dUrl('col=controllerName'));
+    check('distinct: joined column incl. null bucket', r.data.values.some((v) => v.value === 'AS01' && v.count === 50) && r.data.values.some((v) => v.value === null));
+    check('distinct: other project values not leaked', !(await c.req('GET', dUrl('col=cmType'))).data.values.some((v) => v.value === 'CM_OTHER'));
+    check('distinct: unknown column -> 400', (await c.req('GET', dUrl('col=bogus'))).status === 400);
+    check('distinct: unknown param -> 400', (await c.req('GET', dUrl('col=cmType&x=1'))).status === 400);
+    check('distinct: limit too big -> 400', (await c.req('GET', dUrl('col=cmType&limit=9999'))).status === 400);
+    check('distinct: no session -> 401', (await anon.req('GET', dUrl('col=cmType'))).status === 401);
+
     // ── hostile input ─────────────────────────────────────────────────────────
     r = await q({ filterModel: { instanceName: { filterType: 'text', type: 'contains', filter: "'; DROP TABLE project_instances; --" } }, countTotal: true });
     check('injection payload value: 200, 0 rows', r.status === 200 && r.data.totalCount === 0);

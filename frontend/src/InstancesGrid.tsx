@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AgGridReact } from "ag-grid-react";
 import type {
   ColDef,
@@ -20,6 +20,9 @@ import "./InstancesGrid.css";
 import ReconciliationStatusRenderer from "./ReconciliationStatusRenderer";
 import { useRangeClipboard } from "./gridParity/useRangeClipboard.ts";
 import RangeStatusBar from "./gridParity/RangeStatusBar.tsx";
+import SetFilter from "./gridParity/SetFilter.tsx";
+import { makeServerDatasource } from "./gridParity/serverDatasource.ts";
+import type { ServerGridApi } from "./gridParity/serverDatasource.ts";
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -101,6 +104,9 @@ interface InstancesGridProps {
   onRunReconciliation?: () => void;
   /** Called when "View Overview" is clicked — opens the reconciliation overview modal. */
   onViewOverview?: () => void;
+  /** When provided, enables the "Server view" toggle: a read-only, SQL-backed view of the
+   *  saved instances that stays fast with very large tables. */
+  serverApi?: ServerGridApi;
 }
 
 // ── Delete button cell renderer ───────────────────────────────────────────────
@@ -295,11 +301,53 @@ export default function InstancesGrid({
   onAddComposite,
   onRunReconciliation,
   onViewOverview,
+  serverApi,
 }: InstancesGridProps) {
   const gridRef = useRef<AgGridReact<InstanceRow>>(null);
   const [quickFilter, setQuickFilter] = useState("");
   const [genConn, setGenConn] = useState(false);
   const [selectedRows, setSelectedRows] = useState<InstanceRow[]>([]);
+
+  // ── Server view (SQL-backed infinite row model) ─────────────────────────────
+  const [serverMode, setServerMode] = useState(false);
+  const [serverTotal, setServerTotal] = useState<number | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
+  const serverApiRef = useRef(serverApi);
+  serverApiRef.current = serverApi;
+  const quickRef = useRef("");
+  quickRef.current = quickFilter;
+  const lastQuickRef = useRef("");
+  const datasource = useMemo(
+    () => makeServerDatasource({
+      api: () => serverApiRef.current,
+      quickFilter: () => quickRef.current,
+      onTotal: setServerTotal,
+      onError: setServerError,
+    }),
+    []
+  );
+
+  // Quick search is sent to the server, so re-query (debounced) when it changes.
+  useEffect(() => {
+    if (!serverMode || lastQuickRef.current === quickFilter) return;
+    const t = window.setTimeout(() => {
+      lastQuickRef.current = quickFilter;
+      gridRef.current?.api?.purgeInfiniteCache();
+    }, 300);
+    return () => window.clearTimeout(t);
+  }, [quickFilter, serverMode]);
+
+  const toggleServerMode = useCallback(() => {
+    setSelectedRows([]);
+    setServerTotal(null);
+    setServerError(null);
+    lastQuickRef.current = quickRef.current;
+    setServerMode((v) => !v);
+  }, []);
+  const refreshServer = useCallback(() => {
+    setServerError(null);
+    gridRef.current?.api?.purgeInfiniteCache();
+  }, []);
 
   // Enterprise-style cell range selection + clipboard (see gridParity/).
   const range = useRangeClipboard<InstanceRow>({
@@ -408,6 +456,41 @@ export default function InstancesGrid({
       }),
     []
   );
+
+  // Server view columns: server field names, read-only, sort/filter run in SQL.
+  const serverColumnDefs = useMemo<ColDef[]>(() => {
+    const distinctOf = (col: string) => ({
+      loadValues: (search: string) => serverApiRef.current!.distinct(col, search, 200),
+    });
+    const set = (headerName: string, field: string, flex = 1) => ({
+      headerName, field, filter: SetFilter, filterParams: distinctOf(field),
+      sortable: true, resizable: true, minWidth: 120, flex,
+    });
+    return [
+      {
+        headerName: "#", colId: "rowNum", valueGetter: (p) => (p.node?.rowIndex ?? 0) + 1,
+        sortable: false, filter: false, resizable: false, width: 64, maxWidth: 64,
+        pinned: "left" as const, suppressHeaderMenuButton: true, headerClass: "ig-header-number",
+      },
+      set("Type", "cmType", 1.5),
+      {
+        headerName: "Instance Name", field: "instanceName", filter: "agTextColumnFilter",
+        floatingFilter: true, sortable: true, resizable: true, minWidth: 160, flex: 2,
+      },
+      {
+        headerName: "Sample MS", field: "samplingTime", filter: "agNumberColumnFilter",
+        floatingFilter: true, sortable: true, resizable: true, minWidth: 110, flex: 0.8,
+      },
+      set("Controller", "controllerName"),
+      {
+        headerName: "User Project", field: "userProject", filter: "agTextColumnFilter",
+        floatingFilter: true, sortable: true, resizable: true, minWidth: 120, flex: 1,
+      },
+      set("Hierarchy", "folderName", 1.5),
+      set("Status", "reconStatus", 0.8),
+      set("Source", "source", 0.7),
+    ];
+  }, []);
 
   // Column definitions
   const columnDefs = useMemo<ColDef<InstanceRow>[]>(
@@ -551,7 +634,9 @@ export default function InstancesGrid({
         colId: "reconStatus",
         editable: false,
         sortable: true,
-        filter: "agSetColumnFilter",
+        filter: SetFilter,
+        valueGetter: (p) =>
+          p.context?.reconciliationDataByInstance?.[p.data?.instanceName ?? ""]?.status ?? "",
         floatingFilter: false,
         resizable: true,
         minWidth: 120,
@@ -649,6 +734,11 @@ export default function InstancesGrid({
     (params: GetRowIdParams<InstanceRow>) => params.data.id,
     []
   );
+  // Server rows carry numeric database ids.
+  const getServerRowId = useCallback(
+    (params: GetRowIdParams<InstanceRow>) => String(params.data.id),
+    []
+  );
 
   const onCellValueChanged = useCallback(
     (e: CellValueChangedEvent<InstanceRow>) => {
@@ -702,7 +792,9 @@ export default function InstancesGrid({
 
         <div className="ig-toolbar-right">
           <span className="ig-count">
-            {selectedRows.length > 0
+            {serverMode
+              ? `${serverTotal === null ? "…" : serverTotal.toLocaleString()} saved ${libLabel[libType] ?? libType} instance${serverTotal === 1 ? "" : "s"}`
+              : selectedRows.length > 0
               ? `${selectedRows.length} of ${rowData.length} selected`
               : `${rowData.length} ${libLabel[libType] ?? libType} instance${rowData.length !== 1 ? "s" : ""}`}
           </span>
@@ -711,6 +803,18 @@ export default function InstancesGrid({
               <i className="ti ti-trash" aria-hidden="true" /> Delete {selectedRows.length}
             </button>
           )}
+          {serverApi && (
+            <button
+              type="button"
+              className={`ig-btn ig-btn-ghost${serverMode ? " ig-btn-active" : ""}`}
+              aria-pressed={serverMode}
+              onClick={toggleServerMode}
+              title="Server view: read-only, filtered and sorted by the database. Built for very large tables."
+            >
+              <i className="ti ti-database" aria-hidden="true" /> Server view
+            </button>
+          )}
+          {!serverMode && (<>
           <button className="ig-btn ig-btn-ghost" onClick={handleExportCsv} title="Export CSV">
             <i className="ti ti-download" aria-hidden="true" /> Export CSV
           </button>
@@ -740,11 +844,26 @@ export default function InstancesGrid({
               <i className="ti ti-layout-grid" aria-hidden="true" /> Add Composite
             </button>
           )}
+          </>)}
         </div>
       </div>
 
+      {serverMode && (
+        <div className="ig-info" role="status">
+          <i className="ti ti-database" aria-hidden="true" />
+          <span>
+            Server view: read-only, read straight from the database (saved instances only). Unsaved edits and the
+            Connections / Blocks columns are not shown.
+          </span>
+          <button type="button" className="ig-btn ig-btn-ghost" onClick={refreshServer}>
+            <i className="ti ti-refresh" aria-hidden="true" /> Refresh
+          </button>
+          {serverError && <span className="ig-info-error" role="alert">{serverError}</span>}
+        </div>
+      )}
+
       {/* Duplicate name warning */}
-      {duplicateNames.size > 0 && (
+      {!serverMode && duplicateNames.size > 0 && (
         <div className="ig-warning">
           <i className="ti ti-alert-triangle" aria-hidden="true" />
           Duplicate instance names: {[...duplicateNames].join(", ")} — each name must be unique.
@@ -754,16 +873,21 @@ export default function InstancesGrid({
       {/* Grid */}
       <div className="ig-grid-wrap" ref={range.wrapRef}>
         <AgGridReact<InstanceRow>
+          key={serverMode ? "server" : "client"}
           ref={gridRef}
           theme={theme}
-          rowData={rowData}
-          columnDefs={columnDefs}
+          rowData={serverMode ? undefined : rowData}
+          columnDefs={serverMode ? serverColumnDefs : columnDefs}
           defaultColDef={defaultColDef}
-          getRowId={getRowId}
+          getRowId={serverMode ? getServerRowId : getRowId}
           context={context}
-          quickFilterText={quickFilter}
+          rowModelType={serverMode ? "infinite" : undefined}
+          datasource={serverMode ? datasource : undefined}
+          cacheBlockSize={100}
+          maxBlocksInCache={30}
+          quickFilterText={serverMode ? undefined : quickFilter}
           onCellValueChanged={onCellValueChanged}
-          onRowClicked={onRowClicked}
+          onRowClicked={serverMode ? undefined : onRowClicked}
           onSortChanged={range.onViewChanged}
           onFilterChanged={range.onViewChanged}
           onColumnMoved={range.onColumnsChanged}
@@ -773,7 +897,7 @@ export default function InstancesGrid({
           getRowStyle={getRowStyle}
           stopEditingWhenCellsLoseFocus
           singleClickEdit={false}
-          rowSelection={{ mode: "multiRow", checkboxes: true }}
+          rowSelection={serverMode ? undefined : { mode: "multiRow", checkboxes: true }}
           suppressRowClickSelection={false}
           suppressCellFocus={false}
           animateRows={false}

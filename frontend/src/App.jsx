@@ -33,6 +33,7 @@ import StepSfcImport from "./StepSfcImport.jsx";
 import ReconciliationOverviewModal from "./ReconciliationOverviewModal.jsx";
 import StepHWConfig from "./StepHWConfig.jsx";
 import InstancesGrid from "./InstancesGrid.tsx";
+import { queryGrid, getGridDistinct } from './api.js';
 import SignalMappingModal from "./SignalMappingModal.jsx";
 import ExportPreviewModal from "./ExportPreviewModal.jsx";
 import UnitConnectionsEditor from "./UnitConnectionsEditor.jsx";
@@ -108,6 +109,11 @@ export default function App() {
   const [unitTypes, setUnitTypes]           = useState([]);   // global library list
   const [unitInstances, setUnitInstances]   = useState([]);   // per-project
   const [savedProjectId, setSavedProjectId] = useState(null); // DB id of current project
+  // Server-backed Instances grid (read-only "Server view"); stable identity so the grid datasource is not rebuilt each render.
+  const gridServerApi = useMemo(() => (savedProjectId ? {
+    query: (body) => queryGrid(savedProjectId, 'instances', body),
+    distinct: (col, search, limit) => getGridDistinct(savedProjectId, 'instances', col, search, limit),
+  } : undefined), [savedProjectId]);
   // { groups, skipped, ambiguous, totalRows, ioImportId, hardwareMappings } handed off
   // from the unified IO screen; `groups` is one entry per controller the rows split across.
   const [pendingHwMapping, setPendingHwMapping] = useState(null);
@@ -4749,6 +4755,7 @@ function InstanceTab({ libType, label, instances, cmtProfiles, userProjects, hwC
           )}
           <InstancesGrid
             libType={libType}
+            serverApi={gridServerApi}
             rowData={tabInstances}
             cmtProfiles={cmtProfiles}
             userProjects={userProjects}

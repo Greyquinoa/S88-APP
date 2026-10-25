@@ -1125,3 +1125,14 @@ export async function exportSfcPhases(projectId, ids) {
 export async function exportSfcPhase(phaseId) {
   return downloadFrom(`${BASE}/sfc-import/phases/${phaseId}/export`, `sfc-phase-${phaseId}.xml`);
 }
+
+// ── Grid server mode (enterprise-parity) ──────────────────────────────────────
+export async function queryGrid(projectId, dataset, body) {
+  return request('POST', `/grid/project/${projectId}/${dataset}/query`, body);
+}
+
+export async function getGridDistinct(projectId, dataset, col, search = '', limit = 200) {
+  const qs = new URLSearchParams({ col, limit: String(limit) });
+  if (search) qs.set('search', search);
+  return request('GET', `/grid/project/${projectId}/${dataset}/distinct?${qs}`);
+}
