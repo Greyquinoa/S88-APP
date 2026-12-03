@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import UserMenu from './auth/UserMenu';
-import { BookMarked, FileText, FolderTree, Cpu, Boxes, BookOpenCheck, Home, ArrowDownToLine, LayoutPanelTop, Workflow } from 'lucide-react';
+import { BookMarked, FileText, FolderTree, Cpu, Boxes, BookOpenCheck, Home, ArrowDownToLine, LayoutPanelTop, Workflow, HelpCircle } from 'lucide-react';
 
 // Set to link the sidebar brand back to the landing page; renders as plain
 // text/image (today's behavior) when unset.
@@ -44,6 +44,22 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
             >
               <i className="ti ti-chevron-left" />
             </button>
+          </div>
+
+          <div
+            title={projectName || 'No project selected'}
+            style={{
+              padding: '0.5rem 1rem',
+              borderBottom: '1px solid #E5E7EB',
+              fontSize: '0.8125rem',
+              fontWeight: 500,
+              color: projectName ? '#047857' : '#9CA3AF',
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+            }}
+          >
+            {projectName || 'No project selected'}
           </div>
 
           {/* Navigation list */}
@@ -100,6 +116,19 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
               <div style={{ color: '#111827', fontWeight: 500 }}>{instanceCount}</div>
             </div>
           </div>
+          <div style={{ padding: '0 1rem 1rem 1rem', borderTop: '1px solid #E5E7EB', display: 'flex', gap: '0.75rem' }}>
+            <a
+              href="http://localhost:3001/docs/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-nav-item"
+              style={{ gap: '0.5rem', justifyContent: 'flex-start', width: '100%', marginBottom: 0 }}
+              title="User Guide"
+            >
+              <HelpCircle size={18} style={{ flexShrink: 0 }} />
+              <span>Help</span>
+            </a>
+          </div>
           <UserMenu />
         </div>
       )}
@@ -133,6 +162,18 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
             ))}
 
             <div style={{ flex: 1 }} />
+
+            {/* Help link */}
+            <a
+              href="http://localhost:3001/docs/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="sidebar-rail-item"
+              title="User Guide"
+              style={{ marginBottom: '1rem' }}
+            >
+              <HelpCircle size={20} />
+            </a>
 
             <UserMenu compact />
 

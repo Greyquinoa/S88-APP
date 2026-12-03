@@ -29,7 +29,7 @@ async function executeWorkflow(db, { importId, projectId, functionMapId }, onPro
     // the internal field name is a VALUE, not a key. Unified configs additionally
     // nest this under `.instance` alongside a sibling `.hardware` map.
     const mappings = parsed.instance || parsed;
-    const mappedFields = new Set(Object.values(mappings));
+    const mappedFields = new Set(Object.values(mappings).flat());
 
     // column_map_id gets overwritten with a transient instance-only config by the
     // "Import Instances" step (see io.js handleImportInstances / apply-column-map),

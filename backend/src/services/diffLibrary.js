@@ -388,6 +388,26 @@ function _diffCompositeFields(oldComp, newComp) {
     });
   }
 
+  // Valve sequencing (IEMT_SEQ): option flags + per-mode steps. Reported as
+  // plain FIELD_CHANGED entries so the existing review UI renders them as-is.
+  for (const f of ['seq_enabled', 'seq_allow_parallel', 'seq_gaps_error']) {
+    if (!!oldComp[f] !== !!newComp[f]) {
+      changes.push({ type: 'FIELD_CHANGED', field: f, oldVal: !!oldComp[f], newVal: !!newComp[f] });
+    }
+  }
+  const seqText = modes => (modes || [])
+    .map(m => {
+      const set = Object.entries(m.steps || {}).filter(([, s]) => Number(s) > 0)
+        .sort((a, b) => a[1] - b[1]).map(([col, s]) => `${col}=${s}`);
+      return set.length ? `Mode ${m.mode_nr}: ${set.join(', ')}` : null;
+    })
+    .filter(Boolean).join('; ');
+  const oldSeq = seqText(oldComp.matrixModes);
+  const newSeq = seqText(newComp.matrixModes);
+  if (oldSeq !== newSeq) {
+    changes.push({ type: 'FIELD_CHANGED', field: 'valve_sequence', oldVal: oldSeq, newVal: newSeq });
+  }
+
   return changes;
 }
 

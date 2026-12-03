@@ -3,6 +3,7 @@
 const express = require('express');
 const { getDb } = require('../db');
 const { recordAudit } = require('../services/auditLog');
+const { validateSequence, resolveSeqLimits, SEQ_BLOCK } = require('../services/valveSequence.mjs');
 const router = express.Router({ mergeParams: true });
 
 // Tab location shown in the audit log — composites with is_matrix live under
@@ -39,7 +40,7 @@ function describeCompositeChanges(oldDetail, newMembers, newIsMatrix, newMatrixC
     // Matrix modes — identity is mode_nr, since mode_name is often blank
     const oldModes = oldDetail.is_matrix ? oldDetail.matrixModes : [];
     const newModesArr = newIsMatrix ? newMatrixModes.map((m, i) => ({
-      mode_nr: m.mode_nr ?? i, mode_name: m.mode_name ?? '', cells: m.cells || {},
+      mode_nr: m.mode_nr ?? i, mode_name: m.mode_name ?? '', cells: m.cells || {}, steps: m.steps || {},
     })) : [];
     const oldModeByNr = new Map(oldModes.map(m => [m.mode_nr, m]));
     const newModeByNr = new Map(newModesArr.map(m => [m.mode_nr, m]));
@@ -65,10 +66,65 @@ function describeCompositeChanges(oldDetail, newMembers, newIsMatrix, newMatrixC
           sentences.push(`${modeLabel(nm)} / ${col} changed from ${ov} to ${nv}`);
         }
       }
+
+      // Valve sequence step changes (IEMT_SEQ)
+      const oldSteps = om.steps || {};
+      const newSteps = nm.steps || {};
+      for (const col of new Set([...Object.keys(oldSteps), ...Object.keys(newSteps)])) {
+        const os = Number(oldSteps[col]) || 0;
+        const ns = Number(newSteps[col]) || 0;
+        if (os !== ns) sentences.push(`${modeLabel(nm)} / ${col} sequence step changed from ${os} to ${ns}`);
+      }
     }
   }
 
   return sentences;
+}
+
+// Audit sentences for the three IEMT_SEQ option flags.
+function describeSeqFlagChanges(oldFlags, newFlags) {
+  const labels = { seq_enabled: 'Valve sequencing', seq_allow_parallel: 'Allow parallel steps', seq_gaps_error: 'Sequence gaps are errors' };
+  return Object.entries(labels)
+    .filter(([k]) => !!oldFlags[k] !== !!newFlags[k])
+    .map(([k, label]) => `${label} ${newFlags[k] ? 'enabled' : 'disabled'}`);
+}
+
+// IEMT_SEQ array limits for a project, read from its library block definitions
+// (IEMT_SEQ if imported, else IEMT_MTX's ModeXX slots). Never hardcoded.
+async function loadSeqLimits(db, projectId) {
+  const varsOf = async blockName => (await db.prepare(`
+    SELECT v.name FROM lib_variables v
+    JOIN lib_blocks b    ON b.id = v.block_id
+    JOIN lib_cm_types c  ON c.id = b.cm_type_id
+    WHERE b.name = ? AND c.project_id = ?
+  `).all(blockName, projectId)).map(r => r.name);
+  return resolveSeqLimits({ seqVars: await varsOf(SEQ_BLOCK), mtxVars: await varsOf('IEMT_MTX') });
+}
+
+// Normalises the three option flags from a request body.
+function seqFlagsFrom(body) {
+  return {
+    seq_enabled:        !!body?.seq_enabled,
+    seq_allow_parallel: !!body?.seq_allow_parallel,
+    seq_gaps_error:     !!body?.seq_gaps_error,
+  };
+}
+
+// Server-side guard: an enabled sequence with errors is rejected on save, so
+// generation never sees invalid IEMT_SEQ data. Returns null when OK.
+async function sequenceSaveError(db, projectId, isMatrix, flags, matrixColumns, matrixModes) {
+  if (!isMatrix || !flags.seq_enabled) return null;
+  const columns = matrixColumns.map(c => (c || '').trim()).filter(Boolean);
+  const result = validateSequence(
+    { columns, modes: matrixModes.map((m, i) => ({ mode_nr: m.mode_nr ?? i, mode_name: m.mode_name, steps: m.steps || {} })) },
+    { allowParallel: flags.seq_allow_parallel, gapsAreErrors: flags.seq_gaps_error },
+    await loadSeqLimits(db, projectId),
+  );
+  if (!result.errors.length) return null;
+  return {
+    error: `Valve sequence has ${result.errors.length} error(s): ${result.errors[0].message}`,
+    issues: result.issues,
+  };
 }
 
 // ── GET /api/projects/:projectId/composite-cm-types ───────────────────────────
@@ -148,10 +204,11 @@ router.get('/:id', async (req, res) => {
       ).all(m.id);
       const cellMap = {};
       for (const c of cells) cellMap[c.column_name] = c.value;
-      matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, sort_order: m.sort_order, cells: cellMap });
+      matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, sort_order: m.sort_order, cells: cellMap, steps: await _loadSteps(db, m.id) });
     }
 
-    res.json({ ...comp, members, connections, matrixColumns, matrixModes });
+    const seqLimits = comp.is_matrix ? await loadSeqLimits(db, req.params.projectId) : null;
+    res.json({ ...comp, members, connections, matrixColumns, matrixModes, seqLimits });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -164,11 +221,15 @@ router.post('/', async (req, res) => {
     const db = getDb();
     const { name, description, is_matrix, members = [], connections = [], matrixColumns = [], matrixModes = [] } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
+    const seqFlags = seqFlagsFrom(req.body);
+    const seqErr = await sequenceSaveError(db, req.params.projectId, !!is_matrix, seqFlags, matrixColumns, matrixModes);
+    if (seqErr) return res.status(400).json(seqErr);
 
     const result = await db.transaction(async () => {
       const row = await db.prepare(
-        'INSERT INTO composite_cm_types (project_id, name, description, is_matrix) VALUES (?, ?, ?, ?)'
-      ).run(req.params.projectId, name.trim(), description?.trim() || '', !!is_matrix);
+        'INSERT INTO composite_cm_types (project_id, name, description, is_matrix, seq_enabled, seq_allow_parallel, seq_gaps_error) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      ).run(req.params.projectId, name.trim(), description?.trim() || '', !!is_matrix,
+        seqFlags.seq_enabled, seqFlags.seq_allow_parallel, seqFlags.seq_gaps_error);
       const compId = row.lastInsertRowid;
       await _insertMembers(db, compId, members);
       await _insertConnections(db, compId, connections);
@@ -203,17 +264,21 @@ router.post('/', async (req, res) => {
 router.put('/:id', async (req, res) => {
   try {
     const db = getDb();
-    const comp = await db.prepare('SELECT id, name, is_matrix FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
+    const comp = await db.prepare('SELECT id, name, is_matrix, seq_enabled, seq_allow_parallel, seq_gaps_error FROM composite_cm_types WHERE id = ? AND project_id = ?').get(req.params.id, req.params.projectId);
     if (!comp) return res.status(404).json({ error: 'Not found' });
 
     const { name, description, is_matrix, members = [], connections = [], matrixColumns = [], matrixModes = [] } = req.body || {};
     if (!name?.trim()) return res.status(400).json({ error: 'name is required' });
+    const seqFlags = seqFlagsFrom(req.body);
+    const seqErr = await sequenceSaveError(db, req.params.projectId, !!is_matrix, seqFlags, matrixColumns, matrixModes);
+    if (seqErr) return res.status(400).json(seqErr);
 
     const oldDetail = await _loadCompositeDetail(db, comp);
 
     await db.transaction(async () => {
-      await db.prepare('UPDATE composite_cm_types SET name=?, description=?, is_matrix=? WHERE id=?')
-        .run(name.trim(), description?.trim() || '', !!is_matrix, comp.id);
+      await db.prepare('UPDATE composite_cm_types SET name=?, description=?, is_matrix=?, seq_enabled=?, seq_allow_parallel=?, seq_gaps_error=? WHERE id=?')
+        .run(name.trim(), description?.trim() || '', !!is_matrix,
+          seqFlags.seq_enabled, seqFlags.seq_allow_parallel, seqFlags.seq_gaps_error, comp.id);
       await db.prepare('DELETE FROM composite_cm_members WHERE composite_id = ?').run(comp.id);
       await db.prepare('DELETE FROM composite_cm_connections WHERE composite_id = ?').run(comp.id);
       await _deleteMatrixData(db, comp.id);
@@ -224,7 +289,10 @@ router.put('/:id', async (req, res) => {
         await _insertMatrixModes(db, comp.id, matrixModes);
       }
 
-      const changeSentences = describeCompositeChanges(oldDetail, members, !!is_matrix, matrixColumns, matrixModes);
+      const changeSentences = [
+        ...describeCompositeChanges(oldDetail, members, !!is_matrix, matrixColumns, matrixModes),
+        ...describeSeqFlagChanges(comp, seqFlags),
+      ];
       const description2 = changeSentences.length
         ? `Composite CM type '${name.trim()}': ${changeSentences.join('; ')}`
         : `Composite CM type '${name.trim()}' updated`;
@@ -302,7 +370,7 @@ async function _loadCompositeDetail(db, comp) {
     ).all(m.id);
     const cellMap = {};
     for (const c of cells) cellMap[c.column_name] = c.value;
-    matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, cells: cellMap });
+    matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, cells: cellMap, steps: await _loadSteps(db, m.id) });
   }
 
   return { is_matrix: true, matrixColumns, matrixModes };
@@ -335,6 +403,9 @@ async function _insertMatrixModes(db, compId, modes) {
   const cellStmt = db.prepare(
     'INSERT INTO composite_matrix_cells (mode_id, column_name, value) VALUES (?, ?, ?)'
   );
+  const stepStmt = db.prepare(
+    'INSERT INTO composite_matrix_steps (mode_id, column_name, step) VALUES (?, ?, ?)'
+  );
   for (let i = 0; i < modes.length; i++) {
     const m = modes[i];
     const row = await modeStmt.run(compId, m.mode_nr ?? i, m.mode_name ?? '', i);
@@ -343,7 +414,22 @@ async function _insertMatrixModes(db, compId, modes) {
     for (const [col, val] of Object.entries(cells)) {
       if (col?.trim()) await cellStmt.run(modeId, col.trim(), parseInt(val) || 0);
     }
+    // Valve sequence steps (IEMT_SEQ) — only non-zero steps are stored; a
+    // missing row reads back as 0 ("not in sequence").
+    for (const [col, val] of Object.entries(m.steps || {})) {
+      const step = parseInt(val) || 0;
+      if (col?.trim() && step !== 0) await stepStmt.run(modeId, col.trim(), step);
+    }
   }
+}
+
+async function _loadSteps(db, modeId) {
+  const rows = await db.prepare(
+    'SELECT column_name, step FROM composite_matrix_steps WHERE mode_id = ?'
+  ).all(modeId);
+  const steps = {};
+  for (const r of rows) steps[r.column_name] = r.step;
+  return steps;
 }
 
 async function _insertConnections(db, compId, connections) {
@@ -444,6 +530,8 @@ module.exports._insertConnections = _insertConnections;
 module.exports._insertMatrixColumns = _insertMatrixColumns;
 module.exports._insertMatrixModes = _insertMatrixModes;
 module.exports._deleteMatrixData = _deleteMatrixData;
+module.exports._loadSteps = _loadSteps;
+module.exports.loadSeqLimits = loadSeqLimits;
 
 // Fetch one composite with full detail (members, connections, matrix data).
 // Same shape as GET /:id — extracted so it can be reused by library export.
@@ -500,7 +588,7 @@ async function getCompositeDetail(db, compositeId) {
     ).all(m.id);
     const cellMap = {};
     for (const c of cells) cellMap[c.column_name] = c.value;
-    matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, sort_order: m.sort_order, cells: cellMap });
+    matrixModes.push({ id: m.id, mode_nr: m.mode_nr, mode_name: m.mode_name, sort_order: m.sort_order, cells: cellMap, steps: await _loadSteps(db, m.id) });
   }
 
   return { ...comp, members, connections, matrixColumns, matrixModes };

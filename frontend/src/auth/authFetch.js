@@ -17,6 +17,28 @@ export const setUnauthorizedHandler = (fn) => { onUnauthorized = fn; };
 const isApiUrl = (url) => typeof url === 'string' &&
   (url.startsWith('/api/') || (API_BASE && url.startsWith(`${API_BASE}/api/`)));
 
+async function isBadCsrf(res) {
+  try { return (await res.clone().json())?.code === 'bad_csrf'; } catch { return false; }
+}
+
+// Re-reads the current session's CSRF token. Returns true if a token was obtained.
+let refreshing = null;
+export function refreshCsrfToken() {
+  if (!refreshing) {
+    refreshing = window.fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' })
+      .then(async (r) => {
+        if (!r.ok) return false;
+        const d = await r.json();
+        if (!d?.csrfToken) return false;
+        setCsrfToken(d.csrfToken);
+        return true;
+      })
+      .catch(() => false)
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
 export function installAuthFetch() {
   if (window.__authFetchInstalled) return;
   window.__authFetchInstalled = true;
@@ -30,7 +52,14 @@ export function installAuthFetch() {
     const headers = new Headers(init.headers || (typeof input !== 'string' ? input.headers : undefined));
     if (!SAFE.has(method) && csrfToken) headers.set('X-CSRF-Token', csrfToken);
 
-    const res = await original(input, { ...init, headers, credentials: 'include' });
+    let res = await original(input, { ...init, headers, credentials: 'include' });
+    // Stale CSRF token (session replaced by a login in another tab, or token lost on
+    // hot-reload): fetch the current one and retry once. Only for string URLs, since a
+    // Request object's body can't be re-sent.
+    if (res.status === 403 && !SAFE.has(method) && typeof input === 'string' && await isBadCsrf(res) && await refreshCsrfToken()) {
+      headers.set('X-CSRF-Token', csrfToken);
+      res = await original(input, { ...init, headers, credentials: 'include' });
+    }
     // A 401 anywhere (except the login attempt itself) means the session is gone.
     if (res.status === 401 && !url.includes('/api/auth/login')) onUnauthorized();
     return res;

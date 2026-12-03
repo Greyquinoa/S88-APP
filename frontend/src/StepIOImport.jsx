@@ -108,7 +108,7 @@ if (typeof window !== 'undefined') {
 }
 import { AllCommunityModule, ModuleRegistry, themeQuartz } from 'ag-grid-community';
 import {
-  uploadIOList, reimportIOList, listIOImports, deleteIOImport,
+  uploadIOList, reimportIOList, getIOImportSheets, switchIOImportSheet, listIOImports, deleteIOImport,
   getIOHeaders, getIOPreview, getIOTags, patchIOTag, approveAllIOTags, rejectIOTag,
   getIOColumnMaps, createIOColumnMap, updateIOColumnMap, deleteIOColumnMap, applyIOColumnMap,
   setIOSourceColumnMap,
@@ -335,12 +335,42 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
     setPreview(null);
     setBusy(true);
     try {
-      const r = await uploadIOList(projectId, f, selSheet || null, null);
+      // A new file always opens on its first sheet; the user can switch afterwards.
+      const r = await uploadIOList(projectId, f, null, null);
       setAvailSheets(r.sheets || []);
+      setSelSheet(r.sheet || '');
       // importId must be present — the grid's datasource pages against it.
       setPreview({ ...r, importId: r.importId });
       onImported(r.importId);
     } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+
+  // Sheet picker for the selected import: the server keeps the uploaded workbook, so the
+  // list is available after a reload / sidebar re-open too (empty for imports made
+  // before file storage existed — no picker then).
+  useEffect(() => {
+    if (!selectedImportId) { setAvailSheets([]); setSelSheet(''); return; }
+    let cancelled = false;
+    getIOImportSheets(selectedImportId)
+      .then(r => { if (!cancelled) { setAvailSheets(r.sheets || []); setSelSheet(r.sheet || ''); } })
+      .catch(() => { if (!cancelled) setAvailSheets([]); });
+    return () => { cancelled = true; };
+  }, [selectedImportId]);
+
+  // Re-parse another sheet of the stored workbook into the same import record.
+  async function handleSheetChange(sheet) {
+    const importId = preview?.importId || selectedImportId;
+    if (!importId || !sheet || sheet === selSheet) return;
+    const prevSheet = selSheet;
+    setSelSheet(sheet);
+    setBusy(true);
+    try {
+      const r = await switchIOImportSheet(importId, sheet);
+      setAvailSheets(r.sheets || availSheets);
+      setPreview({ ...r, importId });
+      onImported(importId);   // headers differ per sheet, so don't preserve the old ones
+    } catch (e) { setSelSheet(prevSheet); setError(e.message); }
     finally { setBusy(false); }
   }
 
@@ -350,6 +380,8 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
     setPreview(null);
     try {
       const r = await reimportIOList(reimportId, f);
+      setAvailSheets(r.sheets || []);
+      setSelSheet(r.sheet || '');
       // The reimport response carries no importId; the grid's datasource needs it.
       setPreview({ ...r, importId: reimportId });
       onImported(reimportId, { preserveHeaders: true });
@@ -532,9 +564,8 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, position: 'absolute', right: 0 }}>
                   <label style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
                       letterSpacing: '0.04em', color: 'var(--color-text-secondary)' }}>Sheet</label>
-                  <select value={selSheet} onChange={e => setSelSheet(e.target.value)}
+                  <select value={selSheet} onChange={e => handleSheetChange(e.target.value)} disabled={busy}
                     className="io-upload-select" style={{ ...inputSx, width: 160, cursor: 'pointer' }}>
-                    <option value="">(first sheet)</option>
                     {availSheets.map(sheet => <option key={sheet} value={sheet}>{sheet}</option>)}
                   </select>
                 </div>
@@ -707,15 +738,16 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
 
     // Remove old mapping for this field (find and delete the column that mapped to this field)
     for (const [col, f] of Object.entries(newMappings)) {
-      if (f === field) {
-        delete newMappings[col];
-        break;
-      }
+      const rest = [].concat(f).filter(x => x !== field);
+      if (rest.length === [].concat(f).length) continue;
+      if (rest.length === 0) delete newMappings[col];
+      else newMappings[col] = rest.length === 1 ? rest[0] : rest;
     }
 
-    // Add new mapping if a column was selected
+    // Add new mapping if a column was selected (a column may feed several fields)
     if (header) {
-      newMappings[header] = field;
+      const next = [...(newMappings[header] ? [].concat(newMappings[header]) : []), field];
+      newMappings[header] = next.length === 1 ? next[0] : next;
     }
 
     setDraft(d => ({ ...d, mappings: newMappings }));
@@ -729,8 +761,8 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
   // Invert mappings for display: field → column
   const fieldToColumn = draft ? {} : {};
   if (draft) {
-    for (const [col, field] of Object.entries(draft.mappings)) {
-      fieldToColumn[field] = col;
+    for (const [col, fields] of Object.entries(draft.mappings)) {
+      for (const field of [].concat(fields)) fieldToColumn[field] = col;
     }
   }
 

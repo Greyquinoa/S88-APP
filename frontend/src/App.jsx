@@ -50,6 +50,9 @@ import OwnerBanner from "./auth/OwnerBanner.jsx";
 import { GlobalLoadingProvider } from "./LoadingContext.jsx";
 import Nimbus from "./components/Nimbus/Nimbus";
 import UserProjectConfigModal from "./UserProjectConfigModal.jsx";
+import ValveSequenceEditor from "./ValveSequenceEditor.jsx";
+import { validateSequence, parseStep } from "./valveSequence.js";
+import { buildMatrixCsv, downloadCsv, parseMatrixCsv, readFileText } from "./matrixCsv.js";
 import { ROUTE_TO_STEP, STEP_TO_ROUTE } from './routes.js';
 
 const STEPS = ["Projects", "IO Import", "EPH/EM Import", "Library", "Unit Types", "Hierarchy", "Instances", "HW Config", "Generate", "SFC"];
@@ -2451,13 +2454,16 @@ function ModeCommandsPanel({ valveCommands, onValveCommandsChange }) {
 }
 
 // ── Composite CM Types sub-tab ────────────────────────────────────────────────
-const EMPTY_COMPOSITE = { name: "", description: "", members: [], is_matrix: false, matrixColumns: [], matrixModes: [] };
+const EMPTY_COMPOSITE = { name: "", description: "", members: [], is_matrix: false, matrixColumns: [], matrixModes: [],
+  seq_enabled: false, seq_allow_parallel: false, seq_gaps_error: false };
 const EMPTY_MEMBER    = { cm_type_name: "", hierarchy_folder: "", name_prefix: "", name_suffix: "", scope: "unit", roles: {} };
 
 function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valveCommands, projectId }) {
   const [composites, setComposites]   = useState([]);
   const [selectedId, setSelectedId]   = useState(null);
   const [editing, setEditing]         = useState(null);   // draft being edited
+  // IEMT_SEQ array limits from the project's library block definitions (from GET detail)
+  const [seqLimits, setSeqLimits]     = useState(null);
   const [busy, setBusy]               = useState(false);
   const [localErr, setLocalErr]       = useState("");
   // Cache of valid vars per cm type name: { [cmTypeName]: { inputs: [], outputs: [] } }
@@ -2568,6 +2574,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
   function startNew() {
     setSelectedId(null);
     setEditing({ ...EMPTY_COMPOSITE, members: [], connections: [], matrixColumns: [], matrixModes: [] });
+    setSeqLimits(null);
     setWire({ type: "interconnection", fromIdx: "", fromVar: "", toIdx: "", toVar: "", staticValue: "", valueMode: "static", column: "", prefix: "", suffix: "" });
     setIoWire({ memberIdx: "", paramKey: "", suffix: "", prefix: "", required: true });
     setIoErr("");
@@ -2641,8 +2648,13 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
             mode_nr:   m.mode_nr,
             mode_name: m.mode_name,
             cells:     m.cells || {},
+            steps:     m.steps || {},
           })),
+          seq_enabled:        !!detail.seq_enabled,
+          seq_allow_parallel: !!detail.seq_allow_parallel,
+          seq_gaps_error:     !!detail.seq_gaps_error,
         });
+        setSeqLimits(detail.seqLimits || null);
         await ensureValidVars(members.map(m => m.cm_type_name).filter(Boolean));
         await loadIoRulesForMembers(members);
     } catch (e) { setLocalErr(e.message); }
@@ -2656,6 +2668,16 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
     if (editing.is_matrix) {
         if (!editing.matrixColumns?.length) { setLocalErr("Add at least one valve column"); return; }
         if (!editing.matrixModes?.length) { setLocalErr("Add at least one mode row"); return; }
+        if (editing.seq_enabled) {
+          const seqCheck = validateSequence(
+            { columns: editing.matrixColumns, modes: editing.matrixModes },
+            { allowParallel: !!editing.seq_allow_parallel, gapsAreErrors: !!editing.seq_gaps_error },
+            seqLimits || {});
+          if (seqCheck.errors.length) {
+            setLocalErr(`Valve sequence: ${seqCheck.errors[0].message}${seqCheck.errors.length > 1 ? ` (+${seqCheck.errors.length - 1} more)` : ""}`);
+            return;
+          }
+        }
     }
 
     setBusy(true);
@@ -2668,7 +2690,17 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
           members:       editing.members,
           connections:   editing.connections || [],
           matrixColumns: editing.is_matrix ? (editing.matrixColumns || []) : [],
-          matrixModes:   editing.is_matrix ? (editing.matrixModes || []) : [],
+          // Steps are edited as raw text; send validated integers only
+          matrixModes:   editing.is_matrix ? (editing.matrixModes || []).map(m => ({
+            ...m,
+            steps: Object.fromEntries(Object.entries(m.steps || {})
+              .map(([col, raw]) => [col, parseStep(raw)])
+              .filter(([, p]) => p.ok && p.value !== 0)
+              .map(([col, p]) => [col, p.value])),
+          })) : [],
+          seq_enabled:        !!editing.is_matrix && !!editing.seq_enabled,
+          seq_allow_parallel: !!editing.seq_allow_parallel,
+          seq_gaps_error:     !!editing.seq_gaps_error,
         };
         if (selectedId) {
           await updateCompositeCmType(projectId, selectedId, payload);
@@ -3204,7 +3236,13 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                           cells[val] = cells[oldName];
                           delete cells[oldName];
                         }
-                        return { ...m, cells };
+                        // Valve sequence steps follow the valve's name too
+                        const steps = { ...(m.steps || {}) };
+                        if (oldName && steps[oldName] !== undefined) {
+                          steps[val] = steps[oldName];
+                          delete steps[oldName];
+                        }
+                        return { ...m, cells, steps };
                       });
                       return { ...p, matrixColumns, matrixModes };
                     });
@@ -3216,7 +3254,9 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                       const matrixModes = (p.matrixModes || []).map(m => {
                         const cells = { ...m.cells };
                         delete cells[colName];
-                        return { ...m, cells };
+                        const steps = { ...(m.steps || {}) };
+                        delete steps[colName];
+                        return { ...m, cells, steps };
                       });
                       return { ...p, matrixColumns, matrixModes };
                     });
@@ -3254,89 +3294,35 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                   const borderH = "0.5px solid var(--color-border-tertiary)";
 
                   function exportCsv() {
-                    const SEP = ",";
-                    const esc = v => {
-                      const s = String(v);
-                      return /[,"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-                    };
-                    // "sep=," as first line tells Excel which delimiter to use regardless of locale.
-                    // Mode headers formatted as "Nr. Name" — plain text, no colon, easy to read in Excel.
-                    const hdr = [esc("CM \\ Mode"), ...modes.map(m => esc(`${m.mode_nr ?? m.mode_nr}. ${m.mode_name ?? ""}`))];
-                    const dataRows = columns.map(colName => [
-                      esc(colName),
-                      ...modes.map(m => esc((m.cells || {})[colName] ?? 0)),
-                    ]);
-                    // UTF-8 BOM (﻿) makes Excel open without the encoding/import dialog
-                    const csv = "﻿" + [`sep=${SEP}`, hdr, ...dataRows].map(r =>
-                      Array.isArray(r) ? r.join(SEP) : r
-                    ).join("\r\n");
-                    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement("a");
-                    a.href = url; a.download = `${editing.name || "matrix"}.csv`;
-                    a.click();
-                    URL.revokeObjectURL(url);
+                    const csv = buildMatrixCsv(columns, modes, (m, colName) => (m.cells || {})[colName] ?? 0);
+                    downloadCsv(csv, `${editing.name || "matrix"}.csv`);
                   }
 
-                  function importCsv(file) {
-                    const reader = new FileReader();
-                    reader.onload = e => {
-                      // Strip BOM if present, normalise line endings
-                      let text = e.target.result.replace(/^﻿/, "");
-                      text = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
-
-                      // Auto-detect separator from the first line (handles locales that save with ;)
-                      const firstLine = text.split("\n")[0] || "";
-                      const SEP = firstLine.includes(";") && !firstLine.includes(",") ? ";" : ",";
-
-                      const parseRow = line => {
-                        const cells = []; let cur = ""; let inQ = false;
-                        for (let i = 0; i < line.length; i++) {
-                          const ch = line[i];
-                          if (inQ) {
-                            if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
-                            else if (ch === '"') { inQ = false; }
-                            else cur += ch;
-                          } else {
-                            if (ch === '"') { inQ = true; }
-                            else if (ch === SEP) { cells.push(cur.trim()); cur = ""; }
-                            else cur += ch;
-                          }
-                        }
-                        cells.push(cur.trim());
-                        return cells;
-                      };
-
-                      let lines = text.split("\n").filter(l => l.trim());
-                      // Skip "sep=X" hint line if present
-                      if (lines.length && /^sep=/i.test(lines[0])) lines = lines.slice(1);
-                      if (lines.length < 2) return;
-
-                      const headerCells = parseRow(lines[0]);
-                      // headerCells[0] = corner cell (ignored). Rest = mode headers "Nr. Name"
-                      // Accepts: "1. Auto", "1:Auto", "1 - Auto", or bare "Auto"
-                      const newModes = headerCells.slice(1).map((h, i) => {
-                        const m = h.match(/^(\d+)[.\-: ]+(.*)$/);
-                        const nr = m ? (parseInt(m[1]) || i + 1) : i + 1;
-                        const name = m ? m[2].trim() : h.trim();
-                        return { mode_nr: nr, mode_name: name, cells: {} };
+                  async function importCsv(file) {
+                    const parsed = parseMatrixCsv(await readFileText(file));
+                    if (!parsed) return;
+                    const newModes = parsed.modes.map(m => ({ ...m, cells: {} }));
+                    const newColumns = [];
+                    for (const row of parsed.rows) {
+                      newColumns.push(row.name);
+                      newModes.forEach((m, mi) => {
+                        const v = parseInt(row.values[mi]);
+                        m.cells[row.name] = isNaN(v) ? 0 : v;
                       });
-
-                      const newColumns = [];
-                      for (let ri = 1; ri < lines.length; ri++) {
-                        const cells = parseRow(lines[ri]);
-                        const cmName = cells[0] || "";
-                        if (!cmName) continue;
-                        newColumns.push(cmName);
-                        newModes.forEach((m, mi) => {
-                          const raw = cells[mi + 1] ?? "";
-                          const v = parseInt(raw);
-                          m.cells[cmName] = isNaN(v) ? 0 : v;
-                        });
-                      }
-                      setEditing(p => ({ ...p, matrixColumns: newColumns, matrixModes: newModes }));
-                    };
-                    reader.readAsText(file, "UTF-8");
+                    }
+                    // Keep existing sequence steps for modes / valves that survive the import
+                    setEditing(p => {
+                      const oldSteps = new Map((p.matrixModes || []).map(m => [m.mode_nr, m.steps || {}]));
+                      return {
+                        ...p,
+                        matrixColumns: newColumns,
+                        matrixModes: newModes.map(m => ({
+                          ...m,
+                          steps: Object.fromEntries(Object.entries(oldSteps.get(m.mode_nr) || {})
+                            .filter(([col]) => newColumns.includes(col))),
+                        })),
+                      };
+                    });
                   }
 
                   return (
@@ -3502,6 +3488,12 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                     </div>
                   );
                 })()}
+
+                {/* ── Valve sequence (IEMT_SEQ, optional) ───────────────────── */}
+                {editing.is_matrix && (
+                  <ValveSequenceEditor editing={editing} setEditing={setEditing}
+                    limits={seqLimits} Btn={Btn} SLabel={SLabel} />
+                )}
 
                 {/* ── Connections (Interconnection + Value + IO) ────────────── */}
                 {!editing.is_matrix && editing.members.length >= 1 && (() => {

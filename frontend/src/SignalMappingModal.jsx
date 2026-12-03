@@ -15,6 +15,8 @@ import {
   getMatrixOverrides,
   setMatrixOverride,
 } from "./api";
+import SequenceView from "./SequenceView.jsx";
+import { hasSequenceData } from "./valveSequence.js";
 
 // Client-side mirror of the backend DTYPE_COMPAT table (signalMappings.js).
 // Used only for an instant inline warning badge — the backend is authoritative.
@@ -585,6 +587,24 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                 ) : (
                   <div style={{ padding: 20, textAlign: "center", color: "#6b7280" }}>
                     No matrix data configured for this composite type.
+                  </div>
+                )}
+
+                {/* Valve sequence (IEMT_SEQ) — read-only; edited on the composite type */}
+                {compositeDetail?.seq_enabled && hasSequenceData(compositeDetail.matrixModes) && (
+                  <div style={{ marginTop: 16 }}>
+                    <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
+                      Valve sequence (IEMT_SEQ)
+                      <span style={{ fontWeight: 400, fontSize: 11, color: "#6b7280", marginLeft: 8 }}>
+                        read-only — edit in Library › Mode Commands
+                      </span>
+                    </div>
+                    <SequenceView
+                      columns={compositeDetail.matrixColumns || []}
+                      modes={compositeDetail.matrixModes || []}
+                      allowParallel={!!compositeDetail.seq_allow_parallel}
+                      gapsAreErrors={!!compositeDetail.seq_gaps_error}
+                      limits={compositeDetail.seqLimits || {}} />
                   </div>
                 )}
               </div>

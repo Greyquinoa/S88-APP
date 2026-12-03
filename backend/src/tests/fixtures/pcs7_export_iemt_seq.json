@@ -1,0 +1,270 @@
+{
+ "source": "PCS 7 export AS01.XML (SimaticML, CM instance with blocks IEMT_MTX and IEMT_SEQ)",
+ "block": {
+  "name": "IEMT_SEQ",
+  "type": "ControlModule",
+  "comment": "IEMT_SEQ",
+  "processTagType": "IEMT_MTX\\IEMT_SEQ"
+ },
+ "steps": {
+  "1": [
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "2": [
+   1,
+   3,
+   2,
+   4,
+   5
+  ],
+  "3": [
+   2,
+   1,
+   3,
+   4,
+   5
+  ],
+  "4": [
+   2,
+   1,
+   4,
+   5,
+   3
+  ],
+  "5": [
+   1,
+   3,
+   2,
+   4,
+   5
+  ]
+ },
+ "variables": [
+  {
+   "name": "Mode01",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "iModeNr",
+   "type": "VarInput",
+   "dataType": "Integer",
+   "value": "1"
+  },
+  {
+   "name": "RCM01",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "1"
+  },
+  {
+   "name": "RCM02",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "2"
+  },
+  {
+   "name": "RCM03",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "3"
+  },
+  {
+   "name": "RCM04",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "4"
+  },
+  {
+   "name": "RCM05",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "5"
+  },
+  {
+   "name": "Mode02",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "iModeNr",
+   "type": "VarInput",
+   "dataType": "Integer",
+   "value": "2"
+  },
+  {
+   "name": "RCM01",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "1"
+  },
+  {
+   "name": "RCM02",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "3"
+  },
+  {
+   "name": "RCM03",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "2"
+  },
+  {
+   "name": "RCM04",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "4"
+  },
+  {
+   "name": "RCM05",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "5"
+  },
+  {
+   "name": "Mode03",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "iModeNr",
+   "type": "VarInput",
+   "dataType": "Integer",
+   "value": "3"
+  },
+  {
+   "name": "RCM01",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "2"
+  },
+  {
+   "name": "RCM02",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "1"
+  },
+  {
+   "name": "RCM03",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "3"
+  },
+  {
+   "name": "RCM04",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "4"
+  },
+  {
+   "name": "RCM05",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "5"
+  },
+  {
+   "name": "Mode04",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "iModeNr",
+   "type": "VarInput",
+   "dataType": "Integer",
+   "value": "4"
+  },
+  {
+   "name": "RCM01",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "2"
+  },
+  {
+   "name": "RCM02",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "1"
+  },
+  {
+   "name": "RCM03",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "4"
+  },
+  {
+   "name": "RCM04",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "5"
+  },
+  {
+   "name": "RCM05",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "3"
+  },
+  {
+   "name": "Mode05",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "iModeNr",
+   "type": "VarInput",
+   "dataType": "Integer",
+   "value": "5"
+  },
+  {
+   "name": "RCM01",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "1"
+  },
+  {
+   "name": "RCM02",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "3"
+  },
+  {
+   "name": "RCM03",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "2"
+  },
+  {
+   "name": "RCM04",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "4"
+  },
+  {
+   "name": "RCM05",
+   "type": "VarInput",
+   "dataType": "DoubleInt",
+   "value": "5"
+  },
+  {
+   "name": "MtxIn",
+   "type": "VarInput",
+   "dataType": "Structure",
+   "value": null
+  },
+  {
+   "name": "Q",
+   "type": "VarOutput",
+   "dataType": "Structure",
+   "value": null
+  }
+ ]
+}

@@ -8,6 +8,10 @@ const { loadMappingsForProject } = require('../signalMappings');
 const { loadConnectionIOsForProject } = require('../connections');
 const { parseDerivedValueSpec } = require('../derivedValues');
 const { authorize } = require('../auth/access');
+const { loadSeqLimits } = require('./compositeCmTypes');
+const {
+  isSequenceActive, validateSequence, summarizeSequence, resolveSeqLimits,
+} = require('../services/valveSequence.mjs');
 
 const router = express.Router();
 
@@ -288,11 +292,18 @@ async function runGeneration(db, body, onProgress) {
       SELECT role, role_kind FROM lib_em_roles WHERE cm_type_id = ? ORDER BY sort_order
     `);
 
+    // Valve sequencing (IEMT_SEQ): array limits come from the project's library
+    // block definitions, loaded once. Per-instance results feed the log + summary.
+    let seqLimits = null;
+    const sequenceSummary = { instances: [], warnings: [] };
+
     // Cache composite is_matrix + matrix data lookups by compositeId.
-    const matrixCache = new Map();   // compositeId -> { isMatrix, columns, modes }
+    const matrixCache = new Map();   // compositeId -> { isMatrix, columns, modes, seq }
     async function resolveMatrixComposite(compositeId) {
       if (matrixCache.has(compositeId)) return matrixCache.get(compositeId);
-      const comp = await db.prepare('SELECT is_matrix FROM composite_cm_types WHERE id = ?').get(compositeId);
+      const comp = await db.prepare(
+        'SELECT name, is_matrix, seq_enabled, seq_allow_parallel, seq_gaps_error FROM composite_cm_types WHERE id = ?'
+      ).get(compositeId);
       if (!comp?.is_matrix) {
         const result = { isMatrix: false };
         matrixCache.set(compositeId, result);
@@ -312,9 +323,40 @@ async function runGeneration(db, body, onProgress) {
         ).all(m.id);
         const cellMap = {};
         for (const c of cells) cellMap[c.column_name] = c.value;
-        modes.push({ mode_nr: m.mode_nr, mode_name: m.mode_name, cells: cellMap });
+        const stepRows = await db.prepare(
+          'SELECT column_name, step FROM composite_matrix_steps WHERE mode_id = ?'
+        ).all(m.id);
+        const stepMap = {};
+        for (const s of stepRows) stepMap[s.column_name] = s.step;
+        modes.push({ mode_nr: m.mode_nr, mode_name: m.mode_name, cells: cellMap, steps: stepMap });
       }
-      const result = { isMatrix: true, columns, modes };
+
+      // IEMT_SEQ is opt-in: without the flag or without any step, `seq` stays
+      // null and the matrix instance is emitted exactly as before.
+      let seq = null;
+      if (isSequenceActive(comp, modes)) {
+        if (!seqLimits) seqLimits = genProjectId ? await loadSeqLimits(db, genProjectId) : resolveSeqLimits({});
+        const check = validateSequence(
+          { columns, modes },
+          { allowParallel: !!comp.seq_allow_parallel, gapsAreErrors: !!comp.seq_gaps_error },
+          seqLimits,
+        );
+        if (check.errors.length) {
+          const e = new Error(
+            `Valve sequence of '${comp.name}' has ${check.errors.length} error(s) — fix them in Library > Mode Commands: ` +
+            check.errors.map(i => i.message).join(' | ')
+          );
+          e.status = 400;
+          throw e;
+        }
+        for (const w of check.warnings) {
+          console.warn(`[generate] IEMT_SEQ '${comp.name}': ${w.message}`);
+          sequenceSummary.warnings.push({ composite: comp.name, code: w.code, ref: w.ref, message: w.message });
+        }
+        seq = { warnings: check.warnings, counts: summarizeSequence({ columns, modes }) };
+      }
+
+      const result = { isMatrix: true, columns, modes, seq, compositeName: comp.name };
       matrixCache.set(compositeId, result);
       return result;
     }
@@ -338,6 +380,20 @@ async function runGeneration(db, body, onProgress) {
               return { ...m, cells: { ...m.cells, ...ov } };
             });
           }
+          let withSequence = false;
+          if (matrixComp.seq) {
+            const { modesSequenced, valvesSequenced } = matrixComp.seq.counts;
+            const nWarn = matrixComp.seq.warnings.length;
+            console.log(
+              `[generate] ${inst.instanceName}: IEMT_SEQ — ${modesSequenced} mode(s), ` +
+              `${valvesSequenced} valve(s) sequenced, ${nWarn} warning(s)`
+            );
+            sequenceSummary.instances.push({
+              instanceName: inst.instanceName, composite: matrixComp.compositeName,
+              modes: modesSequenced, valves: valvesSequenced, warnings: nWarn,
+            });
+            withSequence = true;
+          }
           return {
             isMatrix:     true,
             instanceName: inst.instanceName,
@@ -349,6 +405,8 @@ async function runGeneration(db, body, onProgress) {
               samplingTime: inst.samplingTime || '100',
               columns:      matrixComp.columns,
               modes,
+              // IEMT_SEQ block written with the same writer as IEMT_MTX, from mode.steps
+              withSequence,
             },
           };
         }
@@ -571,6 +629,13 @@ async function runGeneration(db, body, onProgress) {
       const e = new Error('no instances assigned to any user project'); e.status = 400; throw e;
     }
 
+    if (sequenceSummary.instances.length) {
+      const msg = `Valve sequencing: ${sequenceSummary.instances.length} instance(s) with IEMT_SEQ, ` +
+        `${sequenceSummary.warnings.length} warning(s)`;
+      console.log(`[generate] ${msg}`);
+      report(95, 'building', msg);
+    }
+
     report(96, 'saving', 'Saving audit…');
 
     // Audit: one row per emitted XML.
@@ -608,7 +673,12 @@ async function runGeneration(db, body, onProgress) {
 
     // Strip the `instances` field from the response — caller doesn't need it back.
     const responseOutputs = outputs.map(({ userProject, xml, stats }) => ({ userProject, xml, stats }));
-    return { outputs: responseOutputs, auditIds, excludedDummies };
+    // sequenceSummary is null when no instance carried IEMT_SEQ, so responses
+    // for projects without sequencing look exactly as before.
+    return {
+      outputs: responseOutputs, auditIds, excludedDummies,
+      sequenceSummary: sequenceSummary.instances.length ? sequenceSummary : null,
+    };
 }
 
 // ── POST /api/generate ──────────────────────────────────────────────────────────
@@ -616,8 +686,8 @@ async function runGeneration(db, body, onProgress) {
 router.post('/', async (req, res) => {
   try {
     const db = getDb();
-    const { outputs, auditIds } = await runGeneration(db, { ...req.body, generatedBy: req.user.email });
-    res.json({ success: true, outputs, auditIds });
+    const { outputs, auditIds, sequenceSummary } = await runGeneration(db, { ...req.body, generatedBy: req.user.email });
+    res.json({ success: true, outputs, auditIds, ...(sequenceSummary ? { sequenceSummary } : {}) });
   } catch (err) {
     console.error('[Generate] Error:', err.message || err);
     if (err.stack) console.error(err.stack);
@@ -639,8 +709,8 @@ router.post('/stream', async (req, res) => {
 
   try {
     const db = getDb();
-    const { outputs, auditIds } = await runGeneration(db, { ...req.body, generatedBy: req.user.email }, send);
-    send({ done: true, outputs, auditIds });
+    const { outputs, auditIds, sequenceSummary } = await runGeneration(db, { ...req.body, generatedBy: req.user.email }, send);
+    send({ done: true, outputs, auditIds, ...(sequenceSummary ? { sequenceSummary } : {}) });
     res.end();
   } catch (err) {
     console.error('[Generate stream] Error:', err.message || err);

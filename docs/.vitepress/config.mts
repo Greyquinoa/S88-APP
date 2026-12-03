@@ -1,6 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 export default defineConfig({
+  base: '/docs/',
   title: 'PCS7 Matrix Generator',
   description: 'User manual for the PCS7 Matrix Generator',
   cleanUrls: true,

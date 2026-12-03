@@ -1,0 +1,149 @@
+					<PlantHierarchyFolder Name="UNIT1_MTX" Type="ControlModule" ID="DT0003006D00FFFFFF">
+						<AppId AppName="SIMATIC" Value="DT0000006D00FFFFFF"/>
+						<AttributeList>
+							<ProcessTagType>IEMT_MTX</ProcessTagType>
+							<SamplingTime>100</SamplingTime>
+						</AttributeList>
+						<LinkList>
+							<ControllerTargetAssignment TargetID="#OD0024177E:00000002:0024112A:00000001"/>
+						</LinkList>
+						<ObjectList>
+							<PlantHierarchyFolder Name="IEMT_MTX" Type="ControlModule" ID="DT0003006D00400000">
+								<AppId AppName="SIMATIC" Value="DT0000006D00400000"/>
+								<AttributeList>
+									<Comment>IEMT_MTX</Comment>
+									<ProcessTagType>IEMT_MTX\IEMT_MTX</ProcessTagType>
+								</AttributeList>
+								<ObjectList>
+									<ControlVariable Name="Mode01" Type="VarInput" ID="DT0003006E00400001">
+										<AppId AppName="SIMATIC" Value="DT0000006E00400001"/>
+										<AttributeList>
+											<DataType>Structure</DataType>
+											<VariableType>Parameter</VariableType>
+										</AttributeList>
+										<ObjectList>
+											<ControlVariable Name="iModeNr" Type="VarInput" ID="DT0003006E00400002">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400002"/>
+												<AttributeList>
+													<DataType>Integer</DataType>
+													<Value>1</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM01" Type="VarInput" ID="DT0003006E00400003">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400003"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>0</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM02" Type="VarInput" ID="DT0003006E00400004">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400004"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>0</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM03" Type="VarInput" ID="DT0003006E00400005">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400005"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>0</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM04" Type="VarInput" ID="DT0003006E00400006">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400006"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>0</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM05" Type="VarInput" ID="DT0003006E00400007">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400007"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>0</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+										</ObjectList>
+									</ControlVariable>
+									<ControlVariable Name="Mode04" Type="VarInput" ID="DT0003006E00400008">
+										<AppId AppName="SIMATIC" Value="DT0000006E00400008"/>
+										<AttributeList>
+											<DataType>Structure</DataType>
+											<VariableType>Parameter</VariableType>
+										</AttributeList>
+										<ObjectList>
+											<ControlVariable Name="iModeNr" Type="VarInput" ID="DT0003006E00400009">
+												<AppId AppName="SIMATIC" Value="DT0000006E00400009"/>
+												<AttributeList>
+													<DataType>Integer</DataType>
+													<Value>4</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM01" Type="VarInput" ID="DT0003006E0040000A">
+												<AppId AppName="SIMATIC" Value="DT0000006E0040000A"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>101</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM02" Type="VarInput" ID="DT0003006E0040000B">
+												<AppId AppName="SIMATIC" Value="DT0000006E0040000B"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>101</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM03" Type="VarInput" ID="DT0003006E0040000C">
+												<AppId AppName="SIMATIC" Value="DT0000006E0040000C"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>101</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM04" Type="VarInput" ID="DT0003006E0040000D">
+												<AppId AppName="SIMATIC" Value="DT0000006E0040000D"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>101</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+											<ControlVariable Name="RCM05" Type="VarInput" ID="DT0003006E0040000E">
+												<AppId AppName="SIMATIC" Value="DT0000006E0040000E"/>
+												<AttributeList>
+													<DataType>DoubleInt</DataType>
+													<Value>101</Value>
+													<VariableType>Parameter</VariableType>
+												</AttributeList>
+											</ControlVariable>
+										</ObjectList>
+									</ControlVariable>
+									<ControlVariable Name="Mtx" Type="VarOutput" ID="DT0003006E0040000F">
+										<AppId AppName="SIMATIC" Value="DT0000006E0040000F"/>
+										<AttributeList>
+											<DataType>Structure</DataType>
+											<VariableType>Parameter</VariableType>
+										</AttributeList>
+									</ControlVariable>
+									<ControlVariable Name="MtxIn" Type="VarInput" ID="DT0003006E00400010">
+										<AppId AppName="SIMATIC" Value="DT0000006E00400010"/>
+										<AttributeList>
+											<DataType>Structure</DataType>
+											<VariableType>Parameter</VariableType>
+										</AttributeList>
+									</ControlVariable>
+								</ObjectList>
+							</PlantHierarchyFolder>
+						</ObjectList>
+					</PlantHierarchyFolder>

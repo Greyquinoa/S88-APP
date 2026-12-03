@@ -16,6 +16,7 @@
     "test:security": "node src/tests/security.test.js",
     "test:authz-matrix": "node src/tests/authzMatrix.test.js",
     "test:epht-template": "node src/tests/ephtTemplate.test.js",
+    "test:valve-sequence": "node src/tests/valveSequence.test.js",
     "migrate:parity": "node scripts/migrate-parity.js",
     "test:grid-query": "node src/tests/gridQuery.test.js",
     "test:grid-integration": "node src/tests/gridQuery.integration.test.js",

@@ -24,6 +24,27 @@ function err(res, code, msg) { return res.status(code).json({ error: msg }); }
 const PREVIEW_DEFAULT_LIMIT = 200;
 const PREVIEW_MAX_LIMIT     = 1000;
 
+async function saveImportFile(db, importId, buffer) {
+  await db.prepare(`
+    INSERT INTO io_import_files (import_id, file_data) VALUES (?, ?)
+    ON CONFLICT (import_id) DO UPDATE SET file_data = EXCLUDED.file_data
+    RETURNING import_id
+  `).run(importId, buffer);
+}
+
+// GET /api/io/imports/:id/sheets — sheets of the stored workbook ([] if it wasn't stored,
+// e.g. imports created before file storage existed) + the currently previewed sheet.
+router.get('/imports/:id/sheets', async (req, res) => {
+  try {
+    const db  = getDb();
+    const imp = await db.prepare('SELECT sheet_name FROM io_imports WHERE id=?').get(req.params.id);
+    if (!imp) return err(res, 404, 'Import not found');
+    const stored = await db.prepare('SELECT file_data FROM io_import_files WHERE import_id=?').get(req.params.id);
+    const sheets = stored ? await listSheets(stored.file_data) : [];
+    res.json({ sheets, sheet: imp.sheet_name });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
 // ── Upload + parse Excel ──────────────────────────────────────────────────────
 // POST /api/io/project/:projectId/upload
 // multipart: field "iolist", optional query ?sheet=Sheet1&column_map_id=1
@@ -51,6 +72,7 @@ router.post('/project/:projectId/upload', upload.single('iolist'), async (req, r
       VALUES (?,?,?,?,?,'pending',?)
     `).run(projectId, req.file.originalname, req.file.size, targetSheet, rows.length, req.user?.id || null);
     const importId = impRow.lastInsertRowid;
+    await saveImportFile(db, importId, buffer);
 
     // Bulk-insert raw rows in batches of 500
     const insert = db.prepare(`
@@ -112,18 +134,27 @@ router.post('/project/:projectId/upload', upload.single('iolist'), async (req, r
 // POST /api/io/imports/:id/reimport — replace raw rows of an existing import with new file data
 // Keeps the same import record, column map, and hierarchy config.
 // Re-applies column mapping and rebuilds hierarchy automatically.
+// Without an uploaded file it re-parses the stored workbook — used to switch sheets.
 router.post('/imports/:id/reimport', upload.single('iolist'), async (req, res) => {
   try {
     const db       = getDb();
     const importId = parseInt(req.params.id, 10);
     const imp      = await db.prepare('SELECT * FROM io_imports WHERE id=?').get(importId);
     if (!imp) return err(res, 404, 'Import not found');
-    if (!req.file) return err(res, 400, 'No file uploaded');
+
+    let buffer, fileName, fileSize;
+    if (req.file) {
+      ({ buffer, originalname: fileName, size: fileSize } = req.file);
+    } else {
+      const stored = await db.prepare('SELECT file_data FROM io_import_files WHERE import_id=?').get(importId);
+      if (!stored) return err(res, 400, 'No file uploaded, and the original file was not stored for this import — please upload it again');
+      buffer = stored.file_data; fileName = imp.file_name; fileSize = imp.file_size_bytes;
+    }
 
     const sheetName = req.query.sheet || imp.sheet_name || null;
-    const sheets    = await listSheets(req.file.buffer);
+    const sheets    = await listSheets(buffer);
     const targetSheet = sheetName || sheets[0];
-    const { headers, rows } = await parseSheet(req.file.buffer, targetSheet);
+    const { headers, rows } = await parseSheet(buffer, targetSheet);
 
     await db.transaction(async () => {
       // Wipe old data
@@ -138,7 +169,8 @@ router.post('/imports/:id/reimport', upload.single('iolist'), async (req, res) =
           file_name=?, file_size_bytes=?, sheet_name=?, total_rows=?,
           status='pending', imported_at=NOW()
         WHERE id=?
-      `).run(req.file.originalname, req.file.size, targetSheet, rows.length, importId);
+      `).run(fileName, fileSize, targetSheet, rows.length, importId);
+      if (req.file) await saveImportFile(db, importId, buffer);
 
       // Re-insert raw rows
       const ins = db.prepare('INSERT INTO io_tags (import_id, row_number, raw_data) VALUES (?,?,?)');

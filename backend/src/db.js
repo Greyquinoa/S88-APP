@@ -454,6 +454,24 @@ async function ensureSchema() {
   )`);
   await rawRun(`CREATE INDEX IF NOT EXISTS idx_cmc_mode ON composite_matrix_cells(mode_id)`);
 
+  // Migration: valve sequencing (IEMT_SEQ) — optional per matrix composite.
+  // Steps are keyed like the matrix cells (mode row × valve column); step 0 or a
+  // missing row means "not in the sequence". ON DELETE CASCADE so every existing
+  // matrix-delete path cleans these up without having to know about them.
+  // All flags default to off, so composites saved before this feature emit no
+  // IEMT_SEQ block and behave exactly as before.
+  await addColumnIfMissing('composite_cm_types', 'seq_enabled',        `seq_enabled BOOLEAN NOT NULL DEFAULT FALSE`);
+  await addColumnIfMissing('composite_cm_types', 'seq_allow_parallel', `seq_allow_parallel BOOLEAN NOT NULL DEFAULT FALSE`);
+  await addColumnIfMissing('composite_cm_types', 'seq_gaps_error',     `seq_gaps_error BOOLEAN NOT NULL DEFAULT FALSE`);
+  await rawRun(`CREATE TABLE IF NOT EXISTS composite_matrix_steps (
+    id           SERIAL PRIMARY KEY,
+    mode_id      INTEGER NOT NULL REFERENCES composite_matrix_modes(id) ON DELETE CASCADE,
+    column_name  TEXT NOT NULL,
+    step         INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(mode_id, column_name)
+  )`);
+  await rawRun(`CREATE INDEX IF NOT EXISTS idx_cms_mode ON composite_matrix_steps(mode_id)`);
+
   // Migration: add id column to composite_matrix_cells if missing (was using composite PK before)
   {
     const cellCols = await tableColumns('composite_matrix_cells');
@@ -997,6 +1015,14 @@ async function ensureSchema() {
   // config. The automated workflow reads the hardware mapping from this column so
   // it survives that overwrite.
   await addColumnIfMissing('io_imports', 'source_column_map_id', 'source_column_map_id INTEGER');
+
+  // Migration: keep the uploaded workbook so the user can switch the previewed sheet
+  // at any time (reload, sidebar re-open) without re-uploading. Separate table so the
+  // io_imports list queries (SELECT i.*) never drag the file bytes along.
+  await rawRun(`CREATE TABLE IF NOT EXISTS io_import_files (
+    import_id INTEGER PRIMARY KEY REFERENCES io_imports(id) ON DELETE CASCADE,
+    file_data BYTEA NOT NULL
+  )`);
 
   // Migration: lib_valve_commands — user-editable name→value lookup for matrix dropdowns
   await rawRun(`CREATE TABLE IF NOT EXISTS lib_valve_commands (

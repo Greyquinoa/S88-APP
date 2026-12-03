@@ -27,6 +27,27 @@ npm run dev
 
 ---
 
+## Sequence view (IEMT_SEQ)
+
+Read-only visualisation of valve sequencing, shown in the composite editor (Library > Mode Commands) and in a matrix instance's Parameters panel. Hidden when there is no sequence data.
+
+| File | Role |
+|---|---|
+| `src/sequenceModel.js` | Pure logic, no React: inverts per-valve steps into ordered step groups, builds the sentence and the per-mode issue flags, and holds the playback state machine |
+| `src/valveSequence.js` | Validation / ordering rules shared with the backend — identical copy of `backend/src/services/valveSequence.mjs` (a backend test fails if they differ) |
+| `src/SequenceView.jsx` + `SequenceView.css` | Rendering, timers, keyboard; styled with the app's CSS tokens, with a brighter accent scoped to the view in dark mode |
+
+Data in: `columns` (valve tags, RCMyy = column index + 1) and `modes` (`mode_nr`/`iModeNr`, `mode_name`, `steps: { column → step }`). The view never writes data.
+
+```bash
+cd frontend
+npm run test:unit                      # sequence model + grid models
+npx vite --port 5199 &                 # then, with Edge/Chrome installed and headless allowed:
+node e2e/sequence-view.smoke.mjs       # browser smoke test against e2e/sequence-harness.html
+```
+
+---
+
 ## Migration to SQL Server (later)
 
 When you get access to `.\INFSERVER`:

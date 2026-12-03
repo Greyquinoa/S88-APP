@@ -584,14 +584,19 @@ export default function UnifiedColumnMappingScreen({
 
   function updateInstanceMapping(field, header) {
     const newMappings = { ...instanceMappings };
-    // Remove old mapping for this field
+    // Remove this field from whichever column(s) currently feed it. A column can feed
+    // several fields (stored as an array), so only drop the field, not the whole column.
     for (const [col, f] of Object.entries(newMappings)) {
-      if (f === field) {
-        delete newMappings[col];
-        break;
-      }
+      const rest = [].concat(f).filter(x => x !== field);
+      if (rest.length === [].concat(f).length) continue;
+      if (rest.length === 0) delete newMappings[col];
+      else newMappings[col] = rest.length === 1 ? rest[0] : rest;
     }
-    if (header) newMappings[header] = field;
+    if (header) {
+      const cur = newMappings[header] ? [].concat(newMappings[header]) : [];
+      const next = [...cur, field];
+      newMappings[header] = next.length === 1 ? next[0] : next;
+    }
     setInstanceMappings(newMappings);
     // Update draft
     if (draft) {
@@ -630,8 +635,8 @@ export default function UnifiedColumnMappingScreen({
 
   // Invert mappings for display: field → column
   const instanceFieldToColumn = {};
-  for (const [col, field] of Object.entries(instanceMappings)) {
-    instanceFieldToColumn[field] = col;
+  for (const [col, fields] of Object.entries(instanceMappings)) {
+    for (const field of [].concat(fields)) instanceFieldToColumn[field] = col;
   }
 
   const hardwareFieldToColumn = {};

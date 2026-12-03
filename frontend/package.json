@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:unit": "node --test src/gridParity/__tests__/models.test.ts",
+    "test:unit": "node --test src/gridParity/__tests__/models.test.ts src/__tests__/sequenceModel.test.js",
     "test:e2e": "node e2e/range-clipboard.smoke.mjs"
   },
   "dependencies": {

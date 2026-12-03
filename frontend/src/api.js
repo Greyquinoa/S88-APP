@@ -1,7 +1,7 @@
 // src/api.js — All REST calls in one place
 // When migrating to SQL Server, only the backend changes — this file stays the same.
 
-import { getCsrfToken } from './auth/authFetch';
+import { getCsrfToken, refreshCsrfToken } from './auth/authFetch';
 
 const BASE = `${import.meta.env.VITE_API_BASE_URL || ''}/api`;
 
@@ -44,21 +44,33 @@ export async function previewLibraryUpload(projectId, file, onProgress) {
   const fd = new FormData();
   fd.append('library', file);
   // Use XMLHttpRequest so we can track upload progress on large files
-  return new Promise((resolve, reject) => {
+  return xhrPostWithCsrfRetry(`${BASE}/projects/${projectId}/library/upload`, fd, onProgress);
+}
+
+// XHR multipart POST. On a stale CSRF token (403 bad_csrf) it refreshes the token and retries once.
+function xhrPostWithCsrfRetry(url, fd, onProgress) {
+  const attempt = () => new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${BASE}/projects/${projectId}/library/upload`);
+    xhr.open('POST', url);
     xhr.withCredentials = true;
     xhr.setRequestHeader('X-CSRF-Token', getCsrfToken());
     xhr.onload = () => {
       try {
         const data = JSON.parse(xhr.responseText);
-        if (xhr.status >= 400) reject(new Error(data.error || `HTTP ${xhr.status}`));
-        else resolve(data);
+        if (xhr.status >= 400) {
+          const err = new Error(data.error || `HTTP ${xhr.status}`);
+          err.badCsrf = xhr.status === 403 && data.code === 'bad_csrf';
+          reject(err);
+        } else resolve(data);
       } catch { reject(new Error('Invalid response')); }
     };
     xhr.onerror = () => reject(new Error('Network error'));
     if (onProgress) xhr.upload.onprogress = e => onProgress(Math.round((e.loaded / e.total) * 100));
     xhr.send(fd);
+  });
+  return attempt().catch(async (e) => {
+    if (e.badCsrf && await refreshCsrfToken()) return attempt();
+    throw e;
   });
 }
 
@@ -317,6 +329,14 @@ export async function reimportIOList(importId, file) {
   const fd = new FormData();
   fd.append('iolist', file);
   return request('POST', `/io/imports/${importId}/reimport`, fd, true);
+}
+// Sheets of the workbook stored with an import ({ sheets: [], sheet } — empty if not stored).
+export async function getIOImportSheets(importId) {
+  return request('GET', `/io/imports/${importId}/sheets`);
+}
+// Re-parse a different sheet of the stored workbook into the same import.
+export async function switchIOImportSheet(importId, sheetName) {
+  return request('POST', `/io/imports/${importId}/reimport?sheet=${encodeURIComponent(sheetName)}`);
 }
 
 export async function getIOHeaders(importId) {
@@ -1057,22 +1077,7 @@ function postSfcFile(path, file, fields, onProgress) {
   const fd = new FormData();
   fd.append('sfcfile', file);
   for (const [k, v] of Object.entries(fields || {})) fd.append(k, v);
-  return new Promise((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${BASE}${path}`);
-    xhr.withCredentials = true;
-    xhr.setRequestHeader('X-CSRF-Token', getCsrfToken());
-    xhr.onload = () => {
-      try {
-        const data = JSON.parse(xhr.responseText);
-        if (xhr.status >= 400) reject(new Error(data.error || `HTTP ${xhr.status}`));
-        else resolve(data);
-      } catch { reject(new Error('Invalid response')); }
-    };
-    xhr.onerror = () => reject(new Error('Network error'));
-    if (onProgress) xhr.upload.onprogress = e => onProgress(Math.round((e.loaded / e.total) * 100));
-    xhr.send(fd);
-  });
+  return xhrPostWithCsrfRetry(`${BASE}${path}`, fd, onProgress);
 }
 
 // Returns { fileName, phases: [{ folderId, name, path, summary, existsInPool }] } — imports nothing.

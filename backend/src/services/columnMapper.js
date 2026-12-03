@@ -12,7 +12,7 @@ const INTERNAL_FIELDS = [
 
 /**
  * Given an io_import's raw rows (already in io_tags) and a mapping config
- * { "CUST_COL": "internal_field", ... }, update the resolved columns on each tag.
+ * { "CUST_COL": "internal_field" | ["field", ...], ... }, update the resolved columns on each tag.
  * Mapping values not in INTERNAL_FIELDS are ignored (raw_data always preserved).
  *
  * Does the extraction in a single UPDATE via jsonb ->> instead of looping
@@ -26,8 +26,13 @@ const INTERNAL_FIELDS = [
 async function applyMapping(db, importId, mappings) {
   // Invert: internalField → customerCol  (for quick lookup)
   const fieldToCol = {};
-  for (const [col, field] of Object.entries(mappings)) {
-    if (INTERNAL_FIELDS.includes(field)) fieldToCol[field] = col;
+  // A customer column may feed several internal fields (value is a field name or an
+  // array of them) — e.g. the CM column as both instrument_tag and function_val, so a
+  // function regex can classify from part of the instrument tag.
+  for (const [col, fieldOrFields] of Object.entries(mappings)) {
+    for (const field of [].concat(fieldOrFields)) {
+      if (INTERNAL_FIELDS.includes(field)) fieldToCol[field] = col;
+    }
   }
 
   // NULLIF(...,'') collapses '' to NULL, matching the old

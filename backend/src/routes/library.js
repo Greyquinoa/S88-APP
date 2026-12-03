@@ -345,9 +345,15 @@ async function _mergeUpdatedCmType(cmTypeId, newType, db, batchId = null, projec
       const oldVars = await db.prepare(
         `SELECT id, lib_id, name, val, is_valid FROM lib_variables WHERE block_id = ?`
       ).all(oldBlock.id);
-      const oldVarByKey = new Map();
+      // Match by variable name first (unique within a block, and what the diff uses): the
+      // XML `ID` attribute (lib_id) can be regenerated on every PCS7 export, so keying on
+      // it alone dropped the carried-over settings. lib_id is only a fallback for renames.
+      const oldVarByName = new Map();
+      const oldVarByLibId = new Map();
       for (const ov of oldVars) {
-        oldVarByKey.set(ov.lib_id || ov.name, { val: ov.val, is_valid: ov.is_valid });
+        const kept = { val: ov.val, is_valid: ov.is_valid };
+        oldVarByName.set(ov.name, kept);
+        if (ov.lib_id) oldVarByLibId.set(ov.lib_id, kept);
       }
 
       // Delete old variables and insert new ones
@@ -359,7 +365,7 @@ async function _mergeUpdatedCmType(cmTypeId, newType, db, batchId = null, projec
 
       // Insert new variables, preserving user configuration for ones that already existed
       for (const v of newBlock.vars) {
-        const preserved = oldVarByKey.get(v.libId || v.name);
+        const preserved = oldVarByName.get(v.name) || (v.libId && oldVarByLibId.get(v.libId));
         const val      = preserved ? preserved.val : (v.val || '');
         const isValid  = preserved ? !!preserved.is_valid : !!v.isValid;
         const varRow = await db.prepare(`
@@ -999,8 +1005,9 @@ router.post('/import2/commit', async (req, res) => {
         const nc = item.newType;
         if (item.status === 'NEW') {
           const row = await db.prepare(
-            'INSERT INTO composite_cm_types (project_id, name, description, is_matrix) VALUES (?, ?, ?, ?)'
-          ).run(projectId, nc.name, nc.description || '', !!nc.is_matrix);
+            'INSERT INTO composite_cm_types (project_id, name, description, is_matrix, seq_enabled, seq_allow_parallel, seq_gaps_error) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          ).run(projectId, nc.name, nc.description || '', !!nc.is_matrix,
+            !!nc.seq_enabled, !!nc.seq_allow_parallel, !!nc.seq_gaps_error);
           const compId = row.lastInsertRowid;
           await insertCompositeMembers(db, compId, nc.members || []);
           await insertCompositeConnections(db, compId, nc.connections || []);
@@ -1016,8 +1023,9 @@ router.post('/import2/commit', async (req, res) => {
           stats.compNew++;
         } else if (item.status === 'UPDATED') {
           const compId = item.oldType.id;
-          await db.prepare('UPDATE composite_cm_types SET description=?, is_matrix=? WHERE id=?')
-            .run(nc.description || '', !!nc.is_matrix, compId);
+          await db.prepare('UPDATE composite_cm_types SET description=?, is_matrix=?, seq_enabled=?, seq_allow_parallel=?, seq_gaps_error=? WHERE id=?')
+            .run(nc.description || '', !!nc.is_matrix,
+              !!nc.seq_enabled, !!nc.seq_allow_parallel, !!nc.seq_gaps_error, compId);
           await db.prepare('DELETE FROM composite_cm_members WHERE composite_id = ?').run(compId);
           await db.prepare('DELETE FROM composite_cm_connections WHERE composite_id = ?').run(compId);
           await deleteMatrixData(db, compId);

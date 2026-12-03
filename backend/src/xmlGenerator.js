@@ -2,6 +2,7 @@
 // Based on Ratio Exp_XML_CM VBA reference implementation
 // Moved from frontend to backend so the generation logic is centralised
 'use strict';
+const { SEQ_BLOCK } = require('./services/valveSequence.mjs');
 
 // ── ID generator ──────────────────────────────────────────────────────────────
 let _ctr = 0x00400000;
@@ -146,14 +147,40 @@ function emitMatrixInstanceLines(matrixDef, counters, preAllocatedId, fx) {
   lines.push(`\t\t\t\t\t\t</LinkList>`);
   lines.push(`\t\t\t\t\t\t<ObjectList>`);
 
+  lines.push(...emitMatrixBlockLines(MATRIX_NAME, MATRIX_NAME, columns, modes, 'cells', counters));
+
+  // ── Optional IEMT_SEQ sibling block (valve sequencing) ─────────────────────
+  // Only present when the composite has sequencing enabled with data; without
+  // it the output above is unchanged byte-for-byte.
+  if (matrixDef.withSequence) {
+    lines.push(...emitMatrixBlockLines(SEQ_BLOCK, MATRIX_NAME, columns, modes, 'steps', counters, SEQ_TAIL));
+  }
+
+  lines.push(`\t\t\t\t\t\t</ObjectList>`);
+  lines.push(`\t\t\t\t\t</PlantHierarchyFolder>`);
+
+  return lines;
+}
+
+// ── Matrix block emit (shared by IEMT_MTX and IEMT_SEQ) ─────────────────────
+// One block inside the matrix CM: ModeXX structures {iModeNr, RCM01..RCMnn} plus
+// trailing structure variables. IEMT_MTX writes the valve command codes
+// (mode.cells); IEMT_SEQ writes each valve's opening step (mode.steps) — same
+// layout and datatypes, only the RCM values and the trailing variables differ.
+// Baseline indent = 7 tabs.
+const MTX_TAIL = [['Mtx', 'VarOutput'], ['MtxIn', 'VarInput']];
+const SEQ_TAIL = [['MtxIn', 'VarInput'], ['Q', 'VarOutput']];
+function emitMatrixBlockLines(blockName, cmTypeName, columns, modes, valuesKey, counters, tailVars = MTX_TAIL) {
+  const lines = [];
+
   // ── Inner CM block ─────────────────────────────────────────────────────────
   const innerCmId = mkBlock();
   counters.blocks++;
-  lines.push(`\t\t\t\t\t\t\t<PlantHierarchyFolder Name="${MATRIX_NAME}" Type="ControlModule" ID="${innerCmId}">`);
+  lines.push(`\t\t\t\t\t\t\t<PlantHierarchyFolder Name="${blockName}" Type="ControlModule" ID="${innerCmId}">`);
   lines.push(`\t\t\t\t\t\t\t\t<AppId AppName="SIMATIC" Value="${appId(innerCmId)}"/>`);
   lines.push(`\t\t\t\t\t\t\t\t<AttributeList>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t<Comment>${MATRIX_NAME}</Comment>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t<ProcessTagType>${MATRIX_NAME}\\${MATRIX_NAME}</ProcessTagType>`);
+  lines.push(`\t\t\t\t\t\t\t\t\t<Comment>${blockName}</Comment>`);
+  lines.push(`\t\t\t\t\t\t\t\t\t<ProcessTagType>${cmTypeName}\\${blockName}</ProcessTagType>`);
   lines.push(`\t\t\t\t\t\t\t\t</AttributeList>`);
   lines.push(`\t\t\t\t\t\t\t\t<ObjectList>`);
 
@@ -184,7 +211,7 @@ function emitMatrixInstanceLines(matrixDef, counters, preAllocatedId, fx) {
     lines.push(`\t\t\t\t\t\t\t\t\t\t\t</ControlVariable>`);
 
     // One RCM slot per column
-    const cells = mode.cells || {};
+    const cells = mode[valuesKey] || {};
     columns.forEach((colName, ci) => {
       const rcm = rcmSlots[ci];
       const val = cells[colName] !== undefined ? cells[colName] : 0;
@@ -204,31 +231,23 @@ function emitMatrixInstanceLines(matrixDef, counters, preAllocatedId, fx) {
     lines.push(`\t\t\t\t\t\t\t\t\t</ControlVariable>`);
   }
 
-  // ── Trailing Mtx / MtxIn ──────────────────────────────────────────────────
-  const mtxId = mkVar();
-  counters.vars++;
-  lines.push(`\t\t\t\t\t\t\t\t\t<ControlVariable Name="Mtx" Type="VarOutput" ID="${mtxId}">`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t<AppId AppName="SIMATIC" Value="${appId(mtxId)}"/>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t<AttributeList>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t\t<DataType>Structure</DataType>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t\t<VariableType>Parameter</VariableType>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t</AttributeList>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t</ControlVariable>`);
-
-  const mtxInId = mkVar();
-  counters.vars++;
-  lines.push(`\t\t\t\t\t\t\t\t\t<ControlVariable Name="MtxIn" Type="VarInput" ID="${mtxInId}">`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t<AppId AppName="SIMATIC" Value="${appId(mtxInId)}"/>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t<AttributeList>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t\t<DataType>Structure</DataType>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t\t<VariableType>Parameter</VariableType>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t\t</AttributeList>`);
-  lines.push(`\t\t\t\t\t\t\t\t\t</ControlVariable>`);
+  // ── Trailing structure variables ──────────────────────────────────────────
+  // IEMT_MTX ends with Mtx (out) + MtxIn (in); IEMT_SEQ ends with MtxIn (in) + Q (out),
+  // as in a PCS 7 export. IDs are allocated in emit order.
+  for (const [tvName, tvType] of tailVars) {
+    const tvId = mkVar();
+    counters.vars++;
+    lines.push(`\t\t\t\t\t\t\t\t\t<ControlVariable Name="${tvName}" Type="${tvType}" ID="${tvId}">`);
+    lines.push(`\t\t\t\t\t\t\t\t\t\t<AppId AppName="SIMATIC" Value="${appId(tvId)}"/>`);
+    lines.push(`\t\t\t\t\t\t\t\t\t\t<AttributeList>`);
+    lines.push(`\t\t\t\t\t\t\t\t\t\t\t<DataType>Structure</DataType>`);
+    lines.push(`\t\t\t\t\t\t\t\t\t\t\t<VariableType>Parameter</VariableType>`);
+    lines.push(`\t\t\t\t\t\t\t\t\t\t</AttributeList>`);
+    lines.push(`\t\t\t\t\t\t\t\t\t</ControlVariable>`);
+  }
 
   lines.push(`\t\t\t\t\t\t\t\t</ObjectList>`);
   lines.push(`\t\t\t\t\t\t\t</PlantHierarchyFolder>`);
-  lines.push(`\t\t\t\t\t\t</ObjectList>`);
-  lines.push(`\t\t\t\t\t</PlantHierarchyFolder>`);
 
   return lines;
 }
@@ -840,4 +859,4 @@ function generateXML(instances, projectName, hierarchy, instanceFolderMap, proje
   };
 }
 
-module.exports = { generateXML, emitMatrixInstanceLines };
+module.exports = { generateXML, emitMatrixInstanceLines, emitMatrixBlockLines, resetCtr };

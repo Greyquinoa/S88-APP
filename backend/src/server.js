@@ -134,6 +134,18 @@ app.use('/api/grid',             gridRoutes);
 // Unknown /api paths get JSON, never the SPA shell.
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
+// ── Documentation (VitePress docs served from /docs) ────────────────────────
+const docsDir = path.join(__dirname, '../../docs/.vitepress/dist');
+if (fs.existsSync(docsDir)) {
+  app.use('/docs', express.static(docsDir, { index: 'index.html', maxAge: '1h',
+    setHeaders: (res, file) => { if (file.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
+  // SPA fallback for VitePress (handles routes like /docs/guide/projects)
+  app.get('/docs/*', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(docsDir, 'index.html'));
+  });
+}
+
 // ── Built frontend (installed mode; in dev Vite serves it and proxies /api) ───
 const distDir = runtime.frontendDist();
 if (distDir) {

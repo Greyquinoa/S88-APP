@@ -170,6 +170,17 @@ If your system uses valve modes or similar commands:
 2. Manage the lookup table of mode names and their values
 3. Add, edit, or delete as needed
 
+#### Valve sequencing (optional)
+
+The matrix says **which** valves open in a mode. Valve sequencing says **in which order** they open, and is written to a second block, **IEMT_SEQ**, in the same CM.
+
+1. Open a matrix composite and tick **Valve sequencing (IEMT_SEQ)** under the matrix
+2. In the **Valve sequence** grid, enter each valve's step per mode: `1` opens first, `2` second, … `0`/blank = not in the sequence
+3. Optional: **Allow parallel steps** (valves sharing a step open together); **Gaps in a sequence are errors**
+4. Check the **Sequence view** underneath (e.g. *"Mode 4: XV101 opens first, then XV102, …"*), then **Save**
+
+Example: mode 4 with XV101..XV105 at steps 1..5 generates `Mode04.iModeNr = 4`, `Mode04.RCM01 = 1` … `Mode04.RCM05 = 5`. IEMT_SEQ uses the same layout as IEMT_MTX; only the values are steps instead of command codes. When sequencing is off, nothing changes. See the Library guide for all checks and the CSV format.
+
 ---
 
 ### **Step 4: Unit Types**
