@@ -4,6 +4,20 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>S88X</title>
+  <meta name="color-scheme" content="light dark"/>
+  <!-- Apply the saved iX color schema before first paint (no light flash).
+       Storage key must match src/hooks/useColorSchema.js. -->
+  <script>
+    (function () {
+      try {
+        var s = localStorage.getItem('s88x_color_schema');
+        if (s !== 'light' && s !== 'dark') {
+          s = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.setAttribute('data-ix-color-schema', s);
+      } catch (e) {}
+    })();
+  </script>
   <link rel="icon" href="/pcs7-logo.png" type="image/png"/>
 </head>
 <body>

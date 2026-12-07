@@ -1,20 +1,21 @@
 import { useState, useMemo, useCallback } from 'react';
 import { AgGridReact } from 'ag-grid-react';
+import { sxQuartz } from './gridTheme';
 import { applyHwIoList } from './api';
 
 // ── Colour palette per status ─────────────────────────────────────────────────
 const STATUS_STYLE = {
-  new:       { bg: '#dcfce7', color: '#166534', label: 'New'       },
-  modified:  { bg: '#fef9c3', color: '#854d0e', label: 'Modified'  },
-  missing:   { bg: '#fee2e2', color: '#991b1b', label: 'Missing'   },
-  unchanged: { bg: '#f3f4f6', color: '#6b7280', label: 'Unchanged' },
+  new:       { bg: 'var(--sx-green-bg)', color: 'var(--sx-green-strong)', label: 'New'       },
+  modified:  { bg: 'var(--sx-yellow-bg)', color: 'var(--sx-orange-strong)', label: 'Modified'  },
+  missing:   { bg: 'var(--sx-red-bg)', color: 'var(--sx-red-strong)', label: 'Missing'   },
+  unchanged: { bg: 'var(--sx-surface-2)', color: 'var(--sx-text-secondary)', label: 'Unchanged' },
 };
 
 function StatusBadge({ value }) {
   const s = STATUS_STYLE[value] || STATUS_STYLE.unchanged;
   return (
     <span style={{
-      display: 'inline-block', padding: '2px 8px', borderRadius: 12,
+      display: 'inline-block', padding: '2px 8px', borderRadius: 4,
       fontSize: 11, fontWeight: 700, background: s.bg, color: s.color,
     }}>{s.label}</span>
   );
@@ -26,7 +27,7 @@ function ConflictTable({ rows }) {
   return (
     <table style={{ marginTop: 8, borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
       <thead>
-        <tr style={{ borderBottom: '1px solid #fca5a5' }}>
+        <tr style={{ borderBottom: '1px solid var(--sx-red-border)' }}>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Address</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Name</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>IP</th>
@@ -35,10 +36,10 @@ function ConflictTable({ rows }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ borderBottom: '1px solid #fee2e2' }}>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.address}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.name || '—'}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.ip || '—'}</td>
+          <tr key={i} style={{ borderBottom: '1px solid var(--sx-red-bg)' }}>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.address}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.name || '—'}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.ip || '—'}</td>
             <td style={{ padding: '4px 8px' }}>{r.reasons.join(', ')}</td>
           </tr>
         ))}
@@ -53,7 +54,7 @@ function DuplicateAddressTable({ rows }) {
   return (
     <table style={{ marginTop: 8, borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
       <thead>
-        <tr style={{ borderBottom: '1px solid #fca5a5' }}>
+        <tr style={{ borderBottom: '1px solid var(--sx-red-border)' }}>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Station</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Slot</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Channel</th>
@@ -62,10 +63,10 @@ function DuplicateAddressTable({ rows }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ borderBottom: '1px solid #fee2e2' }}>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.address}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.slot}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.channel}</td>
+          <tr key={i} style={{ borderBottom: '1px solid var(--sx-red-bg)' }}>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.address}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.slot}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.channel}</td>
             <td style={{ padding: '4px 8px' }}>{r.tags.join(', ')}</td>
           </tr>
         ))}
@@ -80,7 +81,7 @@ function MissingCatalogueTable({ rows }) {
   return (
     <table style={{ marginTop: 8, borderCollapse: 'collapse', fontSize: 12, width: '100%' }}>
       <thead>
-        <tr style={{ borderBottom: '1px solid #fca5a5' }}>
+        <tr style={{ borderBottom: '1px solid var(--sx-red-border)' }}>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Order No</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Rows</th>
           <th style={{ textAlign: 'left', padding: '4px 8px' }}>Stations</th>
@@ -89,11 +90,11 @@ function MissingCatalogueTable({ rows }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ borderBottom: '1px solid #fee2e2' }}>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.orderNo}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.rowCount}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.stations.join(', ')}</td>
-            <td style={{ padding: '4px 8px', fontFamily: 'monospace' }}>{r.sampleRowNumbers.join(', ')}</td>
+          <tr key={i} style={{ borderBottom: '1px solid var(--sx-red-bg)' }}>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.orderNo}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.rowCount}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.stations.join(', ')}</td>
+            <td style={{ padding: '4px 8px', fontFamily: 'var(--font-mono)' }}>{r.sampleRowNumbers.join(', ')}</td>
           </tr>
         ))}
       </tbody>
@@ -149,10 +150,10 @@ function SummaryCard({ label, count, status, active, onClick }) {
   return (
     <div onClick={onClick} style={{
       cursor: 'pointer', userSelect: 'none',
-      padding: '10px 18px', borderRadius: 8, minWidth: 90, textAlign: 'center',
-      background: active ? s.bg : '#fff',
-      border: `2px solid ${active ? s.color : '#e5e7eb'}`,
-      color: active ? s.color : '#374151',
+      padding: '10px 18px', borderRadius: 4, minWidth: 90, textAlign: 'center',
+      background: active ? s.bg : 'var(--sx-surface)',
+      border: `2px solid ${active ? s.color : 'var(--sx-on-color-muted)'}`,
+      color: active ? s.color : 'var(--sx-text-2)',
       transition: 'all 0.15s',
     }}>
       <div style={{ fontSize: 22, fontWeight: 800 }}>{count}</div>
@@ -169,15 +170,15 @@ function ResolutionStatsBanner({ stats }) {
 
   return (
     <div style={{
-      display: 'flex', gap: 16, padding: '10px 20px', background: '#eff6ff',
-      borderBottom: '1px solid #dbeafe', flexShrink: 0, alignItems: 'center', fontSize: 12,
+      display: 'flex', gap: 16, padding: '10px 20px', background: 'var(--sx-surface-2)',
+      borderBottom: '1px solid var(--sx-petrol-bg)', flexShrink: 0, alignItems: 'center', fontSize: 12,
     }}>
-      <span style={{ fontWeight: 700, color: '#1e40af' }}>Hardware Resolution:</span>
-      <span style={{ color: '#374151' }}>Tier 1 (direct MLFB): <strong>{tier1}</strong></span>
-      <span style={{ color: '#166534' }}>Tier 2 (Protocol+SignalType): <strong>{tier2Resolved}</strong></span>
+      <span style={{ fontWeight: 700, color: 'var(--sx-petrol)' }}>Hardware Resolution:</span>
+      <span style={{ color: 'var(--sx-text-2)' }}>Tier 1 (direct MLFB): <strong>{tier1}</strong></span>
+      <span style={{ color: 'var(--sx-green-strong)' }}>Tier 2 (Protocol+SignalType): <strong>{tier2Resolved}</strong></span>
       {tier2Unresolved > 0 && (
         <span style={{
-          color: '#991b1b', fontWeight: 700, padding: '2px 8px', borderRadius: 12, background: '#fee2e2',
+          color: 'var(--sx-red-strong)', fontWeight: 700, padding: '2px 8px', borderRadius: 4, background: 'var(--sx-red-bg)',
         }}>
           ⚠ Unresolved (needs manual fix): {tier2Unresolved}
         </span>
@@ -324,14 +325,14 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
         const value = p.data.incoming?.module_order_no ?? p.data.current?.module_order_no ?? '';
         if (p.data.unresolved) {
           return (
-            <span style={{ color: '#991b1b', fontWeight: 600 }} title="Tier 2 lookup failed — select the correct module manually">
+            <span style={{ color: 'var(--sx-red-strong)', fontWeight: 600 }} title="Tier 2 lookup failed — select the correct module manually">
               ⚠ {value}
             </span>
           );
         }
         if (p.data.resolvedByTier2) {
           return (
-            <span style={{ color: '#166534' }} title="Resolved via Protocol + Signal Type lookup (Tier 2)">
+            <span style={{ color: 'var(--sx-green-strong)' }} title="Resolved via Protocol + Signal Type lookup (Tier 2)">
               {value} <span style={{ fontSize: 10, opacity: 0.8 }}>(Tier 2)</span>
             </span>
           );
@@ -340,25 +341,25 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
       },
     },
     { headerName: 'Property Changed', field: 'propertyChanged', width: 150,
-      cellStyle: p => p.data._extra ? { color: '#6b7280', fontStyle: 'italic' } : {} },
+      cellStyle: p => p.data._extra ? { color: 'var(--sx-text-secondary)', fontStyle: 'italic' } : {} },
     { headerName: 'App Value',      field: 'appValue',      width: 140,
-      cellStyle: { color: '#991b1b' } },
+      cellStyle: { color: 'var(--sx-red-strong)' } },
     { headerName: 'Imported Value', field: 'importedValue', width: 140,
-      cellStyle: { color: '#166534' } },
+      cellStyle: { color: 'var(--sx-green-strong)' } },
   ], [selected, toggleKey]);
 
   const getRowStyle = useCallback((p) => {
-    if (p.data._extra) return { background: '#fafafa' };
+    if (p.data._extra) return { background: 'var(--sx-surface-2)' };
     // Highlight station conflicts in red
     if (p.data.stationConflicts && p.data.stationConflicts.length > 0) {
-      return { background: '#fee2e2', borderLeft: '3px solid #dc2626' };
+      return { background: 'var(--sx-red-bg)', borderLeft: '3px solid var(--sx-red)' };
     }
     // Highlight duplicate-address rows (two tags sharing one slot/channel) in orange
     if (p.data.addressConflict && p.data.addressConflict.length > 0) {
-      return { background: '#ffedd5', borderLeft: '3px solid #ea580c' };
+      return { background: 'var(--sx-orange-bg)', borderLeft: '3px solid var(--sx-orange)' };
     }
     const s = STATUS_STYLE[p.data.status];
-    return { background: s?.bg || '#fff' };
+    return { background: s?.bg || 'var(--sx-surface)' };
   }, []);
 
   const selectedCount = selected.size;
@@ -372,24 +373,24 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
   return (
     <div style={{
       position: 'fixed', inset: 0, zIndex: 2000,
-      background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'stretch',
+      background: 'rgba(0, 0, 40, 0.55)', display: 'flex', alignItems: 'stretch',
     }}>
       <div style={{
         margin: 'auto', width: '96vw', maxWidth: 1400, height: '92vh',
-        background: '#fff', borderRadius: 12, display: 'flex', flexDirection: 'column',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.35)', overflow: 'hidden',
+        background: 'var(--sx-surface)', borderRadius: 4, display: 'flex', flexDirection: 'column',
+        boxShadow: '0 20px 60px rgba(0, 0, 40, 0.35)', overflow: 'hidden',
       }}>
         {/* Header */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '14px 20px', background: '#1e40af', color: '#fff', flexShrink: 0,
+          padding: '14px 20px', background: 'var(--sx-petrol-fill)', color: 'var(--sx-on-color)', flexShrink: 0,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
             <span style={{ fontSize: 18, fontWeight: 700 }}>Import Review &amp; Validation</span>
             {controllerName && (
               <span style={{
                 fontSize: 13, fontWeight: 700, fontFamily: 'var(--font-mono, ui-monospace, monospace)',
-                background: 'rgba(255,255,255,0.18)', padding: '2px 10px', borderRadius: 10,
+                background: 'rgba(255,255,255,0.18)', padding: '2px 10px', borderRadius: 4,
               }}>
                 {controllerName}
               </span>
@@ -402,7 +403,7 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             <span style={{ fontSize: 13, opacity: 0.8 }}>{fileName}</span>
           </div>
           <button onClick={onClose} style={{
-            background: 'none', border: 'none', color: '#fff', fontSize: 22,
+            background: 'none', border: 'none', color: 'var(--sx-on-color)', fontSize: 22,
             cursor: 'pointer', lineHeight: 1, padding: '0 4px',
           }}>✕</button>
         </div>
@@ -412,8 +413,8 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             server anyway. */}
         {!applyError && applyDuplicateAddrRows && applyDuplicateAddrRows.length > 0 && (
           <div style={{
-            padding: '10px 20px', borderBottom: '1px solid #fca5a5',
-            background: '#fef2f2', color: '#991b1b', fontSize: 13, flexShrink: 0,
+            padding: '10px 20px', borderBottom: '1px solid var(--sx-red-border)',
+            background: 'var(--sx-surface-2)', color: 'var(--sx-red-strong)', fontSize: 13, flexShrink: 0,
           }}>
             <div>⚠ Duplicate signal addresses — resolve in the source file before applying:</div>
             <DuplicateAddressTable rows={applyDuplicateAddrRows} />
@@ -424,8 +425,8 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
             opens, since these rows would be rejected by the server anyway. */}
         {!applyError && applyMissingCatalogueRows && applyMissingCatalogueRows.length > 0 && (
           <div style={{
-            padding: '10px 20px', borderBottom: '1px solid #fca5a5',
-            background: '#fef2f2', color: '#991b1b', fontSize: 13, flexShrink: 0,
+            padding: '10px 20px', borderBottom: '1px solid var(--sx-red-border)',
+            background: 'var(--sx-surface-2)', color: 'var(--sx-red-strong)', fontSize: 13, flexShrink: 0,
           }}>
             <div>⚠ Module order numbers not in the hardware catalogue — add them to the Catalogue before applying:</div>
             <MissingCatalogueTable rows={applyMissingCatalogueRows} />
@@ -437,31 +438,31 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
 
         {/* Summary cards */}
         <div style={{
-          display: 'flex', gap: 12, padding: '14px 20px', background: '#f8fafc',
-          borderBottom: '1px solid #e5e7eb', flexShrink: 0, flexWrap: 'wrap',
+          display: 'flex', gap: 12, padding: '14px 20px', background: 'var(--sx-surface-2)',
+          borderBottom: '1px solid var(--sx-border)', flexShrink: 0, flexWrap: 'wrap',
           alignItems: 'center',
         }}>
           <SummaryCard label="New"       count={summary.new}       status="new"       active={filter==='new'}       onClick={() => setFilter(f => f==='new'       ? 'all' : 'new')}       />
           <SummaryCard label="Modified"  count={summary.modified}  status="modified"  active={filter==='modified'}  onClick={() => setFilter(f => f==='modified'  ? 'all' : 'modified')}  />
           <SummaryCard label="Missing"   count={summary.missing}   status="missing"   active={filter==='missing'}   onClick={() => setFilter(f => f==='missing'   ? 'all' : 'missing')}   />
           <SummaryCard label="Unchanged" count={summary.unchanged} status="unchanged" active={filter==='unchanged'} onClick={() => setFilter(f => f==='unchanged' ? 'all' : 'unchanged')} />
-          <div style={{ marginLeft: 'auto', fontSize: 13, color: '#6b7280' }}>
+          <div style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--sx-text-secondary)' }}>
             {summary.total} objects analysed &nbsp;·&nbsp; {selectedCount} selected for import
           </div>
         </div>
 
         {/* Filter chips */}
         <div style={{
-          display: 'flex', gap: 8, padding: '8px 20px', background: '#fff',
-          borderBottom: '1px solid #e5e7eb', flexShrink: 0,
+          display: 'flex', gap: 8, padding: '8px 20px', background: 'var(--sx-surface)',
+          borderBottom: '1px solid var(--sx-border)', flexShrink: 0,
         }}>
           {['all','new','modified','missing','unchanged'].map(f => (
             <button key={f} onClick={() => setFilter(f)} style={{
-              padding: '4px 14px', borderRadius: 20, fontSize: 12, fontWeight: 600,
+              padding: '4px 14px', borderRadius: 4, fontSize: 12, fontWeight: 600,
               border: '1px solid',
-              borderColor: filter === f ? '#1e40af' : '#d1d5db',
-              background: filter === f ? '#1e40af' : '#fff',
-              color: filter === f ? '#fff' : '#374151',
+              borderColor: filter === f ? 'var(--sx-petrol)' : 'var(--sx-border)',
+              background: filter === f ? 'var(--sx-petrol-fill)' : 'var(--sx-surface)',
+              color: filter === f ? 'var(--sx-on-color)' : 'var(--sx-text-2)',
               cursor: 'pointer', textTransform: 'capitalize',
             }}>{f === 'all' ? `All (${summary.total})` : f}</button>
           ))}
@@ -470,6 +471,7 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
         {/* Grid */}
         <div className="ag-theme-alpine" style={{ flex: 1, overflow: 'hidden' }}>
           <AgGridReact
+            theme={sxQuartz}
             rowData={filtered}
             columnDefs={colDefs}
             getRowStyle={getRowStyle}
@@ -483,8 +485,8 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
 
         {applyError && (
           <div style={{
-            padding: '10px 20px', borderTop: '1px solid #e5e7eb',
-            background: '#fef2f2', color: '#991b1b', fontSize: 13, flexShrink: 0,
+            padding: '10px 20px', borderTop: '1px solid var(--sx-border)',
+            background: 'var(--sx-surface-2)', color: 'var(--sx-red-strong)', fontSize: 13, flexShrink: 0,
           }}>
             <div>Error: {applyError}</div>
             {applyConflictRows && applyConflictRows.length > 0 && (
@@ -502,24 +504,24 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
         {/* Action bar */}
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '12px 20px', borderTop: '1px solid #e5e7eb', background: '#f8fafc',
+          padding: '12px 20px', borderTop: '1px solid var(--sx-border)', background: 'var(--sx-surface-2)',
           flexShrink: 0, gap: 10, flexWrap: 'wrap',
         }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => exportCsv(items)} style={{
-              padding: '6px 14px', borderRadius: 6, border: '1px solid #d1d5db',
-              background: '#fff', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+              padding: '6px 14px', borderRadius: 4, border: '1px solid var(--sx-border)',
+              background: 'var(--sx-surface)', cursor: 'pointer', fontSize: 13, fontWeight: 600,
             }}>⬇ Export Report</button>
           </div>
 
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={rejectAll} style={{
-              padding: '6px 14px', borderRadius: 6, border: '1px solid #d1d5db',
-              background: '#fff', cursor: 'pointer', fontSize: 13,
+              padding: '6px 14px', borderRadius: 4, border: '1px solid var(--sx-border)',
+              background: 'var(--sx-surface)', cursor: 'pointer', fontSize: 13,
             }}>Deselect All</button>
             <button onClick={acceptAll} style={{
-              padding: '6px 14px', borderRadius: 6, border: '1px solid #d1d5db',
-              background: '#fff', cursor: 'pointer', fontSize: 13,
+              padding: '6px 14px', borderRadius: 4, border: '1px solid var(--sx-border)',
+              background: 'var(--sx-surface)', cursor: 'pointer', fontSize: 13,
             }}>Select All Changes</button>
             <button
               onClick={handleApply}
@@ -527,9 +529,9 @@ export default function HwImportReview({ importId, summary, items, parsedRows, f
               title={hasUnresolvedDuplicateAddrs ? 'Resolve duplicate signal addresses before applying'
                 : hasMissingCatalogueOrders ? 'Add the missing order numbers to the hardware catalogue before applying' : undefined}
               style={{
-                padding: '6px 18px', borderRadius: 6, border: 'none',
-                background: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? '#9ca3af' : '#1e40af',
-                color: '#fff', cursor: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? 'default' : 'pointer',
+                padding: '6px 18px', borderRadius: 4, border: 'none',
+                background: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? 'var(--sx-text-disabled)' : 'var(--sx-petrol-fill)',
+                color: 'var(--sx-on-color)', cursor: applying || selectedCount === 0 || hasUnresolvedDuplicateAddrs || hasMissingCatalogueOrders ? 'default' : 'pointer',
                 fontSize: 13, fontWeight: 700,
               }}
             >{applying ? 'Applying…' : `Apply ${selectedCount} Change${selectedCount !== 1 ? 's' : ''}`}</button>

@@ -3,127 +3,9 @@ import {
   getIOColumnMaps, createIOColumnMap, updateIOColumnMap, deleteIOColumnMap,
 } from './api.js';
 
-// Glass radio button styles for config selection (green theme, smooth sliding glider)
-const glassRadioCss = `
-.glass-radio-group-vertical {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  background: rgba(255, 255, 255, 0);
-  padding: 0.5rem 0;
-  border: 0px solid rgb(255, 255, 255, 0);
-  backdrop-filter: blur(16px);
-  overflow-x: hidden;
-  gap: 0;
-}
-
-.glass-radio-group-vertical input {
-  display: none;
-}
-
-.glass-radio-group-vertical label {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.75rem 1rem;
-  font-weight: 500;
-  font-size: 0.9rem;
-  color: #1a1a1a;
-  cursor: pointer;
-  z-index: 2;
-  transition: color 0.4s ease-in-out;
-  overflow: hidden;
-}
-
-.glass-label-text {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  overflow: hidden;
-  min-width: 0;
-}
-
-/* Rendered before the rows so it paints beneath them; the rows are transparent
-   and sit at a higher z-index. Only 'transform' animates, so the slide is
-   compositor-driven and stays smooth. */
-/* Spans the sidebar edge to edge with a shiny glass effect. The layered
-   shadows create depth (inset highlight at top, shadow at bottom), and the
-   gradient overlay simulates refracted light. */
-.glass-glider-vertical {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0.5rem;
-  z-index: 0;
-  pointer-events: none;
-  flex: none;
-  border-radius: 0;
-  transition: transform 0.4s cubic-bezier(0.5, 1.6, 0.4, 1);
-  background: linear-gradient(135deg, #3a3a3a, #555555);
-  box-shadow:
-    inset 0 0.2rem 0.6rem rgba(255, 255, 255, 0.25),
-    inset 0 -0.1rem 0.3rem rgba(0, 0, 0, 0.5),
-    inset 0 -0.3rem 0.6rem rgba(255, 255, 255, 0.3),
-    0 2rem 2rem rgba(0, 0, 0, 0.2);
-  overflow: hidden;
-}
-
-/* Pseudo-element for the glossy highlight overlay. */
-.glass-glider-vertical::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 50%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.05) 40%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-/* Selected row sits on the dark band, so its text inverts to white. */
-.glass-radio-group-vertical input:checked + label {
-  color: #FFFFFF;
-  font-weight: 600;
-}
-.glass-radio-group-vertical input:checked + label .glass-sub-text {
-  color: rgba(255, 255, 255, 0.75) !important;
-}
-.glass-radio-group-vertical input:checked + label .ti-trash {
-  color: #FFFFFF !important;
-}
-.glass-radio-group-vertical input:checked + label .ti-trash:hover {
-  color: #FF4444 !important;
-}
-
-/* Unselected rows stay dark-on-light and lift slightly on hover. */
-.glass-radio-group-vertical input:not(:checked) + label:hover {
-  background: rgba(28, 27, 25, 0.05);
-}
-`;
-
-// Row height before the first measurement lands, and the flex `gap` between rows.
-const GLIDER_FALLBACK_H = 44;
-const GLIDER_GAP = 0;   // matches `gap: 0` on .glass-radio-group-vertical
-
-// Shares the single 'glass-radio-styles' tag with StepIOImport.jsx — both files
-// define the same class names, so separate tags would just overwrite each other
-// in load order. Contents are always rewritten so edits survive a hot reload.
-if (typeof document !== 'undefined') {
-  let style = document.getElementById('glass-radio-styles');
-  if (!style) {
-    style = document.createElement('style');
-    style.id = 'glass-radio-styles';
-    document.head.appendChild(style);
-  }
-  style.textContent = glassRadioCss;
-}
+// Sidebar list styles (rows, selection band, panel) live in ImportUIKit so every
+// config sidebar matches the main app sidebar. Importing it injects the CSS.
+import { GLIDER_FALLBACK_H, GLIDER_GAP, glassPanelSx as kitPanelSx, glassPanelHeaderSx as kitPanelHeaderSx } from './ImportUIKit.jsx';
 
 /**
  * UnifiedColumnMappingScreen — Single merged Column Mapping for both:
@@ -184,7 +66,7 @@ const HW_OPTIONAL_FIELDS = [
 const inputSx = {
   padding: '6px 10px',
   border: '0.5px solid var(--color-border-secondary)',
-  borderRadius: 6,
+  borderRadius: 4,
   fontSize: 14,
   fontFamily: 'var(--font-mono)',
   background: 'var(--color-background-primary)',
@@ -192,34 +74,15 @@ const inputSx = {
   width: '100%',
 };
 
-// Glass morphism sidebar card + its header strip — mirrors glassPanelSx /
-// glassPanelHeaderSx in StepIOImport.jsx so the Column Mapping configs sidebar
-// reads identically to the Function Mapping one.
-const glassPanelSx = {
-  border: '1px solid rgba(255,255,255,0.3)',
-  borderRadius: '16px',
-  display: 'flex',
-  flexDirection: 'column',
-  overflow: 'hidden',
-  flex: 1,
-  minHeight: 0,
-  background: 'rgba(255,255,255,0.18)',
-  backdropFilter: 'blur(16px)',
-  boxShadow: '0 8px 32px 0 rgba(0,0,0,0.1)',
-};
-
-const glassPanelHeaderSx = {
-  padding: '12px 16px',
-  borderBottom: '1px solid rgba(255,255,255,0.25)',
-  background: 'rgba(255,255,255,0.12)',
-  flexShrink: 0,
-};
+// Sidebar card + header strip — shared with the Function Mapping sidebar.
+const glassPanelSx = { ...kitPanelSx, flex: 1 };
+const glassPanelHeaderSx = kitPanelHeaderSx;
 
 // Field label matching the hero's "AT A GLANCE" eyebrow (.nimbus-eyebrow-label).
 const eyebrowLabelSx = {
   marginBottom: 3,
   fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 13,
-  letterSpacing: '0.02em', textTransform: 'uppercase', color: '#6B6862',
+  letterSpacing: '0.02em', textTransform: 'uppercase', color: 'var(--sx-text-secondary)',
 };
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -234,10 +97,10 @@ function Btn({ onClick, primary, danger, disabled, children, style }) {
         borderRadius: 'var(--border-radius-md)',
         fontSize: 13,
         fontWeight: primary ? 500 : 400,
-        border: danger ? '0.5px solid #FCA5A5' : primary ? 'none' : '0.5px solid var(--color-border-secondary)',
+        border: danger ? '0.5px solid var(--sx-red-border)' : primary ? 'none' : '0.5px solid var(--color-border-secondary)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        background: danger ? '#FEE2E2' : primary ? 'var(--color-accent)' : 'transparent',
-        color: danger ? '#991B1B' : primary ? 'white' : 'var(--color-text-primary)',
+        background: danger ? 'var(--sx-red-bg)' : primary ? 'var(--color-accent)' : 'transparent',
+        color: danger ? 'var(--sx-red-strong)' : primary ? 'white' : 'var(--color-text-primary)',
         opacity: disabled ? 0.45 : 1,
         display: 'inline-flex',
         alignItems: 'center',
@@ -254,15 +117,15 @@ function Btn({ onClick, primary, danger, disabled, children, style }) {
 
 function Tag({ text, color }) {
   const colors = {
-    green: { bg: '#D1FAE5', fg: '#065F46' },
-    red: { bg: '#FEE2E2', fg: '#991B1B' },
-    yellow: { bg: '#FEF3C7', fg: '#92400E' },
-    blue: { bg: '#E6F1FB', fg: '#0C447C' },
+    green: { bg: 'var(--sx-green-bg)', fg: 'var(--sx-green-strong)' },
+    red: { bg: 'var(--sx-red-bg)', fg: 'var(--sx-red-strong)' },
+    yellow: { bg: 'var(--sx-yellow-bg)', fg: 'var(--sx-orange-strong)' },
+    blue: { bg: 'var(--sx-petrol-bg)', fg: 'var(--sx-petrol-strong)' },
     gray: { bg: 'var(--color-background-secondary)', fg: 'var(--color-text-secondary)' },
   };
   const c = colors[color] || colors.gray;
   return (
-    <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 8, fontWeight: 600,
+    <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 4, fontWeight: 600,
       background: c.bg, color: c.fg, whiteSpace: 'nowrap' }}>{text}</span>
   );
 }
@@ -727,7 +590,7 @@ export default function UnifiedColumnMappingScreen({
           </div>
           <div className="glass-radio-group-vertical" style={{ flex: 1, overflowY: 'auto' }}>
             {configs.length === 0 ? (
-              <div style={{ padding: '1rem', fontSize: 12, color: '#888', textAlign: 'center' }}>
+              <div style={{ padding: '1rem', fontSize: 12, color: 'var(--sx-text-secondary)', textAlign: 'center' }}>
                 No configs yet
               </div>
             ) : (
@@ -758,7 +621,7 @@ export default function UnifiedColumnMappingScreen({
                             {cm.name}
                           </div>
                           {cm.description && (
-                            <div className="glass-sub-text" style={{ fontSize: '0.85rem', color: '#999',
+                            <div className="glass-sub-text" style={{ fontSize: '0.85rem', color: 'var(--sx-text-disabled)',
                                 marginTop: '0.2rem',
                                 overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                               {cm.description}
@@ -769,11 +632,11 @@ export default function UnifiedColumnMappingScreen({
                       {selectedConfigId === cm.id && (
                         <span onClick={e => { e.preventDefault(); e.stopPropagation(); deleteConfig(cm.id); }}
                           title="Delete config"
-                          style={{ cursor: 'pointer', padding: '2px 4px', color: '#6b7280',
+                          style={{ cursor: 'pointer', padding: '2px 4px', color: 'var(--sx-text-secondary)',
                             fontSize: 13, lineHeight: 1, flexShrink: 0,
                             transition: 'color 0.15s ease' }}
-                          onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
-                          onMouseLeave={e => e.currentTarget.style.color = '#6b7280'}>
+                          onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
+                          onMouseLeave={e => e.currentTarget.style.color = 'var(--sx-text-secondary)'}>
                           <i className="ti ti-trash" />
                         </span>
                       )}
@@ -835,21 +698,21 @@ export default function UnifiedColumnMappingScreen({
             }}>
               INSTANCE & HIERARCHY FIELDS
             </div>
-            <div style={{ border: '1px solid rgba(28,27,25,0.08)', borderRadius: '12px', overflow: 'hidden', background: '#FBFAF7', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)', flexShrink: 0 }}>
+            <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px', overflow: 'hidden', background: 'var(--sx-surface-2)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)', flexShrink: 0 }}>
               <div style={{
                 display: 'grid', gridTemplateColumns: '40% 60%', gap: 0,
-                background: '#FBF8F0',
-                borderBottom: '1px solid rgba(28,27,25,0.08)',
+                background: 'var(--sx-surface-2)',
+                borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
               }}>
                 <div style={{
                   padding: '10px 16px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                  color: '#6B6862',
+                  color: 'var(--sx-text-secondary)',
                 }}>
                   INTERNAL FIELD
                 </div>
                 <div style={{
                   padding: '10px 16px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                  color: '#6B6862', borderLeft: '1px solid rgba(28,27,25,0.08)',
+                  color: 'var(--sx-text-secondary)', borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 }}>
                   <span>CUSTOMER COLUMN</span>
@@ -863,14 +726,14 @@ export default function UnifiedColumnMappingScreen({
               {INSTANCE_INTERNAL_FIELDS.map((field, idx) => (
                 <div key={field} style={{
                   display: 'grid', gridTemplateColumns: '40% 60%',
-                  borderBottom: '1px solid rgba(28,27,25,0.08)',
-                  background: '#FFFFFF',
-                  borderLeft: '1px solid rgba(28,27,25,0.08)',
-                  borderRight: '1px solid rgba(28,27,25,0.08)',
+                  borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  background: 'var(--sx-surface)',
+                  borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                 }}>
                   <div style={{
                     padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 2,
-                    borderRight: '1px solid rgba(28,27,25,0.08)',
+                    borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                   }}>
                     <div style={{ fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>
                       {INSTANCE_FIELD_LABELS[field]}
@@ -907,21 +770,21 @@ export default function UnifiedColumnMappingScreen({
             }}>
               HARDWARE FIELDS
             </div>
-            <div style={{ border: '1px solid rgba(28,27,25,0.08)', borderRadius: '12px', overflow: 'hidden', background: '#FBFAF7', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)', flexShrink: 0 }}>
+            <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px', overflow: 'hidden', background: 'var(--sx-surface-2)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)', flexShrink: 0 }}>
               <div style={{
                 display: 'grid', gridTemplateColumns: '40% 60%', gap: 0,
-                background: '#FBF8F0',
-                borderBottom: '1px solid rgba(28,27,25,0.08)',
+                background: 'var(--sx-surface-2)',
+                borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
               }}>
                 <div style={{
                   padding: '10px 16px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                  color: '#6B6862',
+                  color: 'var(--sx-text-secondary)',
                 }}>
                   FIELD
                 </div>
                 <div style={{
                   padding: '10px 16px', fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                  color: '#6B6862', borderLeft: '1px solid rgba(28,27,25,0.08)',
+                  color: 'var(--sx-text-secondary)', borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 }}>
                   <span>COLUMN</span>
@@ -936,18 +799,18 @@ export default function UnifiedColumnMappingScreen({
                 {HW_CORE_MANDATORY.map((field, idx) => (
                   <div key={field.key} style={{
                     display: 'grid', gridTemplateColumns: '40% 60%',
-                    borderBottom: '1px solid rgba(28,27,25,0.08)',
-                    background: '#FFFFFF',
-                    borderLeft: '1px solid rgba(28,27,25,0.08)',
-                    borderRight: '1px solid rgba(28,27,25,0.08)',
+                    borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                    background: 'var(--sx-surface)',
+                    borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
+                    borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                   }}>
                     <div style={{
                       padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 2,
-                      borderRight: '1px solid rgba(28,27,25,0.08)',
+                      borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                     }}>
                       <div style={{
                         fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-sans)',
-                        color: !hardwareFieldToColumn[field.key] ? '#991B1B' : 'inherit',
+                        color: !hardwareFieldToColumn[field.key] ? 'var(--sx-red-strong)' : 'inherit',
                         textTransform: 'uppercase',
                       }}>
                         {field.label}
@@ -961,7 +824,7 @@ export default function UnifiedColumnMappingScreen({
                       <select
                         value={hardwareFieldToColumn[field.key] || ''}
                         onChange={e => updateHardwareMapping(field.key, e.target.value || null)}
-                        style={{ ...inputSx, flex: 1, borderColor: !hardwareFieldToColumn[field.key] ? '#FCA5A5' : undefined }}>
+                        style={{ ...inputSx, flex: 1, borderColor: !hardwareFieldToColumn[field.key] ? 'var(--sx-red-border)' : undefined }}>
                         <option value="">— select —</option>
                         {headers.map(h => (
                           <option key={h} value={h}>{h}</option>
@@ -974,14 +837,14 @@ export default function UnifiedColumnMappingScreen({
                 {/* TIER 1: MODULE ORDER */}
                 <div style={{
                   display: 'grid', gridTemplateColumns: '40% 60%',
-                  borderBottom: '1px solid rgba(28,27,25,0.08)',
-                  background: '#FFFFFF',
-                  borderLeft: '1px solid rgba(28,27,25,0.08)',
-                  borderRight: '1px solid rgba(28,27,25,0.08)',
+                  borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  background: 'var(--sx-surface)',
+                  borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                 }}>
                   <div style={{
                     padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 2,
-                    borderRight: '1px solid rgba(28,27,25,0.08)',
+                    borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                   }}>
                     <div style={{ fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-sans)', textTransform: 'uppercase' }}>
                       {HW_MODULE_ORDER_FIELD.label}
@@ -1008,8 +871,8 @@ export default function UnifiedColumnMappingScreen({
                 {!hardwareFieldToColumn[HW_MODULE_ORDER_FIELD.key] && (
                   <>
                     <div style={{
-                      padding: '8px 16px', background: '#FEF3C7', borderBottom: '1px solid rgba(28,27,25,0.08)',
-                      fontSize: 10, color: '#92400E', fontWeight: 500,
+                      padding: '8px 16px', background: 'var(--sx-yellow-bg)', borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                      fontSize: 10, color: 'var(--sx-orange-strong)', fontWeight: 500,
                     }}>
                       ⚠️ Tier 2 Resolution (MLFB not mapped — Protocol + Signal Type required)
                     </div>
@@ -1017,18 +880,18 @@ export default function UnifiedColumnMappingScreen({
                     {[HW_PROTOCOL_FIELD, HW_SIGNAL_TYPE_FIELD].map(field => (
                       <div key={field.key} style={{
                         display: 'grid', gridTemplateColumns: '40% 60%',
-                        borderBottom: '1px solid rgba(28,27,25,0.08)',
-                        background: '#FFFFFF',
-                        borderLeft: '1px solid rgba(28,27,25,0.08)',
-                        borderRight: '1px solid rgba(28,27,25,0.08)',
+                        borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                        background: 'var(--sx-surface)',
+                        borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
+                        borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                       }}>
                         <div style={{
                           padding: '10px 16px', display: 'flex', flexDirection: 'column', gap: 2,
-                          borderRight: '1px solid rgba(28,27,25,0.08)',
+                          borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                         }}>
                           <div style={{
                             fontSize: 14, fontWeight: 600, fontFamily: 'var(--font-sans)',
-                            color: !hardwareFieldToColumn[field.key] ? '#991B1B' : 'inherit',
+                            color: !hardwareFieldToColumn[field.key] ? 'var(--sx-red-strong)' : 'inherit',
                             textTransform: 'uppercase',
                           }}>
                             {field.label}
@@ -1042,7 +905,7 @@ export default function UnifiedColumnMappingScreen({
                           <select
                             value={hardwareFieldToColumn[field.key] || ''}
                             onChange={e => updateHardwareMapping(field.key, e.target.value || null)}
-                            style={{ ...inputSx, flex: 1, borderColor: !hardwareFieldToColumn[field.key] ? '#FCA5A5' : undefined }}>
+                            style={{ ...inputSx, flex: 1, borderColor: !hardwareFieldToColumn[field.key] ? 'var(--sx-red-border)' : undefined }}>
                             <option value="">— select —</option>
                             {headers.map(h => (
                               <option key={h} value={h}>{h}</option>
@@ -1058,14 +921,14 @@ export default function UnifiedColumnMappingScreen({
                 {HW_OPTIONAL_FIELDS.map((field, idx) => (
                   <div key={field.key} style={{
                     display: 'grid', gridTemplateColumns: '40% 60%',
-                    borderBottom: idx < HW_OPTIONAL_FIELDS.length - 1 ? '1px solid rgba(28,27,25,0.08)' : 'none',
-                    background: '#FFFFFF',
-                    borderLeft: '1px solid rgba(28,27,25,0.08)',
-                    borderRight: idx < HW_OPTIONAL_FIELDS.length - 1 ? '1px solid rgba(28,27,25,0.08)' : 'none',
+                    borderBottom: idx < HW_OPTIONAL_FIELDS.length - 1 ? '1px solid rgb(var(--sx-ink) / 0.08)' : 'none',
+                    background: 'var(--sx-surface)',
+                    borderLeft: '1px solid rgb(var(--sx-ink) / 0.08)',
+                    borderRight: idx < HW_OPTIONAL_FIELDS.length - 1 ? '1px solid rgb(var(--sx-ink) / 0.08)' : 'none',
                   }}>
                     <div style={{
                       padding: '10px 16px', display: 'flex', flexDirection: 'column', justifyContent: 'center',
-                      borderRight: '1px solid rgba(28,27,25,0.08)',
+                      borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
                     }}>
                       <div style={{ fontSize: 14, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'uppercase' }}>
                         {field.label}

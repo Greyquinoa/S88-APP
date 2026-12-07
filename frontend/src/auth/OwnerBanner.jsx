@@ -25,7 +25,7 @@ export default function OwnerBanner({ projectId }) {
 
   if (!owner) return null;
   return (
-    <div role="status" style={{ background: '#FEF3C7', color: '#92400E', borderBottom: '1px solid #FCD34D',
+    <div role="status" style={{ background: 'var(--sx-yellow-bg)', color: 'var(--sx-orange-strong)', borderBottom: '1px solid var(--sx-yellow)',
                                 padding: '8px 16px', fontSize: 13, fontWeight: 500 }}>
       You are working in <strong>{owner}</strong>'s project. Your changes are recorded in the audit log.
     </div>

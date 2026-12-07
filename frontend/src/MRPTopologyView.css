@@ -4,17 +4,17 @@
   display: flex;
   flex-direction: column;
   height: 640px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border: 1px solid var(--sx-border);
+  border-radius: 4px;
   overflow: hidden;
-  background: #f8fafc;
+  background: var(--sx-surface-2);
   font-family: inherit;
 }
 
 .mrp-topology--empty {
   align-items: center;
   justify-content: center;
-  color: #6b7280;
+  color: var(--sx-text-secondary);
   font-size: 14px;
   font-style: italic;
 }
@@ -26,8 +26,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 14px;
-  background: #1e293b;
-  color: #f1f5f9;
+  background: var(--sx-petrol-fill);
+  color: var(--sx-on-color);
   flex-shrink: 0;
 }
 
@@ -50,34 +50,34 @@
 }
 
 .mrp-topology__ring-badge {
-  background: #f59e0b;
-  color: #1c1917;
+  background: var(--sx-orange-fill);
+  color: var(--sx-text);
   font-size: 11px;
   font-weight: 600;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: 4px;
 }
 
 .mrp-toolbar-btn {
   padding: 4px 12px;
   background: transparent;
-  border: 1px solid #475569;
+  border: 1px solid var(--sx-text-2);
   border-radius: 4px;
-  color: #cbd5e1;
+  color: var(--sx-petrol-border);
   font-size: 12px;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
 
 .mrp-toolbar-btn:hover {
-  background: #334155;
-  color: #f1f5f9;
+  background: var(--sx-petrol-fill);
+  color: var(--sx-on-color);
 }
 
 .mrp-toolbar-btn--active {
-  background: #2563eb;
-  border-color: #2563eb;
-  color: #fff;
+  background: var(--sx-petrol-fill);
+  border-color: var(--sx-petrol);
+  color: var(--sx-on-color);
 }
 
 /* ── Legend ──────────────────────────────────────────────────────────────── */
@@ -87,8 +87,8 @@
   align-items: center;
   gap: 16px;
   padding: 5px 14px;
-  background: #f1f5f9;
-  border-bottom: 1px solid #e2e8f0;
+  background: var(--sx-surface-2);
+  border-bottom: 1px solid var(--sx-border);
   flex-shrink: 0;
   flex-wrap: wrap;
 }
@@ -98,7 +98,7 @@
   align-items: center;
   gap: 5px;
   font-size: 11px;
-  color: #475569;
+  color: var(--sx-text-2);
 }
 
 .mrp-legend-dot {
@@ -112,21 +112,21 @@
   display: inline-block;
   width: 22px;
   height: 2px;
-  background: #64748b;
+  background: var(--sx-text-secondary);
   flex-shrink: 0;
 }
 
 .mrp-legend-line--ring {
-  background: #f97316;
-  border-top: 2px dashed #f97316;
+  background: var(--sx-orange-fill);
+  border-top: 2px dashed var(--sx-orange);
   height: 0;
 }
 
 .mrp-legend-clear {
   margin-left: auto;
   background: none;
-  border: 1px solid #94a3b8;
-  color: #64748b;
+  border: 1px solid var(--sx-text-disabled);
+  color: var(--sx-text-secondary);
   font-size: 11px;
   padding: 2px 8px;
   border-radius: 4px;
@@ -134,7 +134,7 @@
 }
 
 .mrp-legend-clear:hover {
-  background: #e2e8f0;
+  background: var(--sx-border);
 }
 
 /* ── Canvas ──────────────────────────────────────────────────────────────── */
@@ -150,10 +150,10 @@
 .mrp-node {
   width: 190px;
   min-height: 80px;
-  border-radius: 6px;
-  border: 2px solid var(--node-border, #1f2937);
-  background: #fff;
-  box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+  border-radius: 4px;
+  border: 2px solid var(--node-border, var(--sx-petrol-strong));
+  background: var(--sx-surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 40, 0.12);
   font-family: inherit;
   font-size: 12px;
   cursor: pointer;
@@ -163,7 +163,7 @@
 
 .mrp-node--selected,
 .mrp-node:hover {
-  box-shadow: 0 0 0 3px #93c5fd, 0 2px 8px rgba(0,0,0,0.18);
+  box-shadow: 0 0 0 3px var(--sx-petrol-border), 0 2px 8px rgb(var(--sx-ink) / 0.18);
 }
 
 .mrp-node--ring {
@@ -174,8 +174,8 @@
   content: "";
   position: absolute;
   inset: -5px;
-  border: 2px dashed #f97316;
-  border-radius: 9px;
+  border: 2px dashed var(--sx-orange);
+  border-radius: 4px;
   pointer-events: none;
   opacity: 0.6;
 }
@@ -203,8 +203,8 @@
   font-size: 9px;
   font-weight: 600;
   padding: 1px 5px;
-  border-radius: 6px;
-  color: #fff;
+  border-radius: 4px;
+  color: var(--sx-on-color);
   white-space: nowrap;
   flex-shrink: 0;
   text-transform: uppercase;
@@ -247,7 +247,7 @@
 }
 
 .mrp-node__port:hover {
-  background: #f1f5f9;
+  background: var(--sx-surface-2);
 }
 
 .mrp-node__port--rhs {
@@ -262,17 +262,17 @@
 }
 
 .mrp-node__port--on .mrp-node__port-dot {
-  background: #16a34a;
-  box-shadow: 0 0 3px #4ade80;
+  background: var(--sx-green-fill);
+  box-shadow: 0 0 3px var(--sx-green);
 }
 
 .mrp-node__port--off .mrp-node__port-dot {
-  background: #d1d5db;
+  background: var(--sx-border);
 }
 
 .mrp-node__port-label {
   font-size: 10px;
-  color: #475569;
+  color: var(--sx-text-2);
   white-space: nowrap;
   max-width: 62px;
   overflow: hidden;
@@ -296,21 +296,21 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #f59e0b;
-  border: 1px solid #fff;
-  box-shadow: 0 0 4px #f59e0b;
+  background: var(--sx-orange-fill);
+  border: 1px solid var(--sx-surface);
+  box-shadow: 0 0 4px var(--sx-orange);
 }
 
 /* ── Edge Tooltip ────────────────────────────────────────────────────────── */
 
 .mrp-edge-tooltip {
-  background: #1e293b;
-  color: #f1f5f9;
+  background: var(--sx-petrol-fill);
+  color: var(--sx-on-color);
   font-size: 11px;
   line-height: 1.5;
   padding: 6px 10px;
-  border-radius: 5px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 40, 0.28);
   white-space: nowrap;
   z-index: 9999;
   pointer-events: none;
@@ -326,13 +326,13 @@
 .mrp-topology__canvas .react-flow__minimap {
   bottom: 10px;
   right: 10px;
-  border-radius: 6px;
+  border-radius: 4px;
   overflow: hidden;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--sx-border);
 }
 
 .mrp-topology__canvas .react-flow__background {
-  background: #f8fafc;
+  background: var(--sx-surface-2);
 }
 
 /* Suppress React Flow default node selected ring (we style ourselves) */

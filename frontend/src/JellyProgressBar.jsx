@@ -45,7 +45,7 @@ export default function JellyProgressBar({ progress }) {
       ctx.clearRect(0, 0, width, height);
 
       // Draw background track
-      ctx.fillStyle = '#f3f4f6';
+      ctx.fillStyle = '#F7F7F5';
       ctx.beginPath();
       ctx.roundRect(0, trackY, width, trackHeight, trackRadius);
       ctx.fill();
@@ -56,9 +56,9 @@ export default function JellyProgressBar({ progress }) {
       if (fillWidth > 0) {
         // Create gradient
         const gradient = ctx.createLinearGradient(0, trackY, 0, trackY + trackHeight);
-        gradient.addColorStop(0, '#1e5a96');
-        gradient.addColorStop(0.5, '#0C447C');
-        gradient.addColorStop(1, '#2f79c4');
+        gradient.addColorStop(0, '#005673');
+        gradient.addColorStop(0.5, '#005673');
+        gradient.addColorStop(1, '#0098A6');
 
         ctx.fillStyle = gradient;
 

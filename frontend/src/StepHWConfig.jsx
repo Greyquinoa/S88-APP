@@ -730,7 +730,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
   }
 
   if (!projectId) {
-    return <p style={{ padding: 24, color: "#888" }}>Save a project first to use HW Config.</p>;
+    return <p style={{ padding: 24, color: "var(--sx-text-secondary)" }}>Save a project first to use HW Config.</p>;
   }
 
   const selectedController = controllers.find(c => c.id === selectedId) || null;
@@ -773,20 +773,20 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
       {/* ── Main content ─────────────────────────────────────────────── */}
       <div style={{ flex: 1, minWidth: 0, overflowY: "auto", minHeight: 0 }}>
         {error && (
-          <div style={alertStyle("#ffeaea", "#e88", "#b00")}>
+          <div style={alertStyle("var(--sx-red-bg)", "#e88", "#b00")}>
             <div>{error}</div>
             {conflictRows && conflictRows.length > 0 && <ConflictTable rows={conflictRows} />}
             {duplicateAddrRows && duplicateAddrRows.length > 0 && <DuplicateAddressTable rows={duplicateAddrRows} />}
           </div>
         )}
-        {loading && <div style={alertStyle("#eef4ff", "#99b", "#336")}>{loading}</div>}
-        {controllerMsg && <div style={alertStyle("#eef9ee", "#9c9", "#276")}>{controllerMsg}</div>}
+        {loading && <div style={alertStyle("var(--sx-surface-2)", "#99b", "#336")}>{loading}</div>}
+        {controllerMsg && <div style={alertStyle("var(--sx-surface-3)", "#9c9", "#276")}>{controllerMsg}</div>}
         {genWarnings.length > 0 && (
-          <div style={alertStyle("#fffbeb", "#fcd34d", "#92400e")}>
+          <div style={alertStyle("var(--sx-surface-2)", "var(--sx-yellow)", "var(--sx-orange-strong)")}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <strong>⚠ CFG generated with {genWarnings.length} identifier warning{genWarnings.length !== 1 ? "s" : ""}</strong>
               <button onClick={() => setGenWarnings([])}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "#92400e", fontSize: 16, lineHeight: 1 }}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--sx-orange-strong)", fontSize: 16, lineHeight: 1 }}
                 title="Dismiss">✕</button>
             </div>
             <ul style={{ margin: "6px 0 0 0", paddingLeft: 20, fontSize: 12 }}>
@@ -801,7 +801,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
           const wrongAsItems    = importNotice.skipped.filter(s => s.warningType === 'wrong_as');
           const missingCatItems = importNotice.skipped.filter(s => s.warningType === 'missing_catalogue');
           return (
-            <div style={alertStyle("#fffbeb", "#fcd34d", "#92400e")}>
+            <div style={alertStyle("var(--sx-surface-2)", "var(--sx-yellow)", "var(--sx-orange-strong)")}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
                 <strong>
                   ⚠ Routed {routed} of {importNotice.totalRows} rows to{" "}
@@ -955,14 +955,14 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
         {(hwTab === "controller" || hwTab === "config" || hwTab === "mrp") && (
           <>
             {/* Sub-tab bar */}
-            <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid #dde" }}>
+            <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid var(--sx-border)" }}>
               {[["controller", "Controller"], ["config", "Configuration"], ["mrp", "MRP"]].map(([id, label]) => (
                 <button key={id} onClick={() => setHwTab(id)}
                   style={{
                     padding: "7px 18px", border: "none", background: "none", cursor: "pointer",
                     fontWeight: hwTab === id ? 700 : 400, fontSize: 14,
-                    color: hwTab === id ? "#2255cc" : "#555",
-                    borderBottom: hwTab === id ? "2px solid #2255cc" : "2px solid transparent",
+                    color: hwTab === id ? "var(--sx-petrol)" : "var(--sx-text-2)",
+                    borderBottom: hwTab === id ? "2px solid var(--sx-petrol)" : "2px solid transparent",
                     marginBottom: -2,
                   }}
                 >{label}</button>
@@ -1113,41 +1113,41 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
         <div style={{
           position: "fixed",
           top: 0, left: 0, right: 0, bottom: 0,
-          background: "rgba(0,0,0,0.5)",
+          background: "rgba(0, 0, 40, 0.5)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           zIndex: 10000,
         }} onClick={() => setShowImportModal(false)}>
           <div style={{
-            background: "#fff",
-            borderRadius: 12,
+            background: "var(--sx-surface)",
+            borderRadius: 4,
             padding: "24px",
             width: 680,
             maxWidth: "95vw",
             maxHeight: "80vh",
             display: "flex",
             flexDirection: "column",
-            boxShadow: "0 20px 25px rgba(0,0,0,0.15)",
-            border: "1px solid #e5e7eb",
+            boxShadow: "0 20px 25px rgba(0, 0, 40, 0.15)",
+            border: "1px solid var(--sx-border)",
           }} onClick={(e) => e.stopPropagation()}>
 
             {importErrors.length > 0 ? (
               <>
-                <h3 style={{ marginTop: 0, marginBottom: 12, color: "#dc2626", fontSize: 17 }}>
+                <h3 style={{ marginTop: 0, marginBottom: 12, color: "var(--sx-red)", fontSize: 17 }}>
                   ⚠ Import Validation Errors
                 </h3>
-                <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 14 }}>
+                <div style={{ fontSize: 12, color: "var(--sx-text-secondary)", marginBottom: 14 }}>
                   Fix the errors below in your Excel file and re-import. All rows must pass before any updates are written.
                 </div>
                 <div style={{
                   flex: 1, overflowY: "auto",
-                  background: "#fef2f2", border: "1px solid #fecaca",
-                  borderRadius: 6, padding: "10px 12px",
-                  fontSize: 12, fontFamily: "monospace",
+                  background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-bg)",
+                  borderRadius: 4, padding: "10px 12px",
+                  fontSize: 12, fontFamily: "var(--font-mono)",
                 }}>
                   {importErrors.map((e, i) => (
-                    <div key={i} style={{ marginBottom: 6, color: "#7c2d12" }}>
+                    <div key={i} style={{ marginBottom: 6, color: "var(--sx-orange-strong)" }}>
                       <strong>Row {e.row}:</strong> {e.field} — {e.message}
                     </div>
                   ))}
@@ -1155,32 +1155,32 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
               </>
             ) : (
               <>
-                <h3 style={{ marginTop: 0, marginBottom: 12, color: importChanges?.length ? "#065f46" : "#374151", fontSize: 17 }}>
+                <h3 style={{ marginTop: 0, marginBottom: 12, color: importChanges?.length ? "var(--sx-green-strong)" : "var(--sx-text-2)", fontSize: 17 }}>
                   {importChanges?.length ? "✔ Import Complete" : "✔ Import Complete — No Changes"}
                 </h3>
                 {importChanges?.length > 0 ? (
                   <>
-                    <div style={{ fontSize: 12, color: "#6b7280", marginBottom: 14 }}>
+                    <div style={{ fontSize: 12, color: "var(--sx-text-secondary)", marginBottom: 14 }}>
                       {importChanges.length} field{importChanges.length !== 1 ? "s" : ""} updated across {new Set(importChanges.map(c => `${c.stationAddr}:${c.slot}`)).size} slot{new Set(importChanges.map(c => `${c.stationAddr}:${c.slot}`)).size !== 1 ? "s" : ""}.
                     </div>
                     <div style={{ flex: 1, overflowY: "auto" }}>
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                         <thead>
-                          <tr style={{ background: "#f3f4f6" }}>
+                          <tr style={{ background: "var(--sx-surface-2)" }}>
                             {["Station", "Slot", "Module", "Field", "From", "To"].map(h => (
-                              <th key={h} style={{ padding: "6px 10px", textAlign: "left", fontWeight: 600, fontSize: 11, color: "#374151", borderBottom: "1px solid #e5e7eb" }}>{h}</th>
+                              <th key={h} style={{ padding: "6px 10px", textAlign: "left", fontWeight: 600, fontSize: 11, color: "var(--sx-text-2)", borderBottom: "1px solid var(--sx-border)" }}>{h}</th>
                             ))}
                           </tr>
                         </thead>
                         <tbody>
                           {importChanges.map((c, i) => (
-                            <tr key={i} style={{ borderBottom: "1px solid #f3f4f6" }}>
+                            <tr key={i} style={{ borderBottom: "1px solid var(--sx-surface-2)" }}>
                               <td style={{ padding: "5px 10px", fontWeight: 600 }}>{c.station}</td>
-                              <td style={{ padding: "5px 10px", fontFamily: "monospace" }}>{c.slot}</td>
-                              <td style={{ padding: "5px 10px", color: "#6b7280", fontFamily: "monospace", fontSize: 11 }}>{c.orderNo}</td>
-                              <td style={{ padding: "5px 10px", color: "#2255cc", fontWeight: 500 }}>{c.field}</td>
-                              <td style={{ padding: "5px 10px", color: "#9ca3af", textDecoration: "line-through" }}>{c.from}</td>
-                              <td style={{ padding: "5px 10px", color: "#065f46", fontWeight: 600 }}>{c.to}</td>
+                              <td style={{ padding: "5px 10px", fontFamily: "var(--font-mono)" }}>{c.slot}</td>
+                              <td style={{ padding: "5px 10px", color: "var(--sx-text-secondary)", fontFamily: "var(--font-mono)", fontSize: 11 }}>{c.orderNo}</td>
+                              <td style={{ padding: "5px 10px", color: "var(--sx-petrol)", fontWeight: 500 }}>{c.field}</td>
+                              <td style={{ padding: "5px 10px", color: "var(--sx-text-disabled)", textDecoration: "line-through" }}>{c.from}</td>
+                              <td style={{ padding: "5px 10px", color: "var(--sx-green-strong)", fontWeight: 600 }}>{c.to}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -1188,7 +1188,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
                     </div>
                   </>
                 ) : (
-                  <div style={{ fontSize: 13, color: "#6b7280" }}>
+                  <div style={{ fontSize: 13, color: "var(--sx-text-secondary)" }}>
                     All values in the imported file matched the current configuration. Nothing was changed.
                   </div>
                 )}
@@ -1198,7 +1198,7 @@ export default function StepHWConfig({ projectId, pendingHwMapping, onPendingHwM
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 16 }}>
               <button
                 onClick={() => setShowImportModal(false)}
-                style={{ ...btnStyle, background: "#e5e7eb", color: "#374151" }}
+                style={{ ...btnStyle, background: "var(--sx-border)", color: "var(--sx-text-2)" }}
               >Close</button>
             </div>
           </div>
@@ -1311,7 +1311,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
   // Build deduplicated bezier edges
   const edgeElems   = [];
   const drawnEdges  = new Set();
-  const ROLE_COLORS = { 0: "#94a3b8", 1: "#dc2626", 2: "#2563eb", 3: "#d97706" };
+  const ROLE_COLORS = { 0: "var(--sx-text-disabled)", 1: "var(--sx-red)", 2: "var(--sx-petrol)", 3: "var(--sx-orange)" };
 
   for (const dev of ringDevices) {
     const fromPos = nodePos[dev.alias];
@@ -1335,7 +1335,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
       const to    = rcPortXY(toPos, toPortIdx);
       const rev   = links.get(`${link.toDevice}:${link.toPortSubslot}`);
       const isBidi = rev?.toDevice === dev.alias && rev?.toPortSubslot === port.subslot;
-      const col   = isBidi ? "#16a34a" : "#f59e0b";
+      const col   = isBidi ? "var(--sx-green-strong)" : "var(--sx-orange)";
 
       // Quadratic bezier: handle (hx,hy) is where the curve visually peaks.
       // Default handle = midpoint offset perpendicular by 40px (alternating side).
@@ -1379,8 +1379,8 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
             onMouseDown={startEdgeDrag} />
           {/* Draggable handle at the visual midpoint of the curve */}
           <circle cx={hx} cy={hy} r={7}
-            fill={isEdgeDragging ? "#2563eb" : "white"}
-            stroke={isEdgeDragging ? "#1d4ed8" : col}
+            fill={isEdgeDragging ? "var(--sx-petrol)" : "white"}
+            stroke={isEdgeDragging ? "var(--sx-petrol)" : col}
             strokeWidth={1.5} style={{ cursor: "grab" }}
             onMouseDown={startEdgeDrag}>
             <title>Drag to reshape this connection line</title>
@@ -1400,9 +1400,9 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
   const selectedDev = selectedAlias ? ringDevices.find(d => d.alias === selectedAlias) : null;
 
   return (
-    <div style={{ display: "flex", border: "1px solid #e2e8f0", borderRadius: 8, overflow: "hidden" }}>
+    <div style={{ display: "flex", border: "1px solid var(--sx-border)", borderRadius: 4, overflow: "hidden" }}>
       {/* Scrollable SVG canvas */}
-      <div style={{ flex: 1, overflow: "auto", background: "#f8fafc", minHeight: 480 }}>
+      <div style={{ flex: 1, overflow: "auto", background: "var(--sx-surface-2)", minHeight: 480 }}>
         <svg ref={svgRef} viewBox="0 0 920 580" width={920} height={580}
           style={{ display: "block", cursor: (dragging || edgeDragging) ? "grabbing" : "default" }}
           onMouseMove={onSvgMouseMove}
@@ -1419,27 +1419,27 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
             if (!fd || !fp) return null;
             const { x, y } = rcPortXY(fp, pendingEdge.fromPortIdx);
             return <line x1={x} y1={y} x2={pendingEdge.mx} y2={pendingEdge.my}
-              stroke="#2563eb" strokeWidth={1.5} strokeDasharray="4 3" pointerEvents="none" />;
+              stroke="var(--sx-petrol)" strokeWidth={1.5} strokeDasharray="4 3" pointerEvents="none" />;
           })()}
 
           {/* Nodes */}
           {ringDevices.map(dev => {
             const pos  = nodePos[dev.alias] || { x: 30, y: 30 };
             const role = roles.get(dev.alias)?.role ?? 0;
-            const rc   = ROLE_COLORS[role] || "#94a3b8";
+            const rc   = ROLE_COLORS[role] || "var(--sx-text-disabled)";
             const sel  = selectedAlias === dev.alias;
             const nh   = rcNodeH(dev.ports.length);
             return (
               <g key={dev.alias} onMouseDown={e => onNodeMouseDown(e, dev.alias)} style={{ cursor: "grab" }}>
                 {/* Box */}
                 <rect x={pos.x} y={pos.y} width={RC_W} height={nh} rx={6}
-                  fill={sel ? "#eff6ff" : "#ffffff"}
-                  stroke={sel ? "#2563eb" : "#cbd5e1"} strokeWidth={sel ? 2 : 1.5} />
+                  fill={sel ? "var(--sx-surface-2)" : "var(--sx-surface)"}
+                  stroke={sel ? "var(--sx-petrol)" : "var(--sx-petrol-border)"} strokeWidth={sel ? 2 : 1.5} />
                 {/* Role color accent */}
                 <rect x={pos.x + 1} y={pos.y + 1} width={RC_W - 2} height={5} rx={2} fill={rc} />
                 {/* Device name */}
                 <text x={pos.x + RC_W / 2} y={pos.y + 22} textAnchor="middle"
-                  fontSize={11} fontWeight={700} fill="#1e293b"
+                  fontSize={11} fontWeight={700} fill="var(--sx-petrol-strong)"
                   style={{ pointerEvents: "none", userSelect: "none" }}>
                   {dev.alias.length > 15 ? dev.alias.slice(0, 13) + "…" : dev.alias}
                 </text>
@@ -1456,7 +1456,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
                     <g key={port.subslot}>
                       {/* Port name inside node, right-aligned */}
                       <text x={px - 9} y={py + 4} textAnchor="end" fontSize={9}
-                        fill={hasLink ? "#374151" : "#9ca3af"}
+                        fill={hasLink ? "var(--sx-text-2)" : "var(--sx-text-disabled)"}
                         style={{ pointerEvents: "none", userSelect: "none" }}>
                         {shortLbl}
                       </text>
@@ -1464,7 +1464,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
                       {pi > 0 && (
                         <line x1={pos.x + 4} y1={py - RC_PORT_PITCH / 2}
                               x2={pos.x + RC_W - 4} y2={py - RC_PORT_PITCH / 2}
-                              stroke="#f1f5f9" strokeWidth={1} pointerEvents="none" />
+                              stroke="var(--sx-surface-2)" strokeWidth={1} pointerEvents="none" />
                       )}
                       {/* Large transparent hit area */}
                       <circle cx={px} cy={py} r={RC_PORT_R + 7} fill="transparent"
@@ -1472,8 +1472,8 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
                         onClick={e => onPortClick(e, dev, pi, port)} />
                       {/* Visible port dot */}
                       <circle cx={px} cy={py} r={RC_PORT_R}
-                        fill={isSrc ? "#2563eb" : hasLink ? "#bbf7d0" : "#f1f5f9"}
-                        stroke={isSrc ? "#1d4ed8" : hasLink ? "#16a34a" : "#94a3b8"}
+                        fill={isSrc ? "var(--sx-petrol)" : hasLink ? "var(--sx-green-border)" : "var(--sx-surface-2)"}
+                        stroke={isSrc ? "var(--sx-petrol)" : hasLink ? "var(--sx-green-strong)" : "var(--sx-text-disabled)"}
                         strokeWidth={1.5} pointerEvents="none" />
                       <title>{port.label || `Port ${port.subslot}`}{hasLink ? ` → ${link.toDevice}` : " (unconnected)"}</title>
                     </g>
@@ -1484,7 +1484,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
           })}
 
           {ringDevices.length === 0 && (
-            <text x="460" y="280" textAnchor="middle" fontSize={13} fill="#94a3b8">
+            <text x="460" y="280" textAnchor="middle" fontSize={13} fill="var(--sx-text-disabled)">
               No ring devices — assign MRP roles in Step 2 first
             </text>
           )}
@@ -1492,8 +1492,8 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
           {/* Drawing hint banner */}
           {pendingEdge && (
             <>
-              <rect x={0} y={0} width={920} height={24} fill="#eff6ff" opacity={0.93} pointerEvents="none" />
-              <text x="460" y="16" textAnchor="middle" fontSize={11} fill="#2563eb" fontWeight={500} pointerEvents="none">
+              <rect x={0} y={0} width={920} height={24} fill="var(--sx-surface-2)" opacity={0.93} pointerEvents="none" />
+              <text x="460" y="16" textAnchor="middle" fontSize={11} fill="var(--sx-petrol)" fontWeight={500} pointerEvents="none">
                 Click a port ● on another device to connect · Esc to cancel
               </text>
             </>
@@ -1501,38 +1501,38 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
 
           {/* Legend */}
           <g transform="translate(14, 555)">
-            <circle cx={6}  cy={6} r={5} fill="#bbf7d0" stroke="#16a34a" strokeWidth={1.5} />
-            <text x={16} y={10} fontSize={9} fill="#64748b">= connected port</text>
-            <circle cx={96} cy={6} r={5} fill="#f1f5f9" stroke="#94a3b8" strokeWidth={1.5} />
-            <text x={106} y={10} fontSize={9} fill="#64748b">= unconnected</text>
-            <line x1={196} y1={6} x2={220} y2={6} stroke="#16a34a" strokeWidth={2} />
-            <text x={224} y={10} fontSize={9} fill="#64748b">= bidirectional link</text>
-            <line x1={326} y1={6} x2={350} y2={6} stroke="#f59e0b" strokeWidth={2} strokeDasharray="5 3" />
-            <text x={354} y={10} fontSize={9} fill="#64748b">= one-way only</text>
+            <circle cx={6}  cy={6} r={5} fill="var(--sx-green-border)" stroke="var(--sx-green-strong)" strokeWidth={1.5} />
+            <text x={16} y={10} fontSize={9} fill="var(--sx-text-secondary)">= connected port</text>
+            <circle cx={96} cy={6} r={5} fill="var(--sx-surface-2)" stroke="var(--sx-text-disabled)" strokeWidth={1.5} />
+            <text x={106} y={10} fontSize={9} fill="var(--sx-text-secondary)">= unconnected</text>
+            <line x1={196} y1={6} x2={220} y2={6} stroke="var(--sx-green-strong)" strokeWidth={2} />
+            <text x={224} y={10} fontSize={9} fill="var(--sx-text-secondary)">= bidirectional link</text>
+            <line x1={326} y1={6} x2={350} y2={6} stroke="var(--sx-orange)" strokeWidth={2} strokeDasharray="5 3" />
+            <text x={354} y={10} fontSize={9} fill="var(--sx-text-secondary)">= one-way only</text>
           </g>
         </svg>
       </div>
 
       {/* Side panel — port connection detail for selected node */}
       {selectedDev && (
-        <div style={{ width: 240, flexShrink: 0, borderLeft: "1px solid #e2e8f0", background: "#fff", padding: 14, fontSize: 13, overflowY: "auto" }}>
-          <div style={{ fontWeight: 700, fontSize: 14, color: "#1e293b", paddingBottom: 8, marginBottom: 10, borderBottom: "1px solid #f1f5f9" }}>
+        <div style={{ width: 240, flexShrink: 0, borderLeft: "1px solid var(--sx-border)", background: "var(--sx-surface)", padding: 14, fontSize: 13, overflowY: "auto" }}>
+          <div style={{ fontWeight: 700, fontSize: 14, color: "var(--sx-petrol-strong)", paddingBottom: 8, marginBottom: 10, borderBottom: "1px solid var(--sx-surface-2)" }}>
             {selectedDev.alias}
           </div>
 
-          <label style={{ display: "block", color: "#6b7280", fontSize: 11, marginBottom: 3 }}>MRP Role</label>
-          <select style={{ width: "100%", padding: "5px 8px", border: "1px solid #d1d5db", borderRadius: 5, fontSize: 12, marginBottom: 14 }}
+          <label style={{ display: "block", color: "var(--sx-text-secondary)", fontSize: 11, marginBottom: 3 }}>MRP Role</label>
+          <select style={{ width: "100%", padding: "5px 8px", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 12, marginBottom: 14 }}
             value={roles.get(selectedDev.alias)?.role ?? 0}
             onChange={e => setRole(selectedDev.alias, parseInt(e.target.value, 10))}>
             {MRP_ROLES.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
           </select>
 
-          <div style={{ fontWeight: 600, fontSize: 12, color: "#374151", marginBottom: 8 }}>
+          <div style={{ fontWeight: 600, fontSize: 12, color: "var(--sx-text-2)", marginBottom: 8 }}>
             Port Connections ({selectedDev.ports.filter(p => !!links.get(`${selectedDev.alias}:${p.subslot}`)?.toDevice).length}/{selectedDev.ports.length} connected)
           </div>
 
           {selectedDev.ports.length === 0 && (
-            <div style={{ color: "#94a3b8", fontSize: 12 }}>No ports detected</div>
+            <div style={{ color: "var(--sx-text-disabled)", fontSize: 12 }}>No ports detected</div>
           )}
           {selectedDev.ports.map((port, pi) => {
             const lKey    = `${selectedDev.alias}:${port.subslot}`;
@@ -1543,24 +1543,24 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
             return (
               <div key={port.subslot} style={{
                 marginBottom: 6, padding: "8px 10px",
-                background: connected ? "#f0fdf4" : "#f8fafc",
-                border: `1px solid ${connected ? "#bbf7d0" : "#e2e8f0"}`,
-                borderRadius: 6, fontSize: 12,
+                background: connected ? "var(--sx-surface-2)" : "var(--sx-surface-2)",
+                border: `1px solid ${connected ? "var(--sx-green-border)" : "var(--sx-border)"}`,
+                borderRadius: 4, fontSize: 12,
               }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 3 }}>
-                  <span style={{ fontWeight: 600, color: "#1e293b" }}>
+                  <span style={{ fontWeight: 600, color: "var(--sx-petrol-strong)" }}>
                     {port.label || `Port ${pi + 1}`}
                   </span>
-                  <span style={{ fontSize: 10, color: "#94a3b8" }}>ss{port.subslot}</span>
+                  <span style={{ fontSize: 10, color: "var(--sx-text-disabled)" }}>ss{port.subslot}</span>
                 </div>
                 {connected ? (
                   <>
-                    <div style={{ color: "#15803d", fontSize: 11, marginBottom: 1 }}>→ {link.toDevice}</div>
-                    <div style={{ color: "#6b7280", fontSize: 11, marginBottom: 5 }}>
+                    <div style={{ color: "var(--sx-green-strong)", fontSize: 11, marginBottom: 1 }}>→ {link.toDevice}</div>
+                    <div style={{ color: "var(--sx-text-secondary)", fontSize: 11, marginBottom: 5 }}>
                       {toPort?.label || `Port ss${link.toPortSubslot}`}
                     </div>
                     <button
-                      style={{ fontSize: 11, padding: "2px 8px", background: "#fef2f2", border: "1px solid #fca5a5", color: "#dc2626", borderRadius: 4, cursor: "pointer" }}
+                      style={{ fontSize: 11, padding: "2px 8px", background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-border)", color: "var(--sx-red)", borderRadius: 4, cursor: "pointer" }}
                       onClick={() => {
                         const rev = links.get(`${link.toDevice}:${link.toPortSubslot}`);
                         if (rev?.toDevice === selectedDev.alias) {
@@ -1572,7 +1572,7 @@ function RingCanvas({ ringDevices, roles, links, setRole, setLink, nodePos, setN
                       }}>✕ Disconnect</button>
                   </>
                 ) : (
-                  <div style={{ color: "#94a3b8", fontSize: 11 }}>Not connected — click port dot to wire</div>
+                  <div style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>Not connected — click port dot to wire</div>
                 )}
               </div>
             );
@@ -2014,8 +2014,8 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
                   const subnetCell = i === 0 ? (
                     <td style={mrpSt.td} rowSpan={ringCount}>
                       {dev.subnetName
-                        ? <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 10, background: "#e0f2fe", color: "#0369a1", fontWeight: 500 }}>{dev.subnetName}</span>
-                        : <span style={{ color: "#9ca3af", fontSize: 11 }}>—</span>}
+                        ? <span style={{ fontSize: 11, padding: "2px 6px", borderRadius: 4, background: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)", fontWeight: 500 }}>{dev.subnetName}</span>
+                        : <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>}
                     </td>
                   ) : null;
                   const portsCell = i === 0 ? (
@@ -2028,7 +2028,7 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
                       {addrCell}
                       {subnetCell}
                       {portsCell}
-                      <td style={{ ...mrpSt.td, color: "#6b7280", fontSize: 12 }}>{rowLabel ?? ""}</td>
+                      <td style={{ ...mrpSt.td, color: "var(--sx-text-secondary)", fontSize: 12 }}>{rowLabel ?? ""}</td>
                       <td style={mrpSt.td}>
                         <select style={mrpSt.select}
                           value={roles.get(rowKey)?.ringPort1 ?? ""}
@@ -2075,18 +2075,18 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: 16 }}>
               {portView === "canvas" && (
-                <button style={{ padding: "5px 12px", border: "1px solid #d1d5db", borderRadius: 6, background: "#fff", color: "#374151", fontSize: 12, cursor: "pointer" }}
+                <button style={{ padding: "5px 12px", border: "1px solid var(--sx-border)", borderRadius: 4, background: "var(--sx-surface)", color: "var(--sx-text-2)", fontSize: 12, cursor: "pointer" }}
                   onClick={() => { setNodePos({}); setEdgeOffsets({}); }}
                   title="Reset all node and edge positions">
                   Reset Layout
                 </button>
               )}
-              <div style={{ display: "flex", border: "1px solid #d1d5db", borderRadius: 6, overflow: "hidden" }}>
+              <div style={{ display: "flex", border: "1px solid var(--sx-border)", borderRadius: 4, overflow: "hidden" }}>
                 {[["canvas", "Ring Canvas"], ["form", "Form View"]].map(([v, lbl]) => (
                   <button key={v} style={{
                     padding: "5px 14px", border: "none", cursor: "pointer", fontSize: 13,
-                    background: portView === v ? "#2563eb" : "#fff",
-                    color: portView === v ? "#fff" : "#374151",
+                    background: portView === v ? "var(--sx-petrol-fill)" : "var(--sx-surface)",
+                    color: portView === v ? "var(--sx-on-color)" : "var(--sx-text-2)",
                     fontWeight: portView === v ? 600 : 400,
                   }} onClick={() => setPortView(v)}>{lbl}</button>
                 ))}
@@ -2118,7 +2118,7 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
             <div key={dev.alias} style={mrpSt.devCard}>
               <div style={mrpSt.devHeader}>
                 <b>{dev.displayAlias ?? dev.alias}</b>
-                {dev.ringLabel && <span style={{ marginLeft: 6, fontSize: 12, color: "#6b7280" }}>{dev.ringLabel}</span>}
+                {dev.ringLabel && <span style={{ marginLeft: 6, fontSize: 12, color: "var(--sx-text-secondary)" }}>{dev.ringLabel}</span>}
                 <span style={mrpSt.badge}>{mrpRoleLabel(roles.get(dev.alias)?.role ?? 0)}</span>
               </div>
               {(dev.ports || []).map(port => {
@@ -2128,7 +2128,7 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
                 return (
                   <div key={port.subslot} style={mrpSt.portRow}>
                     <span style={mrpSt.portLabel}>Port {port.label || port.subslot} (subslot {port.subslot})</span>
-                    <span style={{ color: "#9ca3af", fontSize: 12 }}>→ connects to</span>
+                    <span style={{ color: "var(--sx-text-disabled)", fontSize: 12 }}>→ connects to</span>
                     <select style={mrpSt.selectSm} value={link.toDevice}
                       onChange={e => {
                         const newDev = allPortDevices.find(d => d.alias === e.target.value);
@@ -2177,7 +2177,7 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
             </button>
           </div>
           {saved && ringIssues.length === 0 && (
-            <div style={{ marginTop: 12, color: "#15803d", fontSize: 13 }}>
+            <div style={{ marginTop: 12, color: "var(--sx-green-strong)", fontSize: 13 }}>
               Configuration saved. Click <b>Generate CFG with MRP</b> to download the patched .cfg file.
             </div>
           )}
@@ -2189,32 +2189,32 @@ function MrpPanel({ importId, fieldbuses, stations, controllers, templates }) {
 }
 
 const mrpSt = {
-  tabs: { display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid #e2e8f0" },
-  tab: { padding: "8px 20px", border: "none", background: "none", cursor: "pointer", fontSize: 14, color: "#64748b", borderBottom: "2px solid transparent", marginBottom: -2 },
-  tabActive: { color: "#2563eb", borderBottomColor: "#2563eb", fontWeight: 600 },
-  section: { background: "#fff", borderRadius: 8, border: "1px solid #e2e8f0", padding: 24 },
-  label: { display: "block", fontSize: 13, fontWeight: 500, color: "#374151", marginBottom: 6 },
-  input: { display: "block", width: "100%", padding: "8px 12px", border: "1px solid #d1d5db", borderRadius: 6, fontSize: 14, boxSizing: "border-box", maxWidth: 400 },
-  hint: { fontSize: 13, color: "#6b7280", marginBottom: 16 },
-  notice: { padding: 20, color: "#6b7280", fontStyle: "italic" },
-  error: { background: "#fef2f2", border: "1px solid #fca5a5", color: "#dc2626", padding: "10px 14px", borderRadius: 6, marginBottom: 16, fontSize: 14 },
-  warn: { background: "#fffbeb", border: "1px solid #fcd34d", color: "#92400e", padding: "10px 14px", borderRadius: 6, marginTop: 16, fontSize: 13 },
+  tabs: { display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid var(--sx-border)" },
+  tab: { padding: "8px 20px", border: "none", background: "none", cursor: "pointer", fontSize: 14, color: "var(--sx-text-secondary)", borderBottom: "2px solid transparent", marginBottom: -2 },
+  tabActive: { color: "var(--sx-petrol)", borderBottomColor: "var(--sx-petrol)", fontWeight: 600 },
+  section: { background: "#fff", borderRadius: 4, border: "1px solid var(--sx-border)", padding: 24 },
+  label: { display: "block", fontSize: 13, fontWeight: 500, color: "var(--sx-text-2)", marginBottom: 6 },
+  input: { display: "block", width: "100%", padding: "8px 12px", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 14, boxSizing: "border-box", maxWidth: 400 },
+  hint: { fontSize: 13, color: "var(--sx-text-secondary)", marginBottom: 16 },
+  notice: { padding: 20, color: "var(--sx-text-secondary)", fontStyle: "italic" },
+  error: { background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-border)", color: "var(--sx-red)", padding: "10px 14px", borderRadius: 4, marginBottom: 16, fontSize: 14 },
+  warn: { background: "var(--sx-surface-2)", border: "1px solid var(--sx-yellow)", color: "var(--sx-orange-strong)", padding: "10px 14px", borderRadius: 4, marginTop: 16, fontSize: 13 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: 14, marginBottom: 20 },
-  th: { textAlign: "left", padding: "8px 12px", borderBottom: "2px solid #e2e8f0", color: "#374151", fontWeight: 600, fontSize: 13 },
-  td: { padding: "8px 12px", borderBottom: "1px solid #f1f5f9" },
-  rowActive: { background: "#eff6ff" },
-  select: { padding: "6px 10px", border: "1px solid #d1d5db", borderRadius: 5, fontSize: 13, minWidth: 200 },
-  selectSm: { padding: "4px 8px", border: "1px solid #d1d5db", borderRadius: 5, fontSize: 13, minWidth: 120 },
-  devCard: { border: "1px solid #e2e8f0", borderRadius: 8, marginBottom: 16, overflow: "hidden" },
-  devHeader: { background: "#f8fafc", padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid #e2e8f0", fontSize: 14 },
-  badge: { background: "#dbeafe", color: "#1d4ed8", padding: "2px 8px", borderRadius: 12, fontSize: 12, fontWeight: 500 },
-  portRow: { display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid #f1f5f9", fontSize: 13, flexWrap: "wrap" },
-  portLabel: { minWidth: 180, color: "#374151", fontWeight: 500 },
+  th: { textAlign: "left", padding: "8px 12px", borderBottom: "2px solid var(--sx-border)", color: "var(--sx-text-2)", fontWeight: 600, fontSize: 13 },
+  td: { padding: "8px 12px", borderBottom: "1px solid var(--sx-surface-2)" },
+  rowActive: { background: "var(--sx-surface-2)" },
+  select: { padding: "6px 10px", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 13, minWidth: 200 },
+  selectSm: { padding: "4px 8px", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 13, minWidth: 120 },
+  devCard: { border: "1px solid var(--sx-border)", borderRadius: 4, marginBottom: 16, overflow: "hidden" },
+  devHeader: { background: "var(--sx-surface-2)", padding: "10px 16px", display: "flex", alignItems: "center", gap: 12, borderBottom: "1px solid var(--sx-border)", fontSize: 14 },
+  badge: { background: "var(--sx-petrol-bg)", color: "var(--sx-petrol)", padding: "2px 8px", borderRadius: 4, fontSize: 12, fontWeight: 500 },
+  portRow: { display: "flex", alignItems: "center", gap: 12, padding: "10px 16px", borderBottom: "1px solid var(--sx-surface-2)", fontSize: 13, flexWrap: "wrap" },
+  portLabel: { minWidth: 180, color: "var(--sx-text-2)", fontWeight: 500 },
   row: { display: "flex", gap: 12, marginTop: 20, alignItems: "center" },
-  btnPrimary: { padding: "9px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 6, fontSize: 14, cursor: "pointer", fontWeight: 500 },
-  btnSecondary: { padding: "9px 20px", background: "#f1f5f9", color: "#374151", border: "1px solid #d1d5db", borderRadius: 6, fontSize: 14, cursor: "pointer" },
-  btnSuccess: { padding: "9px 20px", background: "#16a34a", color: "#fff", border: "none", borderRadius: 6, fontSize: 14, cursor: "pointer", fontWeight: 500 },
-  btnDisabled: { padding: "9px 20px", background: "#e5e7eb", color: "#9ca3af", border: "none", borderRadius: 6, fontSize: 14, cursor: "not-allowed" },
+  btnPrimary: { padding: "9px 20px", background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", border: "none", borderRadius: 4, fontSize: 14, cursor: "pointer", fontWeight: 500 },
+  btnSecondary: { padding: "9px 20px", background: "var(--sx-surface-2)", color: "var(--sx-text-2)", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 14, cursor: "pointer" },
+  btnSuccess: { padding: "9px 20px", background: "var(--sx-green-fill)", color: "var(--sx-on-color)", border: "none", borderRadius: 4, fontSize: 14, cursor: "pointer", fontWeight: 500 },
+  btnDisabled: { padding: "9px 20px", background: "var(--sx-border)", color: "var(--sx-text-disabled)", border: "none", borderRadius: 4, fontSize: 14, cursor: "not-allowed" },
 };
 
 // ── Nav Panel (collapsible left sidebar) ──────────────────────────────────────
@@ -2275,7 +2275,7 @@ function NavPanel({ hwTab, setHwTab, controllers, selectedId, onSelect, hasClipb
       }}>
         <button onClick={() => setCollapsed(false)}
           title="Expand panel"
-          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "#888", padding: 4 }}>
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "var(--sx-text-secondary)", padding: 4 }}>
           ›
         </button>
       </div>
@@ -2294,7 +2294,7 @@ function NavPanel({ hwTab, setHwTab, controllers, selectedId, onSelect, hasClipb
         title="Collapse panel"
         style={{
           position: "absolute", top: -22, right: 2, zIndex: 1,
-          background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "#aaa", padding: "2px 4px",
+          background: "none", border: "none", cursor: "pointer", fontSize: 16, color: "var(--sx-text-disabled)", padding: "2px 4px",
         }}>
         ‹
       </button>
@@ -2412,9 +2412,9 @@ function ImportWorkspace({
   }, [showColmap]);
 
   const tabStyle = (id) => ({
-    padding: '8px 20px', fontSize: 13, border: 'none', borderBottom: subTab === id ? '2px solid #2255cc' : '2px solid transparent',
+    padding: '8px 20px', fontSize: 13, border: 'none', borderBottom: subTab === id ? '2px solid var(--sx-petrol)' : '2px solid transparent',
     background: 'transparent', cursor: 'pointer', fontWeight: subTab === id ? 700 : 400,
-    color: subTab === id ? '#2255cc' : 'var(--color-text-secondary)',
+    color: subTab === id ? 'var(--sx-petrol)' : 'var(--color-text-secondary)',
   });
 
   return (
@@ -2479,12 +2479,12 @@ function ImportPanel({
         {/* Empty Controller */}
         <div style={{
           padding: "16px",
-          border: "1px solid #ccd",
-          borderRadius: 8,
-          background: "#f8f9ff",
+          border: "1px solid var(--sx-border)",
+          borderRadius: 4,
+          background: "var(--sx-surface)",
           marginBottom: 24,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "#333" }}>Import Empty Controller</div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "var(--sx-text-2)" }}>Import Empty Controller</div>
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
             <UploadCard
               ok={baselineOk} okLabel="✓ Loaded"
@@ -2495,9 +2495,9 @@ function ImportPanel({
               onChange={onBaselineChange}
             />
           </div>
-          <div style={{ marginTop: 16, padding: "12px", background: "#fff", border: "1px solid #ddd", borderRadius: 6, fontSize: 12 }}>
-            <div style={{ fontWeight: 600, marginBottom: 8, color: "#333" }}>Export Settings from PCS 7:</div>
-            <div style={{ fontSize: 11, color: "#666", lineHeight: 1.6 }}>
+          <div style={{ marginTop: 16, padding: "12px", background: "var(--sx-surface)", border: "1px solid var(--sx-border)", borderRadius: 4, fontSize: 12 }}>
+            <div style={{ fontWeight: 600, marginBottom: 8, color: "var(--sx-text-2)" }}>Export Settings from PCS 7:</div>
+            <div style={{ fontSize: 11, color: "var(--sx-text-secondary)", lineHeight: 1.6 }}>
               <div>✓ Check: <strong>Export default values</strong></div>
               <div>✓ Check: <strong>Export symbols</strong></div>
               <div>✓ Check: <strong>Export subnets</strong></div>
@@ -2509,12 +2509,12 @@ function ImportPanel({
         {/* Bulk Import box */}
         <div style={{
           padding: "16px",
-          border: "1px solid #ccd",
-          borderRadius: 8,
-          background: "#f8f9ff",
+          border: "1px solid var(--sx-border)",
+          borderRadius: 4,
+          background: "var(--sx-surface)",
           marginBottom: 24,
         }}>
-          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "#333" }}>Bulk Import</div>
+          <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "var(--sx-text-2)" }}>Bulk Import</div>
 
           <div style={{ display: "flex", gap: 24, marginBottom: 16, flexWrap: "wrap" }}>
             <UploadCard
@@ -2534,20 +2534,20 @@ function ImportPanel({
 
           {/* Divider with OR label */}
           <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 16 }}>
-            <div style={{ flex: 1, height: 1, background: "var(--color-border-tertiary, #e5e7eb)" }} />
-            <span style={{ fontSize: 12, color: "var(--color-text-secondary, #6b7280)", fontWeight: 500 }}>OR</span>
-            <div style={{ flex: 1, height: 1, background: "var(--color-border-tertiary, #e5e7eb)" }} />
+            <div style={{ flex: 1, height: 1, background: "var(--color-border-tertiary, var(--sx-border))" }} />
+            <span style={{ fontSize: 12, color: "var(--color-text-secondary, var(--sx-text-secondary))", fontWeight: 500 }}>OR</span>
+            <div style={{ flex: 1, height: 1, background: "var(--color-border-tertiary, var(--sx-border))" }} />
           </div>
 
           {/* Import from CFG option */}
           <div style={{
             padding: "14px 16px",
-            background: "#f8f9ff",
-            border: "1px solid #ccd",
-            borderRadius: 8,
+            background: "var(--sx-surface)",
+            border: "1px solid var(--sx-border)",
+            borderRadius: 4,
           }}>
             <label style={{ fontWeight: 700, display: "block", marginBottom: 8, fontSize: 14 }}>2. IMPORT CONFIGURED CONTROLLER</label>
-            <div style={{ fontSize: 12, color: "var(--color-text-secondary, #6b7280)", lineHeight: 1.5, marginBottom: 8 }}>
+            <div style={{ fontSize: 12, color: "var(--color-text-secondary, var(--sx-text-secondary))", lineHeight: 1.5, marginBottom: 8 }}>
               Import a fully engineered controller from PCS 7.
               {!baselineOk && " Upload a baseline CFG first."}
             </div>
@@ -2574,11 +2574,11 @@ function ImportPanel({
         </div>
 
         {ioListInfo && (
-          <div style={{ marginTop: 20, fontSize: 13, color: "#444",
-                        background: "#f5fff5", border: "1px solid #9d9", borderRadius: 6, padding: "8px 14px" }}>
+          <div style={{ marginTop: 20, fontSize: 13, color: "var(--sx-text-2)",
+                        background: "var(--sx-surface-2)", border: "1px solid var(--sx-green-border)", borderRadius: 4, padding: "8px 14px" }}>
             Device data imported — <strong>{ioListInfo.stationCount}</strong> station{ioListInfo.stationCount !== 1 ? "s" : ""},{" "}
             <strong>{ioListInfo.signalCount}</strong> slot{ioListInfo.signalCount !== 1 ? "s" : ""}.{" "}
-            <span style={{ color: "#2255cc", cursor: "pointer", textDecoration: "underline" }}
+            <span style={{ color: "var(--sx-petrol)", cursor: "pointer", textDecoration: "underline" }}
                   onClick={() => {}}>
               Switch to Configuration tab to review and generate.
             </span>
@@ -2591,16 +2591,16 @@ function ImportPanel({
 // ── Catalogue Panel ────────────────────────────────────────────────────────────
 
 const CATEGORY_BADGE = {
-  station: { label: "Station", bg: "#e0f2fe", color: "#0369a1" },
-  slot:    { label: "Slot",    bg: "#dcfce7", color: "#166534" },
-  subslot: { label: "Subslot", bg: "#fef9c3", color: "#854d0e" },
+  station: { label: "Station", bg: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)" },
+  slot:    { label: "Slot",    bg: "var(--sx-green-bg)", color: "var(--sx-green-strong)" },
+  subslot: { label: "Subslot", bg: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)" },
 };
 function CategoryBadge({ category }) {
   const s = CATEGORY_BADGE[category];
-  if (!s) return <span style={{ color: "#aaa", fontSize: 11 }}>—</span>;
+  if (!s) return <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>;
   return (
     <span style={{ fontSize: 10, fontWeight: 600, padding: "2px 6px",
-                   borderRadius: 10, background: s.bg, color: s.color,
+                   borderRadius: 4, background: s.bg, color: s.color,
                    letterSpacing: "0.03em", whiteSpace: "nowrap" }}>
       {s.label}
     </span>
@@ -2671,12 +2671,12 @@ function HwImportMappingPanel({ templates }) {
 
   return (
     <div>
-      {error && <div style={{ ...alertStyle("#ffeaea", "#e88", "#b00"), marginBottom: 16 }}>{error}</div>}
+      {error && <div style={{ ...alertStyle("var(--sx-red-bg)", "#e88", "#b00"), marginBottom: 16 }}>{error}</div>}
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
         <div>
           <h4 style={{ margin: 0, fontSize: 14, fontWeight: 600 }}>Tier 2 Hardware Resolution</h4>
-          <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#666" }}>
+          <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "var(--sx-text-secondary)" }}>
             Maps Protocol + Signal Type combinations to a Card MLFB. Used during Excel import when the
             "Card MLFB" column is not mapped — the parser derives the card (and station) from these entries instead.
           </p>
@@ -2728,7 +2728,7 @@ function HwImportMappingPanel({ templates }) {
                 <td style={pmTdStyle}>{r.description || "—"}</td>
                 <td style={pmTdStyle}>
                   <button onClick={() => setEditRow(r)} style={linkBtn}>Edit</button>
-                  <button onClick={() => setDeleteTarget(r)} style={{ ...linkBtn, color: "#c00" }}>Delete</button>
+                  <button onClick={() => setDeleteTarget(r)} style={{ ...linkBtn, color: "var(--sx-red)" }}>Delete</button>
                 </td>
               </tr>
             ))}
@@ -2759,8 +2759,8 @@ function HwImportMappingPanel({ templates }) {
 
 const pmThStyle = { padding: "8px 12px", textAlign: "left", fontWeight: 600, fontSize: 11, borderBottom: "1px solid var(--color-border-secondary)" };
 const pmTdStyle = { padding: "7px 12px" };
-const linkBtn = { background: "none", border: "none", color: "#2255cc", cursor: "pointer", fontSize: 12, padding: "2px 6px", marginRight: 4 };
-const btnPrimary = { padding: "7px 14px", fontSize: 12, fontWeight: 600, border: "none", borderRadius: 4, background: "#2255cc", color: "#fff", cursor: "pointer" };
+const linkBtn = { background: "none", border: "none", color: "var(--sx-petrol)", cursor: "pointer", fontSize: 12, padding: "2px 6px", marginRight: 4 };
+const btnPrimary = { padding: "7px 14px", fontSize: 12, fontWeight: 600, border: "none", borderRadius: 4, background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", cursor: "pointer" };
 const btnSecondary = { padding: "7px 14px", fontSize: 12, fontWeight: 600, border: "0.5px solid var(--color-border-secondary)", borderRadius: 4, background: "transparent", color: "var(--color-text-primary)", cursor: "pointer" };
 
 function ProtocolMappingModal({ initial, templates, onClose, onSave }) {
@@ -2795,8 +2795,8 @@ function ProtocolMappingModal({ initial, templates, onClose, onSave }) {
   }
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ width: 440, background: "var(--color-background-primary)", borderRadius: 8, padding: 24, boxShadow: "0 10px 40px rgba(0,0,0,0.3)" }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0, 0, 40, 0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ width: 440, background: "var(--color-background-primary)", borderRadius: 4, padding: 24, boxShadow: "0 10px 40px rgba(0, 0, 40, 0.3)" }}>
         <h3 style={{ margin: "0 0 16px 0", fontSize: 15, fontWeight: 700 }}>{initial ? "Edit Mapping" : "Add Mapping"}</h3>
 
         <div style={{ marginBottom: 12 }}>
@@ -2853,7 +2853,7 @@ function ProtocolMappingModal({ initial, templates, onClose, onSave }) {
             style={{ width: "100%", padding: "7px 10px", fontSize: 12, border: "0.5px solid var(--color-border-secondary)", borderRadius: 4, background: "var(--color-background-secondary)", color: "var(--color-text-primary)" }} />
         </div>
 
-        {err && <div style={{ color: "#c00", fontSize: 12, marginBottom: 12 }}>{err}</div>}
+        {err && <div style={{ color: "var(--sx-red)", fontSize: 12, marginBottom: 12 }}>{err}</div>}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <button onClick={onClose} style={btnSecondary}>Cancel</button>
@@ -2869,14 +2869,14 @@ function ProtocolMappingModal({ initial, templates, onClose, onSave }) {
 function ProtocolMappingDeleteConfirm({ title, message, onCancel, onConfirm }) {
   const [busy, setBusy] = useState(false);
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-      <div style={{ width: 380, background: "var(--color-background-primary)", borderRadius: 8, padding: 24, boxShadow: "0 10px 40px rgba(0,0,0,0.3)" }}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 3000, background: "rgba(0, 0, 40, 0.5)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ width: 380, background: "var(--color-background-primary)", borderRadius: 4, padding: 24, boxShadow: "0 10px 40px rgba(0, 0, 40, 0.3)" }}>
         <h3 style={{ margin: "0 0 12px 0", fontSize: 15, fontWeight: 700 }}>{title}</h3>
         <p style={{ margin: "0 0 20px 0", fontSize: 13, color: "var(--color-text-secondary)" }}>{message}</p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}>
           <button onClick={onCancel} style={btnSecondary}>Cancel</button>
           <button onClick={async () => { setBusy(true); await onConfirm(); }} disabled={busy}
-            style={{ ...btnPrimary, background: "#c00", opacity: busy ? 0.6 : 1 }}>
+            style={{ ...btnPrimary, background: "var(--sx-red-fill)", opacity: busy ? 0.6 : 1 }}>
             {busy ? "Deleting…" : "Delete"}
           </button>
         </div>
@@ -2898,14 +2898,14 @@ function CataloguePanel({ templates, slotCompat, sigTypes, onTemplatesChanged, o
   return (
     <div>
       {/* Tab bar */}
-      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid #dde" }}>
+      <div style={{ display: "flex", gap: 4, marginBottom: 20, borderBottom: "2px solid var(--sx-border)" }}>
         {[["modules", "Modules"], ["hwImportMapping", "HW Import Mapping"], ["exportImportCatalog", "Export Import Catalog"]].map(([id, label]) => (
           <button key={id} onClick={() => setCatalogueTab(id)}
             style={{
               padding: "7px 18px", border: "none", background: "none", cursor: "pointer",
               fontWeight: catalogueTab === id ? 700 : 400, fontSize: 14,
-              color: catalogueTab === id ? "#2255cc" : "#555",
-              borderBottom: catalogueTab === id ? "2px solid #2255cc" : "2px solid transparent",
+              color: catalogueTab === id ? "var(--sx-petrol)" : "var(--sx-text-2)",
+              borderBottom: catalogueTab === id ? "2px solid var(--sx-petrol)" : "2px solid transparent",
               marginBottom: -2,
             }}
           >{label}</button>
@@ -3102,19 +3102,19 @@ function CfgImportModal({ file, sigTypes, onClose, onDone }) {
   // Overlay styles
   const overlay = {
     position: "fixed", inset: 0, zIndex: 1000,
-    background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center",
+    background: "rgba(0, 0, 40, 0.45)", display: "flex", alignItems: "center", justifyContent: "center",
   };
   const modal = {
-    background: "#fff", borderRadius: 10, boxShadow: "0 8px 40px rgba(0,0,0,0.18)",
+    background: "var(--sx-surface)", borderRadius: 4, boxShadow: "0 8px 40px rgba(0, 0, 40, 0.18)",
     width: "min(1200px, 98vw)", maxHeight: "90vh", display: "flex", flexDirection: "column",
     overflow: "hidden",
   };
   const hdr = {
-    padding: "16px 20px", borderBottom: "1px solid #dde", display: "flex",
+    padding: "16px 20px", borderBottom: "1px solid var(--sx-border)", display: "flex",
     alignItems: "center", justifyContent: "space-between",
   };
   const footer = {
-    padding: "12px 20px", borderTop: "1px solid #dde", background: "#f8f9ff",
+    padding: "12px 20px", borderTop: "1px solid var(--sx-border)", background: "var(--sx-surface)",
     display: "flex", alignItems: "center", gap: 12,
   };
 
@@ -3126,23 +3126,23 @@ function CfgImportModal({ file, sigTypes, onClose, onDone }) {
         <div style={hdr}>
           <div>
             <span style={{ fontWeight: 700, fontSize: 15 }}>Import devices from .cfg</span>
-            <span style={{ marginLeft: 10, fontSize: 12, color: "#888" }}>{file.name}</span>
+            <span style={{ marginLeft: 10, fontSize: 12, color: "var(--sx-text-secondary)" }}>{file.name}</span>
           </div>
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: 20,
-              cursor: "pointer", color: "#888", lineHeight: 1 }}>×</button>
+              cursor: "pointer", color: "var(--sx-text-secondary)", lineHeight: 1 }}>×</button>
         </div>
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px" }}>
 
           {stage === "parsing" && (
-            <div style={{ textAlign: "center", color: "#668", padding: "40px 0", fontSize: 14 }}>
+            <div style={{ textAlign: "center", color: "var(--sx-text-secondary)", padding: "40px 0", fontSize: 14 }}>
               Parsing .cfg file…
             </div>
           )}
 
           {stage === "confirming" && (
-            <div style={{ textAlign: "center", color: "#668", padding: "40px 0", fontSize: 14 }}>
+            <div style={{ textAlign: "center", color: "var(--sx-text-secondary)", padding: "40px 0", fontSize: 14 }}>
               Saving to catalogue…
             </div>
           )}
@@ -3151,7 +3151,7 @@ function CfgImportModal({ file, sigTypes, onClose, onDone }) {
             <div style={{ padding: "24px 0", textAlign: "center" }}>
               <div style={{ fontSize: 32, marginBottom: 12 }}>✓</div>
               <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>Import complete</div>
-              <div style={{ fontSize: 13, color: "#555" }}>
+              <div style={{ fontSize: 13, color: "var(--sx-text-2)" }}>
                 {result.added} added &nbsp;·&nbsp; {result.overwritten} overwritten &nbsp;·&nbsp; {result.skipped} skipped
               </div>
             </div>
@@ -3160,33 +3160,33 @@ function CfgImportModal({ file, sigTypes, onClose, onDone }) {
           {(stage === "preview") && (
             <>
               {parseErr && (
-                <div style={{ background: "#ffeaea", border: "1px solid #faa", borderRadius: 6,
-                    padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "#a00" }}>
+                <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: 4,
+                    padding: "10px 14px", marginBottom: 12, fontSize: 13, color: "var(--sx-red-strong)" }}>
                   {parseErr}
                 </div>
               )}
               {warning && (
-                <div style={{ background: "#fffbe6", border: "1px solid #f5c518", borderRadius: 6,
-                    padding: "8px 14px", marginBottom: 12, fontSize: 12, color: "#7a5500" }}>
+                <div style={{ background: "var(--sx-yellow-bg)", border: "1px solid var(--sx-yellow)", borderRadius: 4,
+                    padding: "8px 14px", marginBottom: 12, fontSize: 12, color: "var(--sx-yellow-strong)" }}>
                   ⚠ {warning}
                 </div>
               )}
 
               {candidates.length === 0 && !parseErr && (
-                <div style={{ color: "#888", textAlign: "center", padding: "32px 0" }}>
+                <div style={{ color: "var(--sx-text-secondary)", textAlign: "center", padding: "32px 0" }}>
                   No importable devices found.
                 </div>
               )}
 
               {candidates.length > 0 && (
                 <>
-                <div style={{ display: "flex", gap: 14, marginBottom: 10, fontSize: 11, color: "#555", flexWrap: "wrap", alignItems: "center" }}>
+                <div style={{ display: "flex", gap: 14, marginBottom: 10, fontSize: 11, color: "var(--sx-text-2)", flexWrap: "wrap", alignItems: "center" }}>
                   <span style={{ fontWeight: 600 }}>Family:</span>
-                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#ccd", borderRadius: 2, marginRight: 4 }} />auto</span>
-                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#16a34a", borderRadius: 2, marginRight: 4 }} />from cfg COMMENT</span>
-                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#e57c00", borderRadius: 2, marginRight: 4 }} />unknown — edit</span>
-                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "#2255cc", borderRadius: 2, marginRight: 4 }} />manually edited</span>
-                  <span style={{ color: "#888", marginLeft: 4 }}>Tip: <code style={{ fontSize: 10 }}>COMMENT, "family:ET200M"</code> in PCS7</span>
+                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--sx-border)", borderRadius: 2, marginRight: 4 }} />auto</span>
+                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--sx-green-fill)", borderRadius: 2, marginRight: 4 }} />from cfg COMMENT</span>
+                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--sx-orange-fill)", borderRadius: 2, marginRight: 4 }} />unknown — edit</span>
+                  <span><span style={{ display: "inline-block", width: 8, height: 8, background: "var(--sx-petrol-fill)", borderRadius: 2, marginRight: 4 }} />manually edited</span>
+                  <span style={{ color: "var(--sx-text-secondary)", marginLeft: 4 }}>Tip: <code style={{ fontSize: 10 }}>COMMENT, "family:ET200M"</code> in PCS7</span>
                 </div>
                 <CfgImportTable
                   candidates={candidates}
@@ -3209,33 +3209,33 @@ function CfgImportModal({ file, sigTypes, onClose, onDone }) {
         <div style={footer}>
           {stage === "preview" && candidates.length > 0 && (
             <span style={{ fontSize: 12, flex: 1 }}>
-              <span style={{ color: "#1a6a1a", fontWeight: 600 }}>{willAdd} will be added</span>
-              {willOverwrite > 0 && <span style={{ color: "#b86f00", fontWeight: 600 }}> &nbsp;·&nbsp; {willOverwrite} will be overwritten</span>}
-              <span style={{ color: "#888" }}> &nbsp;·&nbsp; {willSkip} will be skipped</span>
+              <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{willAdd} will be added</span>
+              {willOverwrite > 0 && <span style={{ color: "var(--sx-orange-strong)", fontWeight: 600 }}> &nbsp;·&nbsp; {willOverwrite} will be overwritten</span>}
+              <span style={{ color: "var(--sx-text-secondary)" }}> &nbsp;·&nbsp; {willSkip} will be skipped</span>
             </span>
           )}
           {stage === "done" && <div style={{ flex: 1 }} />}
           {(stage === "preview" || stage === "done") && (
             <button onClick={() => stage === "done" ? onDone() : onClose()}
-              style={{ padding: "7px 16px", fontSize: 13, border: stage === "done" ? "none" : "1px solid #ccd",
-                       borderRadius: 6, background: stage === "done" ? "#2255cc" : "#fff",
-                       color: stage === "done" ? "#fff" : "#333", cursor: "pointer" }}>
+              style={{ padding: "7px 16px", fontSize: 13, border: stage === "done" ? "none" : "1px solid var(--sx-border)",
+                       borderRadius: 4, background: stage === "done" ? "var(--sx-petrol-fill)" : "var(--sx-surface)",
+                       color: stage === "done" ? "var(--sx-on-color)" : "var(--sx-text-2)", cursor: "pointer" }}>
               {stage === "done" ? "Done" : "Cancel"}
             </button>
           )}
           {stage === "preview" && candidates.length > 0 && (willAdd + willOverwrite) > 0 && (
             <button onClick={handleConfirm}
               style={{ padding: "7px 18px", fontSize: 13, fontWeight: 600,
-                       background: "#2255cc", color: "#fff", border: "none",
-                       borderRadius: 6, cursor: "pointer" }}>
+                       background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", border: "none",
+                       borderRadius: 4, cursor: "pointer" }}>
               Import {willAdd + willOverwrite} device{willAdd + willOverwrite !== 1 ? "s" : ""}
             </button>
           )}
           {stage === "done" && (
             <button onClick={onDone}
               style={{ padding: "7px 18px", fontSize: 13, fontWeight: 600,
-                       background: "#2255cc", color: "#fff", border: "none",
-                       borderRadius: 6, cursor: "pointer", display: "none" }}>
+                       background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", border: "none",
+                       borderRadius: 4, cursor: "pointer", display: "none" }}>
               Done
             </button>
           )}
@@ -3261,48 +3261,48 @@ function CatalogueDeleteModal({ target, onClose, onConfirm }) {
   const imports = Object.values(byImport);
 
   const overlay = { position: "fixed", inset: 0, zIndex: 1100,
-    background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center" };
-  const modal = { background: "#fff", borderRadius: 10, boxShadow: "0 8px 40px rgba(0,0,0,0.18)",
+    background: "rgba(0, 0, 40, 0.45)", display: "flex", alignItems: "center", justifyContent: "center" };
+  const modal = { background: "#fff", borderRadius: 4, boxShadow: "0 8px 40px rgba(0, 0, 40, 0.18)",
     width: "min(600px, 96vw)", maxHeight: "80vh", display: "flex", flexDirection: "column", overflow: "hidden" };
 
   return (
     <div style={overlay} onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div style={modal}>
         {/* Header */}
-        <div style={{ padding: "16px 20px", borderBottom: "1px solid #dde",
+        <div style={{ padding: "16px 20px", borderBottom: "1px solid var(--sx-border)",
                       display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <div>
             <span style={{ fontWeight: 700, fontSize: 15 }}>Delete from Catalogue</span>
           </div>
           <button onClick={onClose}
-            style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#888", lineHeight: 1 }}>×</button>
+            style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "var(--sx-text-secondary)", lineHeight: 1 }}>×</button>
         </div>
 
         {/* Body */}
         <div style={{ flex: 1, overflowY: "auto", padding: "16px 20px" }}>
           <div style={{ marginBottom: 14 }}>
-            <span style={{ fontFamily: "monospace", fontSize: 12, background: "#f4f4f8",
-                           border: "1px solid #dde", borderRadius: 4, padding: "2px 8px" }}>{target.order_no}</span>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: 12, background: "var(--sx-surface-2)",
+                           border: "1px solid var(--sx-border)", borderRadius: 4, padding: "2px 8px" }}>{target.order_no}</span>
             <span style={{ marginLeft: 10, fontWeight: 600, fontSize: 14 }}>{target.display_name}</span>
           </div>
 
           {inUse ? (
             <>
-              <div style={{ background: "#fff8e1", border: "1px solid #f5c518", borderRadius: 6,
-                            padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "#7a5500" }}>
+              <div style={{ background: "var(--sx-yellow-bg)", border: "1px solid var(--sx-yellow)", borderRadius: 4,
+                            padding: "10px 14px", marginBottom: 14, fontSize: 13, color: "var(--sx-yellow-strong)" }}>
                 ⚠ This device is currently used in <strong>{target.usage.length}</strong> slot{target.usage.length !== 1 ? "s" : ""} across the following station(s).
                 You must remove it from all stations before deleting it from the catalogue.
               </div>
 
               {imports.map(imp => (
                 <div key={imp.importId} style={{ marginBottom: 14 }}>
-                  <div style={{ fontWeight: 700, fontSize: 12, color: "#446", textTransform: "uppercase",
+                  <div style={{ fontWeight: 700, fontSize: 12, color: "var(--sx-text-2)", textTransform: "uppercase",
                                 letterSpacing: "0.04em", marginBottom: 6 }}>
                     {imp.projectName ? `${imp.projectName} — ` : ""}{imp.excelName || `Import #${imp.importId}`}
                   </div>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
                     <thead>
-                      <tr style={{ background: "#f4f6fb" }}>
+                      <tr style={{ background: "var(--sx-surface-2)" }}>
                         <th style={{ ...thStyle, padding: "4px 10px" }}>Station Addr</th>
                         <th style={{ ...thStyle, padding: "4px 10px" }}>Station Name</th>
                         <th style={{ ...thStyle, padding: "4px 10px", textAlign: "center" }}>Slot</th>
@@ -3312,14 +3312,14 @@ function CatalogueDeleteModal({ target, onClose, onConfirm }) {
                     <tbody>
                       {Object.values(imp.stations).flatMap(st =>
                         st.slots.map((sl, i) => (
-                          <tr key={`${st.address}-${sl.slot}`} style={{ background: i % 2 === 0 ? "#fff" : "#f7f9fc" }}>
-                            <td style={{ ...tdStyle, padding: "4px 10px", fontFamily: "monospace", fontWeight: 700, color: "#226" }}>
+                          <tr key={`${st.address}-${sl.slot}`} style={{ background: i % 2 === 0 ? "var(--sx-surface)" : "var(--sx-surface-2)" }}>
+                            <td style={{ ...tdStyle, padding: "4px 10px", fontFamily: "var(--font-mono)", fontWeight: 700, color: "var(--sx-petrol-strong)" }}>
                               {i === 0 ? st.address : ""}
                             </td>
-                            <td style={{ ...tdStyle, padding: "4px 10px", color: "#224" }}>
+                            <td style={{ ...tdStyle, padding: "4px 10px", color: "var(--sx-petrol-strong)" }}>
                               {i === 0 ? (st.name || `Station_${st.address}`) : ""}
                             </td>
-                            <td style={{ ...tdStyle, padding: "4px 10px", textAlign: "center", color: "#888" }}>{sl.slot}</td>
+                            <td style={{ ...tdStyle, padding: "4px 10px", textAlign: "center", color: "var(--sx-text-secondary)" }}>{sl.slot}</td>
                             <td style={{ ...tdStyle, padding: "4px 10px", textAlign: "center" }}>{sl.rowCount}</td>
                           </tr>
                         ))
@@ -3330,26 +3330,26 @@ function CatalogueDeleteModal({ target, onClose, onConfirm }) {
               ))}
             </>
           ) : (
-            <div style={{ background: "#f0fff4", border: "1px solid #9dd", borderRadius: 6,
-                          padding: "10px 14px", fontSize: 13, color: "#1a5a1a" }}>
+            <div style={{ background: "var(--sx-surface-2)", border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
+                          padding: "10px 14px", fontSize: 13, color: "var(--sx-green-strong)" }}>
               ✓ This device is not used in any station and can be safely deleted.
             </div>
           )}
         </div>
 
         {/* Footer */}
-        <div style={{ padding: "12px 20px", borderTop: "1px solid #dde", background: "#f8f9ff",
+        <div style={{ padding: "12px 20px", borderTop: "1px solid var(--sx-border)", background: "var(--sx-surface)",
                       display: "flex", justifyContent: "flex-end", gap: 10 }}>
           <button onClick={onClose}
-            style={{ padding: "7px 18px", fontSize: 13, border: "1px solid #ccd",
-                     borderRadius: 6, background: "#fff", cursor: "pointer" }}>
+            style={{ padding: "7px 18px", fontSize: 13, border: "1px solid var(--sx-border)",
+                     borderRadius: 4, background: "var(--sx-surface)", cursor: "pointer" }}>
             {inUse ? "Close" : "Cancel"}
           </button>
           {!inUse && (
             <button onClick={onConfirm}
               style={{ padding: "7px 18px", fontSize: 13, fontWeight: 600,
-                       background: "#b00", color: "#fff", border: "none",
-                       borderRadius: 6, cursor: "pointer" }}>
+                       background: "var(--sx-red-fill)", color: "var(--sx-on-color)", border: "none",
+                       borderRadius: 4, cursor: "pointer" }}>
               Delete
             </button>
           )}
@@ -3472,7 +3472,7 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
         {IMPORT_COLS.map((col, i) => <col key={col.key} style={{ width: colWidths[i] }} />)}
       </colgroup>
       <thead>
-        <tr style={{ background: "#f4f6fb" }}>
+        <tr style={{ background: "var(--sx-surface-2)" }}>
           {IMPORT_COLS.map((col, i) => (
             <th key={col.key} style={{
               ...thStyle,
@@ -3526,7 +3526,7 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
           return (
             <React.Fragment key={ioAddr}>
               {showHeader && (
-                <tr style={{ background: "#eef2fc" }}>
+                <tr style={{ background: "var(--sx-surface-2)" }}>
                   <td style={{ ...catTdStyle, textAlign: "center" }}>
                     {newInGroup.length > 0 && (
                       <HierarchyCheckbox
@@ -3538,14 +3538,14 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                     )}
                   </td>
                   <td colSpan={IMPORT_COLS.length - 1} style={{ ...catTdStyle, fontWeight: 600, fontSize: 11,
-                      color: "#334", letterSpacing: "0.02em", paddingLeft: 8 }}>
+                      color: "var(--sx-text-2)", letterSpacing: "0.02em", paddingLeft: 8 }}>
                     IO Station {ioAddr}
-                    {headLabel && <span style={{ fontWeight: 400, color: "#668", marginLeft: 8 }}>{headLabel}</span>}
-                    <span style={{ fontWeight: 400, color: "#999", marginLeft: 8 }}>
+                    {headLabel && <span style={{ fontWeight: 400, color: "var(--sx-text-secondary)", marginLeft: 8 }}>{headLabel}</span>}
+                    <span style={{ fontWeight: 400, color: "var(--sx-text-disabled)", marginLeft: 8 }}>
                       — {groupEntries.length} module{groupEntries.length !== 1 ? 's' : ''}
                     </span>
                     {hasConflict && (
-                      <span style={{ marginLeft: 10, fontSize: 10, color: "#b86f00", fontWeight: 400 }}>
+                      <span style={{ marginLeft: 10, fontSize: 10, color: "var(--sx-orange-strong)", fontWeight: 400 }}>
                         ⚠ contains existing devices — check individually to overwrite
                       </span>
                     )}
@@ -3559,14 +3559,14 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                 const isChecked  = c.checked;
 
                 // Row background: green tint = add, amber tint = overwrite, dimmed = skip
-                let rowBg = rowIdx % 2 === 0 ? "#fff" : "#f7f9fc";
-                if (isErr) rowBg = "#fff8f8";
-                else if (isConflict && isChecked) rowBg = "#fffbe6";
-                else if (!isConflict && isChecked) rowBg = "#f0fbf2";
+                let rowBg = rowIdx % 2 === 0 ? "var(--sx-surface)" : "var(--sx-surface-2)";
+                if (isErr) rowBg = "var(--sx-surface)";
+                else if (isConflict && isChecked) rowBg = "var(--sx-yellow-bg)";
+                else if (!isConflict && isChecked) rowBg = "var(--sx-surface-2)";
                 // Subslot children get a slightly different background to visually separate
-                if (isSubslotChild && !isErr && !isChecked) rowBg = "#fafbfe";
-                if (isSubslotChild && isChecked && !isConflict) rowBg = "#eaf7ec";
-                if (isSubslotChild && isChecked && isConflict) rowBg = "#fffae0";
+                if (isSubslotChild && !isErr && !isChecked) rowBg = "var(--sx-surface)";
+                if (isSubslotChild && isChecked && !isConflict) rowBg = "var(--sx-surface-3)";
+                if (isSubslotChild && isChecked && isConflict) rowBg = "var(--sx-yellow-bg)";
 
                 const rowOpacity = (!isErr && !isChecked) ? 0.45 : 1;
                 // Indentation levels: station group header → indent=1, subslot child → indent=2
@@ -3585,7 +3585,7 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                             checked={isChecked}
                             title="Check to overwrite existing catalogue entry"
                             onChange={e => onSetChecked(i, e.target.checked)}
-                            style={{ accentColor: "#c07000", cursor: "pointer" }}
+                            style={{ accentColor: "var(--sx-orange-strong)", cursor: "pointer" }}
                           />
                         ) : (
                           <input
@@ -3597,25 +3597,25 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                         )
                       )}
                     </td>
-                    <td style={{ ...catTdStyle, color: "#668", fontSize: 11, whiteSpace: "nowrap",
+                    <td style={{ ...catTdStyle, color: "var(--sx-text-secondary)", fontSize: 11, whiteSpace: "nowrap",
                         paddingLeft: slotPL }}>
-                      {isSubslotChild && <span style={{ color: "#aab", marginRight: 4 }}>↳</span>}
+                      {isSubslotChild && <span style={{ color: "var(--sx-text-disabled)", marginRight: 4 }}>↳</span>}
                       {c.slotInfo || "—"}
                     </td>
                     <td style={{ ...catTdStyle, textAlign: "center" }}>
                       <CategoryBadge category={c.hw_category} />
                     </td>
-                    <td style={{ ...catTdStyle, fontFamily: "monospace", fontSize: 11 }} title={c.order_no}>
+                    <td style={{ ...catTdStyle, fontFamily: "var(--font-mono)", fontSize: 11 }} title={c.order_no}>
                       {c.order_no}
                     </td>
                     <td style={{ ...catTdStyle }} title={c.display_name}>
                       {isErr
-                        ? <span style={{ color: "#c00" }}>⚠ {c.parseError || "Parse error"}</span>
+                        ? <span style={{ color: "var(--sx-red)" }}>⚠ {c.parseError || "Parse error"}</span>
                         : c.display_name}
                     </td>
                     <td style={{ ...catTdStyle, minWidth: 100 }}>
                       {isErr ? (
-                        <span style={{ color: "#aaa" }}>—</span>
+                        <span style={{ color: "var(--sx-text-disabled)" }}>—</span>
                       ) : (
                         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
                           <input
@@ -3624,20 +3624,20 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                             style={{
                               width: "100%", fontSize: 11, padding: "2px 5px",
                               border: `1px solid ${
-                                c.familySource === 'manual'  ? "#2255cc" :
-                                c.familySource === 'comment' ? "#16a34a" :
-                                c.familySource === 'unknown' ? "#e57c00" : "#ccd"
+                                c.familySource === 'manual'  ? "var(--sx-petrol)" :
+                                c.familySource === 'comment' ? "var(--sx-green-strong)" :
+                                c.familySource === 'unknown' ? "var(--sx-orange)" : "#ccd"
                               }`,
                               borderRadius: 3,
-                              background: c.familySource === 'unknown' ? "#fff8f0" : "#fff",
+                              background: c.familySource === 'unknown' ? "var(--sx-surface-2)" : "var(--sx-surface)",
                               boxSizing: "border-box",
                             }}
                           />
                           <span style={{
                             fontSize: 9, letterSpacing: "0.03em", textTransform: "uppercase",
-                            color: c.familySource === 'manual'  ? "#2255cc" :
-                                   c.familySource === 'comment' ? "#16a34a" :
-                                   c.familySource === 'unknown' ? "#e57c00" : "#999",
+                            color: c.familySource === 'manual'  ? "var(--sx-petrol)" :
+                                   c.familySource === 'comment' ? "var(--sx-green-strong)" :
+                                   c.familySource === 'unknown' ? "var(--sx-orange)" : "#999",
                           }}>
                             {c.familySource === 'manual'  ? "edited" :
                              c.familySource === 'comment' ? "from cfg" :
@@ -3648,15 +3648,15 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                     </td>
                     <td style={{ ...catTdStyle, textAlign: "center" }}>
                       {isErr ? (
-                        <span style={{ color: "#aaa" }}>—</span>
+                        <span style={{ color: "var(--sx-text-disabled)" }}>—</span>
                       ) : (
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
                           <select
                             value={c.signal_type || ''}
                             onChange={e => onSetSignalType(i, e.target.value)}
                             style={{
-                              fontSize: 10, padding: "1px 3px", border: "1px solid #ccd",
-                              borderRadius: 3, background: "#fff", cursor: "pointer",
+                              fontSize: 10, padding: "1px 3px", border: "1px solid var(--sx-border)",
+                              borderRadius: 3, background: "var(--sx-surface)", cursor: "pointer",
                               fontWeight: 700, color: sigBadge(c.signal_type).color,
                             }}
                           >
@@ -3664,26 +3664,26 @@ function CfgImportTable({ candidates, sigTypes, allNewChecked, someNewChecked, o
                               <option key={st} value={st}>{st}</option>
                             ))}
                           </select>
-                          <span style={{ fontSize: 9, color: "#aaa", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                          <span style={{ fontSize: 9, color: "var(--sx-text-disabled)", textTransform: "uppercase", letterSpacing: "0.03em" }}>
                             sig type
                           </span>
                         </div>
                       )}
                     </td>
-                    <td style={{ ...catTdStyle, textAlign: "center", fontFamily: "monospace" }}>{c.input_bytes || 0}</td>
-                    <td style={{ ...catTdStyle, textAlign: "center", fontFamily: "monospace" }}>{c.output_bytes || 0}</td>
-                    <td style={{ ...catTdStyle, color: "#888", fontSize: 11 }}>{c.version || "—"}</td>
+                    <td style={{ ...catTdStyle, textAlign: "center", fontFamily: "var(--font-mono)" }}>{c.input_bytes || 0}</td>
+                    <td style={{ ...catTdStyle, textAlign: "center", fontFamily: "var(--font-mono)" }}>{c.output_bytes || 0}</td>
+                    <td style={{ ...catTdStyle, color: "var(--sx-text-secondary)", fontSize: 11 }}>{c.version || "—"}</td>
                     <td style={{ ...catTdStyle, textAlign: "center" }}>
                       {isErr ? (
-                        <span style={{ color: "#c00", fontSize: 11 }}>⚠ Error</span>
+                        <span style={{ color: "var(--sx-red)", fontSize: 11 }}>⚠ Error</span>
                       ) : isConflict ? (
                         isChecked
-                          ? <span style={{ color: "#b86f00", fontSize: 11, fontWeight: 600 }}>⚠ Overwrite</span>
-                          : <span style={{ color: "#b86f00", fontSize: 11 }}>⚠ Exists</span>
+                          ? <span style={{ color: "var(--sx-orange-strong)", fontSize: 11, fontWeight: 600 }}>⚠ Overwrite</span>
+                          : <span style={{ color: "var(--sx-orange-strong)", fontSize: 11 }}>⚠ Exists</span>
                       ) : (
                         isChecked
-                          ? <span style={{ color: "#1a6a1a", fontSize: 11, fontWeight: 600 }}>Add</span>
-                          : <span style={{ color: "#999",   fontSize: 11 }}>Skip</span>
+                          ? <span style={{ color: "var(--sx-green-strong)", fontSize: 11, fontWeight: 600 }}>Add</span>
+                          : <span style={{ color: "var(--sx-text-disabled)",   fontSize: 11 }}>Skip</span>
                       )}
                     </td>
                   </tr>
@@ -3721,11 +3721,11 @@ function HierarchyCheckbox({ checked, partial, onChange, title }) {
       onClick={() => onChange(true)}
       style={{
         display: "inline-flex", alignItems: "center", justifyContent: "center",
-        width: 14, height: 14, border: "2px solid #16a34a", borderRadius: 3,
-        cursor: "pointer", background: "#fff", flexShrink: 0,
+        width: 14, height: 14, border: "2px solid var(--sx-green-strong)", borderRadius: 3,
+        cursor: "pointer", background: "var(--sx-surface)", flexShrink: 0,
       }}
     >
-      <span style={{ color: "#16a34a", fontSize: 10, lineHeight: 1, fontWeight: 700 }}>✓</span>
+      <span style={{ color: "var(--sx-green-strong)", fontSize: 10, lineHeight: 1, fontWeight: 700 }}>✓</span>
     </span>
   );
 }
@@ -3793,18 +3793,18 @@ function ConfigurationPanel({
         </button>
         {/* Generate & Download merged button with dropdown for options */}
         <div style={{ position: "relative" }}>
-          <div style={{ display: "flex", borderRadius: 6, overflow: "hidden", border: "1px solid #16a34a" }}>
+          <div style={{ display: "flex", borderRadius: 4, overflow: "hidden", border: "1px solid var(--sx-green-strong)" }}>
             <button
               onClick={() => { setGenMenuOpen(false); handleGenerateAndDownload(null); }}
               disabled={!canGenerate || !!loading}
-              style={{ ...btnStyle, border: "none", borderRadius: 0, background: "#16a34a", color: "#fff",
+              style={{ ...btnStyle, border: "none", borderRadius: 0, background: "var(--sx-green-fill)", color: "var(--sx-on-color)",
                        opacity: canGenerate && !loading ? 1 : 0.4, fontSize: 14, padding: "9px 18px" }}
             >Download CFG</button>
             <button
               onClick={() => setGenMenuOpen(o => !o)}
               disabled={!canGenerate || !!loading}
-              style={{ ...btnStyle, border: "none", borderLeft: "1px solid #2d6a2d", borderRadius: 0,
-                       background: "#16a34a", color: "#fff",
+              style={{ ...btnStyle, border: "none", borderLeft: "1px solid var(--sx-green-strong)", borderRadius: 0,
+                       background: "var(--sx-green-fill)", color: "var(--sx-on-color)",
                        opacity: canGenerate && !loading ? 1 : 0.4, padding: "9px 10px", fontSize: 12 }}
               title="More options"
             >▾</button>
@@ -3812,15 +3812,15 @@ function ConfigurationPanel({
           {genMenuOpen && (
             <div style={{
               position: "absolute", top: "100%", right: 0, zIndex: 100, marginTop: 4,
-              background: "#fff", border: "1px solid #ccd", borderRadius: 6,
+              background: "var(--sx-surface)", border: "1px solid var(--sx-border)", borderRadius: 4,
               boxShadow: "0 4px 16px rgba(0,0,40,.12)", minWidth: 220,
             }}
               onMouseLeave={() => setGenMenuOpen(false)}
             >
               {[
-                ["all",      "All Stations",      "#16a34a"],
+                ["all",      "All Stations",      "var(--sx-green-strong)"],
                 ["selected", "Selected Stations", "#555"],
-                ["approved", "Approved Stations", "#1a6a1a"],
+                ["approved", "Approved Stations", "var(--sx-green-strong)"],
               ].map(([mode, label, color]) => (
                 <button key={mode}
                   onClick={() => { setGenMenuOpen(false); handleGenerateAndDownload(mode === "all" ? null : mode); }}
@@ -3828,9 +3828,9 @@ function ConfigurationPanel({
                     display: "block", width: "100%", textAlign: "left",
                     padding: "10px 16px", border: "none", background: "none",
                     cursor: "pointer", fontSize: 13, color,
-                    borderBottom: mode !== "approved" ? "1px solid #eef" : "none",
+                    borderBottom: mode !== "approved" ? "1px solid var(--sx-surface-2)" : "none",
                   }}
-                  onMouseEnter={e => e.currentTarget.style.background = "#f0f4ff"}
+                  onMouseEnter={e => e.currentTarget.style.background = "var(--sx-surface-2)"}
                   onMouseLeave={e => e.currentTarget.style.background = "none"}
                 >{label}</button>
               ))}
@@ -3853,7 +3853,7 @@ function ConfigurationPanel({
 
       {/* Add-station form */}
       {addingStation && (
-        <div style={{ background: "#f0f6ff", border: "1px solid #c0d4f0", borderRadius: 8,
+        <div style={{ background: "var(--sx-surface-2)", border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
                       padding: "14px 16px", marginBottom: 16, display: "flex", gap: 12, flexWrap: "wrap", alignItems: "flex-end" }}>
           <Field label="Device Type" width={320}>
             <select
@@ -3862,7 +3862,7 @@ function ConfigurationPanel({
                 const tpl = templates.find(t => t.order_no === e.target.value);
                 onSetNewStation(p => ({ ...p, imOrderNo: e.target.value, imName: tpl ? tpl.display_name : "" }));
               }}
-              style={{ ...inputSx, width: "100%", fontFamily: "monospace", fontSize: 12 }}
+              style={{ ...inputSx, width: "100%", fontFamily: "var(--font-mono)", fontSize: 12 }}
             >
               <option value="">— select Interface Module —</option>
               {templates.filter(t => (
@@ -3912,7 +3912,7 @@ function ConfigurationPanel({
                 style={inputSx} placeholder="100" />
             )}
           </Field>
-          <button onClick={onCommitAddStation} style={{ ...btnStyle, background: "#2255cc", color: "#fff" }}>Add</button>
+          <button onClick={onCommitAddStation} style={{ ...btnStyle, background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)" }}>Add</button>
           <button onClick={onCancelAddStation} style={{ ...btnStyle }}>Cancel</button>
         </div>
       )}
@@ -3930,7 +3930,7 @@ function ConfigurationPanel({
             <button
               onClick={onExportConfig}
               disabled={!importId || stations.length === 0 || !!loading}
-              style={{ ...btnStyle, background: "#059669", color: "#fff", opacity: (!importId || stations.length === 0 || loading) ? 0.5 : 1, cursor: (!importId || stations.length === 0 || loading) ? "not-allowed" : "pointer" }}
+              style={{ ...btnStyle, background: "var(--sx-green-fill)", color: "var(--sx-on-color)", opacity: (!importId || stations.length === 0 || loading) ? 0.5 : 1, cursor: (!importId || stations.length === 0 || loading) ? "not-allowed" : "pointer" }}
             >📥 Export to Excel</button>
             <input
               ref={el => { window.hwImportFileRef = el; }}
@@ -3948,7 +3948,7 @@ function ConfigurationPanel({
             <button
               onClick={() => window.hwImportFileRef?.click()}
               disabled={!importId || !!loading}
-              style={{ ...btnStyle, background: "#2563eb", color: "#fff", opacity: (!importId || loading) ? 0.5 : 1, cursor: (!importId || loading) ? "not-allowed" : "pointer" }}
+              style={{ ...btnStyle, background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", opacity: (!importId || loading) ? 0.5 : 1, cursor: (!importId || loading) ? "not-allowed" : "pointer" }}
             >📤 Import from Excel</button>
           </div>
 
@@ -3956,15 +3956,15 @@ function ConfigurationPanel({
           {nSelected > 0 && (
             <div style={{
               display: "flex", gap: 10, alignItems: "center", marginBottom: 8,
-              background: "#e8eeff",
-              border: "2px solid #99b8f4",
-              borderRadius: 8,
+              background: "var(--sx-petrol-bg)",
+              border: "2px solid var(--sx-petrol-border)",
+              borderRadius: 4,
               padding: "8px 14px",
               flexWrap: "wrap",
               boxShadow: "0 2px 8px rgba(34,85,204,0.10)",
             }}>
               <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer",
-                              fontSize: 13, fontWeight: 600, userSelect: "none", color: "#334" }}>
+                              fontSize: 13, fontWeight: 600, userSelect: "none", color: "var(--sx-text-2)" }}>
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -3975,23 +3975,23 @@ function ConfigurationPanel({
                 />
                 {nSelected} of {stations.length} selected
               </label>
-              <div style={{ height: 20, width: 1, background: "#b0bce0", margin: "0 2px" }} />
+              <div style={{ height: 20, width: 1, background: "var(--sx-petrol-border)", margin: "0 2px" }} />
               <button
                 onClick={() => onBulkApprove(true)}
-                style={{ ...btnStyle, fontSize: 12, padding: "4px 14px", background: "#e8f5e9", color: "#1a6a1a", border: "1px solid #9dd" }}
+                style={{ ...btnStyle, fontSize: 12, padding: "4px 14px", background: "var(--sx-surface-3)", color: "var(--sx-green-strong)", border: "1px solid var(--sx-petrol-border)" }}
               >✔ Approve</button>
               <button
                 onClick={() => onBulkApprove(false)}
-                style={{ ...btnStyle, fontSize: 12, padding: "4px 14px", background: "#fff8e1", color: "#b06000", border: "1px solid #e0c060" }}
+                style={{ ...btnStyle, fontSize: 12, padding: "4px 14px", background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)", border: "1px solid var(--sx-yellow)" }}
               >✘ Unapprove</button>
-              <div style={{ height: 20, width: 1, background: "#b0bce0", margin: "0 2px" }} />
+              <div style={{ height: 20, width: 1, background: "var(--sx-petrol-border)", margin: "0 2px" }} />
               <button
                 onClick={onBulkDelete}
                 style={{
                   ...btnStyle, fontSize: 12, padding: "4px 14px", border: "2px solid",
-                  background:  allSelected ? "#b00"   : "#fff0f0",
-                  color:       allSelected ? "#fff"   : "#b00",
-                  borderColor: allSelected ? "#900"   : "#e88",
+                  background:  allSelected ? "var(--sx-red-fill)"   : "var(--sx-surface-2)",
+                  color:       allSelected ? "var(--sx-on-color)"   : "var(--sx-red-strong)",
+                  borderColor: allSelected ? "var(--sx-red-strong)"   : "var(--sx-red-border)",
                   fontWeight:  allSelected ? 700      : 600,
                 }}
                 title={allSelected ? "This will permanently delete ALL stations — no recovery possible" : "Delete selected stations"}
@@ -4000,7 +4000,7 @@ function ConfigurationPanel({
           )}
 
           {stations.length === 0 ? (
-            <div style={{ padding: "40px 24px", textAlign: "center", color: "#aaa", fontSize: 13, border: "1px dashed #dde", borderRadius: 8 }}>
+            <div style={{ padding: "40px 24px", textAlign: "center", color: "var(--sx-text-disabled)", fontSize: 13, border: "1px dashed var(--sx-border)", borderRadius: 4 }}>
               No stations yet.<br />Upload an Excel IO list or click "+ Add Station".
             </div>
           ) : (
@@ -4016,7 +4016,7 @@ function ConfigurationPanel({
       </div>
 
       {cfgs.length > 0 && (
-        <div style={{ fontSize: 12, color: "#888", marginTop: 12 }}>
+        <div style={{ fontSize: 12, color: "var(--sx-text-secondary)", marginTop: 12 }}>
           Last generated: {cfgs[0].generated_at} ·
           Stations: {cfgs[0].stats?.stations ?? "?"} ·
           Modules: {cfgs[0].stats?.modules ?? "?"} ·
@@ -4164,16 +4164,16 @@ function StationDetailPanel({
     : new Set();
 
   return (
-    <div style={{ flex: 1, minWidth: 0, border: "1px solid #c8d4f0", borderRadius: 8, overflow: "hidden", background: "#f8f9ff" }}>
+    <div style={{ flex: 1, minWidth: 0, border: "1px solid var(--sx-petrol-border)", borderRadius: 4, overflow: "hidden", background: "var(--sx-surface)" }}>
       {/* Header */}
       <div style={{
-        background: "#dde8ff", padding: "10px 16px",
-        borderBottom: "1px solid #c8d4f0",
+        background: "var(--sx-petrol-bg)", padding: "10px 16px",
+        borderBottom: "1px solid var(--sx-petrol-border)",
         display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap",
       }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ fontWeight: 700, fontSize: 15, color: "#224" }}>
+            <span style={{ fontWeight: 700, fontSize: 15, color: "var(--sx-petrol-strong)" }}>
               <EditableCell
                 value={station.name}
                 editing={isEditing(station.address, "station_name")}
@@ -4184,10 +4184,10 @@ function StationDetailPanel({
                 onCancel={onCancelEdit}
               />
             </span>
-            <span style={{ fontSize: 12, color: "#669", fontFamily: "monospace" }}>
+            <span style={{ fontSize: 12, color: "var(--sx-petrol)", fontFamily: "var(--font-mono)" }}>
               Addr&nbsp;<strong>{station.address}</strong>
             </span>
-            <span style={{ fontSize: 12, color: "#669", fontFamily: "monospace" }}>
+            <span style={{ fontSize: 12, color: "var(--sx-petrol)", fontFamily: "var(--font-mono)" }}>
               IP&nbsp;
               <EditableCell
                 value={station.ip || "—"}
@@ -4197,10 +4197,10 @@ function StationDetailPanel({
                 onChange={onChangeEdit}
                 onCommit={onCommitEdit}
                 onCancel={onCancelEdit}
-                inputStyle={{ width: 120, fontFamily: "monospace" }}
+                inputStyle={{ width: 120, fontFamily: "var(--font-mono)" }}
               />
             </span>
-            <span style={{ fontSize: 12, color: "#669" }}>
+            <span style={{ fontSize: 12, color: "var(--sx-petrol)" }}>
               PN&nbsp;
               <EditableCell
                 value={station.subsystemNo ?? ""}
@@ -4218,17 +4218,17 @@ function StationDetailPanel({
         <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
           {!addSlotRow && (
             <button onClick={() => onOpenAddSlot(station.address)}
-              style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "#2255cc" }}>
+              style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "var(--sx-petrol)" }}>
               + Add Slot
             </button>
           )}
           <button onClick={() => onCopyStation(station.address)}
             title="Duplicate with next address and incremented IP"
-            style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "#1a6a1a" }}>
+            style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "var(--sx-green-strong)" }}>
             ⎘ Copy
           </button>
           <button onClick={() => onDeleteStation(station.address)}
-            style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "#b00" }}>
+            style={{ ...btnStyle, fontSize: 12, padding: "4px 12px", color: "var(--sx-red-strong)" }}>
             Delete
           </button>
         </div>
@@ -4252,15 +4252,15 @@ function StationDetailPanel({
                 const rows = [];
                 // Slot main row
                 rows.push(
-                  <tr key={`slot-${slot.slot}`} style={{ background: isHead ? "#dde8ff" : "#eef3fb" }}>
+                  <tr key={`slot-${slot.slot}`} style={{ background: isHead ? "var(--sx-petrol-bg)" : "var(--sx-surface-2)" }}>
                     <td style={{ ...tdStyle, fontWeight: isHead ? 700 : 600 }}>
                       {isHead ? (slot.name || (imTpl ? imTpl.display_name : "—"))
                               : `Slot ${slot.slot} — ${slot.name || slot.orderNo}`}
                     </td>
-                    <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11 }}>{slot.orderNo || "—"}</td>
-                    <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
-                    <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
-                    <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
+                    <td style={{ ...tdStyle, fontFamily: "var(--font-mono)", fontSize: 11 }}>{slot.orderNo || "—"}</td>
+                    <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
+                    <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
+                    <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
                   </tr>
                 );
                 // Subslots: for slot 0, pull from auto-slot config; for other slots, from config too
@@ -4269,16 +4269,16 @@ function StationDetailPanel({
                 if (cfgSlot && Array.isArray(cfgSlot.subslots)) {
                   for (const ss of cfgSlot.subslots) {
                     rows.push(
-                      <tr key={`slot-${slot.slot}-ss-${ss.subslot}`} style={{ background: "#fff" }}>
+                      <tr key={`slot-${slot.slot}-ss-${ss.subslot}`} style={{ background: "var(--sx-surface)" }}>
                         <td style={{ ...tdStyle, paddingLeft: 24 }}>
                           {ss.port_label || ss.label || `Subslot ${ss.subslot}`}
-                          <span style={{ marginLeft: 6, fontSize: 9, color: "#aaa", background: "#f0f0f0",
+                          <span style={{ marginLeft: 6, fontSize: 9, color: "var(--sx-text-disabled)", background: "var(--sx-surface-3)",
                                          borderRadius: 3, padding: "1px 4px", verticalAlign: "middle" }}>AUTO</span>
                         </td>
-                        <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11 }}>{ss.order_no || "—"}</td>
-                        <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
-                        <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
-                        <td style={{ ...tdStyle, color: "#aaa", textAlign: "center" }}>—</td>
+                        <td style={{ ...tdStyle, fontFamily: "var(--font-mono)", fontSize: 11 }}>{ss.order_no || "—"}</td>
+                        <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
+                        <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
+                        <td style={{ ...tdStyle, color: "var(--sx-text-disabled)", textAlign: "center" }}>—</td>
                       </tr>
                     );
                   }
@@ -4287,19 +4287,19 @@ function StationDetailPanel({
               })}
               {/* Inline add-slot form for Scalance stations */}
               {addSlotRow && (
-                <tr style={{ background: "#f0f6ff" }}>
+                <tr style={{ background: "var(--sx-surface-2)" }}>
                   <td colSpan={5} style={{ ...tdStyle, padding: "12px 16px" }}>
                     <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                       <div style={{ display: "flex", gap: 8, flex: 1, flexWrap: "wrap" }}>
                         <div style={{ minWidth: 60 }}>
-                          <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Slot</label>
+                          <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Slot</label>
                           <input type="number" value={newSlot.slot}
                             onChange={e => onSetNewSlot(p => ({ ...p, slot: e.target.value }))}
                             min={1}
                             style={{ ...inputSx, width: 54, textAlign: "center" }} placeholder="#" />
                         </div>
                         <div style={{ flex: 1, minWidth: 200 }}>
-                          <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Module Order No</label>
+                          <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Module Order No</label>
                           <ModuleOrderNoSelect
                             value={newSlot.moduleOrderNo}
                             onChange={onModuleSelect}
@@ -4310,17 +4310,17 @@ function StationDetailPanel({
                           />
                         </div>
                         <div style={{ flex: 1, minWidth: 200 }}>
-                          <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Module Name</label>
+                          <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Module Name</label>
                           <input
                             value={newSlot.moduleName}
                             onChange={e => onSetNewSlot(p => ({ ...p, moduleName: e.target.value }))}
-                            style={{ ...inputSx, width: "100%", borderColor: newSlot.moduleName.trim() ? undefined : "#e88" }}
+                            style={{ ...inputSx, width: "100%", borderColor: newSlot.moduleName.trim() ? undefined : "var(--sx-red-border)" }}
                             placeholder="module name *"
                           />
                         </div>
                       </div>
                       <div style={{ display: "flex", gap: 6, marginTop: 24 }}>
-                        <button onClick={() => onCommitAddSlot(station.address)} style={miniBtn("#2255cc", "#fff")} title="Save slot">✓</button>
+                        <button onClick={() => onCommitAddSlot(station.address)} style={miniBtn("var(--sx-petrol)", "#fff")} title="Save slot">✓</button>
                         <button onClick={onCancelAddSlot} style={miniBtn("#aaa", "#fff")} title="Cancel">✗</button>
                       </div>
                     </div>
@@ -4373,30 +4373,30 @@ function StationDetailPanel({
                 style={{
                   background: slot && activeSlot &&
                     activeSlot.stationAddr === station.address && activeSlot.slot === slot.slot
-                    ? "#EEEDFE"
-                    : locked ? "#f5f7fa"
-                    : sli % 2 === 0 ? "#fff" : "#f7f9fc",
+                    ? "var(--sx-surface-2)"
+                    : locked ? "var(--sx-surface-2)"
+                    : sli % 2 === 0 ? "#fff" : "var(--sx-surface-2)",
                   cursor: isClickable ? "pointer" : "default",
                 }}>
                 {slot === null ? (
-                  <td colSpan={showPotGroupColumn ? 9 : 8} style={{ ...tdStyle, color: "#aaa", fontStyle: "italic" }}>
+                  <td colSpan={showPotGroupColumn ? 9 : 8} style={{ ...tdStyle, color: "var(--sx-text-disabled)", fontStyle: "italic" }}>
                     No modules yet
                   </td>
                 ) : (
                   <>
-                    <td style={{ ...tdStyle, textAlign: "center", color: "#888", fontWeight: 600 }}>
+                    <td style={{ ...tdStyle, textAlign: "center", color: "var(--sx-text-secondary)", fontWeight: 600 }}>
                       {slot.slot}
                       {locked && (
-                        <span style={{ marginLeft: 4, fontSize: 9, color: "#888", fontWeight: 400,
-                                       background: "#eee", borderRadius: 3, padding: "1px 4px",
+                        <span style={{ marginLeft: 4, fontSize: 9, color: "var(--sx-text-secondary)", fontWeight: 400,
+                                       background: "var(--sx-surface-3)", borderRadius: 3, padding: "1px 4px",
                                        verticalAlign: "middle" }}>
                           AUTO
                         </span>
                       )}
                     </td>
-                    <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11 }}>
+                    <td style={{ ...tdStyle, fontFamily: "var(--font-mono)", fontSize: 11 }}>
                       {locked ? (
-                        <span style={{ color: "#667", fontFamily: "monospace", fontSize: 11 }}>{slot.orderNo}</span>
+                        <span style={{ color: "var(--sx-text-secondary)", fontFamily: "var(--font-mono)", fontSize: 11 }}>{slot.orderNo}</span>
                       ) : (
                         <EditableCell
                           value={slot.orderNo}
@@ -4406,13 +4406,13 @@ function StationDetailPanel({
                           onChange={onChangeEdit}
                           onCommit={onCommitEdit}
                           onCancel={onCancelEdit}
-                          inputStyle={{ width: 220, fontFamily: "monospace", fontSize: 11 }}
+                          inputStyle={{ width: 220, fontFamily: "var(--font-mono)", fontSize: 11 }}
                         />
                       )}
                     </td>
                     <td style={tdStyle}>
                       {locked ? (
-                        <span style={{ color: "#667" }}>{slot.name}</span>
+                        <span style={{ color: "var(--sx-text-secondary)" }}>{slot.name}</span>
                       ) : (
                         <EditableCell
                           value={slot.name}
@@ -4434,7 +4434,7 @@ function StationDetailPanel({
                         const hasAddr = pipAddrs && (pipAddrs.inputAddr != null || pipAddrs.outputAddr != null);
                         return slot.slot === 0 || pipMappings.length === 0 || locked || !hasAddr;
                       })() ? (
-                        <span style={{ color: "#bbb", fontSize: 11 }}>—</span>
+                        <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>
                       ) : (
                         <select
                           value={slot.pipNo != null ? slot.pipNo : ""}
@@ -4442,9 +4442,9 @@ function StationDetailPanel({
                             const val = e.target.value === "" ? null : parseInt(e.target.value, 10);
                             onSaveSlotPip(station.address, slot.slot, val);
                           }}
-                          style={{ fontSize: 11, border: "1px solid #c8d4f0", borderRadius: 3,
-                                   padding: "2px 4px", background: slot.pipNo != null ? "#eef0f8" : "#fff",
-                                   color: slot.pipNo != null ? "#2255cc" : "#888", cursor: "pointer" }}
+                          style={{ fontSize: 11, border: "1px solid var(--sx-petrol-border)", borderRadius: 3,
+                                   padding: "2px 4px", background: slot.pipNo != null ? "var(--sx-surface-3)" : "var(--sx-surface)",
+                                   color: slot.pipNo != null ? "var(--sx-petrol)" : "var(--sx-text-secondary)", cursor: "pointer" }}
                         >
                           <option value="">OB1 (default)</option>
                           {pipMappings.map(p => (
@@ -4460,10 +4460,10 @@ function StationDetailPanel({
                         <select
                           value={slot.potentialGroup || ""}
                           onChange={e => onSaveSlotPotentialGroup(station.address, slot.slot, e.target.value || null)}
-                          style={{ fontSize: 11, border: "1px solid #c8d4f0", borderRadius: 3,
+                          style={{ fontSize: 11, border: "1px solid var(--sx-petrol-border)", borderRadius: 3,
                                    padding: "2px 4px",
-                                   background: slot.potentialGroup ? "#eef0f8" : "#fff",
-                                   color: slot.potentialGroup ? "#2255cc" : "#888", cursor: "pointer" }}
+                                   background: slot.potentialGroup ? "var(--sx-surface-3)" : "var(--sx-surface)",
+                                   color: slot.potentialGroup ? "var(--sx-petrol)" : "var(--sx-text-secondary)", cursor: "pointer" }}
                         >
                           <option value="">— not set —</option>
                           <option value="NEW_GROUP">New potential group</option>
@@ -4472,22 +4472,22 @@ function StationDetailPanel({
                       </td>
                     )}
                     {showPotGroupColumn && slot.slot === 0 && (
-                      <td style={{ ...tdStyle, textAlign: "center", color: "#bbb", fontSize: 11 }}>—</td>
+                      <td style={{ ...tdStyle, textAlign: "center", color: "var(--sx-text-disabled)", fontSize: 11 }}>—</td>
                     )}
                     {(() => {
                       const addrs = addrMap && addrMap[`${station.address}:${slot.slot}`];
-                      const addrCellStyle = { ...tdStyle, textAlign: "right", fontFamily: "monospace", fontSize: 11, minWidth: 52, paddingRight: 8 };
-                      const dashStyle = { ...addrCellStyle, color: "#ccc", textAlign: "center" };
+                      const addrCellStyle = { ...tdStyle, textAlign: "right", fontFamily: "var(--font-mono)", fontSize: 11, minWidth: 52, paddingRight: 8 };
+                      const dashStyle = { ...addrCellStyle, color: "var(--sx-text-disabled)", textAlign: "center" };
                       return (<>
-                        <td style={addrs && addrs.inputAddr  != null ? { ...addrCellStyle, color: "#1a5c1a" } : dashStyle}>
+                        <td style={addrs && addrs.inputAddr  != null ? { ...addrCellStyle, color: "var(--sx-green-strong)" } : dashStyle}>
                           {addrs && addrs.inputAddr  != null ? addrs.inputAddr  : "—"}
                         </td>
-                        <td style={addrs && addrs.outputAddr != null ? { ...addrCellStyle, color: "#5c1a1a" } : dashStyle}>
+                        <td style={addrs && addrs.outputAddr != null ? { ...addrCellStyle, color: "var(--sx-red-strong)" } : dashStyle}>
                           {addrs && addrs.outputAddr != null ? addrs.outputAddr : "—"}
                         </td>
                       </>);
                     })()}
-                    <td style={{ ...tdStyle, textAlign: "center", color: slotChannelCount > 0 ? "#226" : "#bbb" }}>
+                    <td style={{ ...tdStyle, textAlign: "center", color: slotChannelCount > 0 ? "var(--sx-petrol-strong)" : "var(--sx-text-disabled)" }}>
                       {slotChannelCount > 0 ? slotChannelCount : "—"}
                     </td>
                     <td style={{ ...tdStyle, textAlign: "center" }}>
@@ -4500,7 +4500,7 @@ function StationDetailPanel({
                       )}
                       {locked && slot.slot !== 0 && (
                         <span title="Fixed/AUTOCREATED slot — cannot be removed"
-                              style={{ fontSize: 11, color: "#bbb" }}>🔒</span>
+                              style={{ fontSize: 11, color: "var(--sx-text-disabled)" }}>🔒</span>
                       )}
                     </td>
                   </>
@@ -4528,26 +4528,26 @@ function StationDetailPanel({
 
               if (slot && !isPaDevSlot && autoPorts.length > 0) {
                 const portSsTdBase = {
-                  ...tdStyle, fontSize: 11, color: "#666",
+                  ...tdStyle, fontSize: 11, color: "var(--sx-text-secondary)",
                   paddingTop: 2, paddingBottom: 2,
-                  borderTop: "1px dashed #ddd", background: "#f0f6ff",
+                  borderTop: "1px dashed var(--sx-border)", background: "var(--sx-surface-2)",
                 };
                 const portRows = autoPorts.map((port, pi) => (
-                  <tr key={`auto-ss-${slot.slot}-${port.subslot}`} style={{ background: pi % 2 === 0 ? "#f0f6ff" : "#e8f0ff", cursor: "default" }}>
-                    <td style={{ ...portSsTdBase, textAlign: "center", color: "#2255cc", fontWeight: 600 }}>
+                  <tr key={`auto-ss-${slot.slot}-${port.subslot}`} style={{ background: pi % 2 === 0 ? "var(--sx-surface-2)" : "var(--sx-petrol-bg)", cursor: "default" }}>
+                    <td style={{ ...portSsTdBase, textAlign: "center", color: "var(--sx-petrol)", fontWeight: 600 }}>
                       <span style={{ paddingLeft: 12 }}>↳ {slot.slot}.{port.subslot}</span>
                     </td>
-                    <td style={{ ...portSsTdBase, fontFamily: "monospace" }}>
-                      <span style={{ color: "#2255cc" }}>{port.orderNo || "—"}</span>
+                    <td style={{ ...portSsTdBase, fontFamily: "var(--font-mono)" }}>
+                      <span style={{ color: "var(--sx-petrol)" }}>{port.orderNo || "—"}</span>
                     </td>
                     <td style={{ ...portSsTdBase }}>
                       {port.label || "—"}
                     </td>
-                    <td style={{ ...portSsTdBase, color: "#aaa" }}>—</td>
-                    <td style={{ ...portSsTdBase, textAlign: "center", color: "#aaa" }}>—</td>
-                    <td style={{ ...portSsTdBase, textAlign: "center", color: "#aaa" }}>—</td>
-                    {showPotGroupColumn && <td style={{ ...portSsTdBase, textAlign: "center", color: "#aaa" }}>—</td>}
-                    <td style={{ ...portSsTdBase, textAlign: "center", color: "#aaa" }}>—</td>
+                    <td style={{ ...portSsTdBase, color: "var(--sx-text-disabled)" }}>—</td>
+                    <td style={{ ...portSsTdBase, textAlign: "center", color: "var(--sx-text-disabled)" }}>—</td>
+                    <td style={{ ...portSsTdBase, textAlign: "center", color: "var(--sx-text-disabled)" }}>—</td>
+                    {showPotGroupColumn && <td style={{ ...portSsTdBase, textAlign: "center", color: "var(--sx-text-disabled)" }}>—</td>}
+                    <td style={{ ...portSsTdBase, textAlign: "center", color: "var(--sx-text-disabled)" }}>—</td>
                     <td style={{ ...portSsTdBase, textAlign: "center" }}></td>
                   </tr>
                 ));
@@ -4565,17 +4565,17 @@ function StationDetailPanel({
               if (!isPaDevSlot && realSubslots.length === 0) return [mainRow];
 
               const ssRowStyle = {
-                background: "#f3f0ff",
+                background: "var(--sx-surface-2)",
                 cursor: "default",
                 borderTop: "none",
               };
               const ssTdBase = {
                 ...tdStyle,
                 fontSize: 11,
-                color: "#777",
+                color: "var(--sx-text-secondary)",
                 paddingTop: 2,
                 paddingBottom: 2,
-                borderTop: "1px dashed #ddd",
+                borderTop: "1px dashed var(--sx-border)",
               };
 
               // PA subslot profile options — sourced from the slot's own family, so any other
@@ -4620,17 +4620,17 @@ function StationDetailPanel({
                 return (
                   <tr key={`ss${ssNo}-${slot.slot}`}
                     onClick={() => { if (ssClickable) onSlotClick(station, slot, ssNo); }}
-                    style={{ ...ssRowStyle, background: ssEditable ? "#f3f0ff" : "#ede8ff",
+                    style={{ ...ssRowStyle, background: ssEditable ? "var(--sx-surface-2)" : "var(--sx-petrol-bg)",
                              cursor: ssClickable ? "pointer" : "default" }}>
-                    <td style={{ ...ssTdBase, textAlign: "center", color: "#9979cc", fontWeight: 600 }}>
+                    <td style={{ ...ssTdBase, textAlign: "center", color: "var(--sx-purple)", fontWeight: 600 }}>
                       <span style={{ paddingLeft: 12 }}>↳ {slot.slot}.{ssNo}</span>
                       {ssFixed && (
-                        <span style={{ marginLeft: 4, fontSize: 9, color: "#888", fontWeight: 400,
-                                       background: "#eee", borderRadius: 3, padding: "1px 4px",
+                        <span style={{ marginLeft: 4, fontSize: 9, color: "var(--sx-text-secondary)", fontWeight: 400,
+                                       background: "var(--sx-surface-3)", borderRadius: 3, padding: "1px 4px",
                                        verticalAlign: "middle" }}>AUTO</span>
                       )}
                     </td>
-                    <td style={{ ...ssTdBase, fontFamily: "monospace" }} onClick={e => e.stopPropagation()}>
+                    <td style={{ ...ssTdBase, fontFamily: "var(--font-mono)" }} onClick={e => e.stopPropagation()}>
                       {ssEditable ? (
                         <ModuleOrderNoSelect
                           value={ssOrderNo || ""}
@@ -4638,21 +4638,21 @@ function StationDetailPanel({
                           options={paSubslots}
                           placeholder="— select —"
                           title={`Select profile for ${slot.slot}.${ssNo}`}
-                          valueColor="#9979cc"
-                          placeholderColor="#9979cc"
+                          valueColor="var(--sx-purple)"
+                          placeholderColor="var(--sx-purple)"
                           style={{
-                            fontSize: 11, border: "1px solid #c8a8f0", borderRadius: 3,
-                            padding: "2px 4px", background: "#faf8ff", cursor: "pointer",
+                            fontSize: 11, border: "1px solid var(--sx-purple-border)", borderRadius: 3,
+                            padding: "2px 4px", background: "var(--sx-surface)", cursor: "pointer",
                           }}
                         />
                       ) : (
-                        <span style={{ color: "#7755aa" }}>{ssOrderNo || "—"}</span>
+                        <span style={{ color: "var(--sx-purple)" }}>{ssOrderNo || "—"}</span>
                       )}
                     </td>
                     <td style={{ ...ssTdBase }}>
                       {ssName
-                        ? <span style={{ color: ssEditable ? "#9979cc" : "#7755aa", fontSize: 11 }}>{ssName}</span>
-                        : <span style={{ color: "#ccc", fontSize: 11 }}>—</span>
+                        ? <span style={{ color: ssEditable ? "var(--sx-purple)" : "var(--sx-purple)", fontSize: 11 }}>{ssName}</span>
+                        : <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>
                       }
                     </td>
                     <td style={{ ...ssTdBase, padding: "3px 8px" }} onClick={e => e.stopPropagation()}>
@@ -4662,7 +4662,7 @@ function StationDetailPanel({
                         const ssHasAddr = ssAddr && (ssAddr.inputAddr != null || ssAddr.outputAddr != null);
                         return pipMappings.length === 0 || !ssHasAddr;
                       })() ? (
-                        <span style={{ color: "#ccc", fontSize: 11 }}>—</span>
+                        <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>
                       ) : (
                         <select
                           value={ssData && ssData.pipNo != null ? ssData.pipNo : ""}
@@ -4670,9 +4670,9 @@ function StationDetailPanel({
                             const val = e.target.value === "" ? null : parseInt(e.target.value, 10);
                             onSaveSlotSubslotPip(station.address, slot.slot, ssNo, val);
                           }}
-                          style={{ fontSize: 11, border: "1px solid #c8a8f0", borderRadius: 3,
-                                   padding: "2px 4px", background: ssData && ssData.pipNo != null ? "#eef0f8" : "#faf8ff",
-                                   color: ssData && ssData.pipNo != null ? "#2255cc" : "#888", cursor: "pointer" }}
+                          style={{ fontSize: 11, border: "1px solid var(--sx-purple-border)", borderRadius: 3,
+                                   padding: "2px 4px", background: ssData && ssData.pipNo != null ? "var(--sx-surface-3)" : "var(--sx-surface)",
+                                   color: ssData && ssData.pipNo != null ? "var(--sx-petrol)" : "var(--sx-text-secondary)", cursor: "pointer" }}
                         >
                           <option value="">OB1 (default)</option>
                           {pipMappings.map(p => (
@@ -4683,16 +4683,16 @@ function StationDetailPanel({
                         </select>
                       )}
                     </td>
-                    {showPotGroupColumn && <td style={{ ...ssTdBase, textAlign: "center", color: "#ccc" }}>—</td>}
-                    <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "monospace", paddingRight: 8,
-                        color: ssAddr && ssAddr.inputAddr != null ? "#1a5c1a" : "#ccc" }}>
+                    {showPotGroupColumn && <td style={{ ...ssTdBase, textAlign: "center", color: "var(--sx-text-disabled)" }}>—</td>}
+                    <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "var(--font-mono)", paddingRight: 8,
+                        color: ssAddr && ssAddr.inputAddr != null ? "var(--sx-green-strong)" : "var(--sx-text-disabled)" }}>
                       {ssAddr && ssAddr.inputAddr != null ? ssAddr.inputAddr : "—"}
                     </td>
-                    <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "monospace", paddingRight: 8,
-                        color: ssAddr && ssAddr.outputAddr != null ? "#5c1a1a" : "#ccc" }}>
+                    <td style={{ ...ssTdBase, textAlign: "right", fontFamily: "var(--font-mono)", paddingRight: 8,
+                        color: ssAddr && ssAddr.outputAddr != null ? "var(--sx-red-strong)" : "var(--sx-text-disabled)" }}>
                       {ssAddr && ssAddr.outputAddr != null ? ssAddr.outputAddr : "—"}
                     </td>
-                    <td style={{ ...ssTdBase, textAlign: "center", color: ssChannelCount > 0 ? "#226" : "#ccc" }}>
+                    <td style={{ ...ssTdBase, textAlign: "center", color: ssChannelCount > 0 ? "var(--sx-petrol-strong)" : "var(--sx-text-disabled)" }}>
                       {ssChannelCount > 0 ? ssChannelCount : "—"}
                     </td>
                     <td style={{ ...ssTdBase, textAlign: "center" }}>
@@ -4713,19 +4713,19 @@ function StationDetailPanel({
 
             {/* Inline add-slot form — render after all existing slots */}
             {addSlotRow && (
-              <tr style={{ background: "#f0f6ff" }}>
+              <tr style={{ background: "var(--sx-surface-2)" }}>
                 <td colSpan={showPotGroupColumn ? 9 : 8} style={{ ...tdStyle, padding: "12px 16px" }}>
                   <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
                     <div style={{ display: "flex", gap: 8, flex: 1, flexWrap: "wrap" }}>
                       <div style={{ minWidth: 60 }}>
-                        <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Slot</label>
+                        <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Slot</label>
                         <input type="number" value={newSlot.slot}
                           onChange={e => onSetNewSlot(p => ({ ...p, slot: e.target.value }))}
                           min={minAddableSlot}
                           style={{ ...inputSx, width: 54, textAlign: "center" }} placeholder="#" />
                       </div>
                       <div style={{ flex: 1, minWidth: 200 }}>
-                        <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Module Order No</label>
+                        <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Module Order No</label>
                         <ModuleOrderNoSelect
                           value={newSlot.moduleOrderNo}
                           onChange={onModuleSelect}
@@ -4742,17 +4742,17 @@ function StationDetailPanel({
                         />
                       </div>
                       <div style={{ flex: 1, minWidth: 200 }}>
-                        <label style={{ display: "block", fontSize: 11, color: "#667", marginBottom: 2 }}>Module Name</label>
+                        <label style={{ display: "block", fontSize: 11, color: "var(--sx-text-secondary)", marginBottom: 2 }}>Module Name</label>
                         <input
                           value={newSlot.moduleName}
                           onChange={e => onSetNewSlot(p => ({ ...p, moduleName: e.target.value }))}
-                          style={{ ...inputSx, width: "100%", borderColor: newSlot.moduleName.trim() ? undefined : "#e88" }}
+                          style={{ ...inputSx, width: "100%", borderColor: newSlot.moduleName.trim() ? undefined : "var(--sx-red-border)" }}
                           placeholder="module name *"
                         />
                       </div>
                     </div>
                     <div style={{ display: "flex", gap: 6, marginTop: 24 }}>
-                      <button onClick={() => onCommitAddSlot(station.address)} style={miniBtn("#2255cc", "#fff")} title="Save slot">✓</button>
+                      <button onClick={() => onCommitAddSlot(station.address)} style={miniBtn("var(--sx-petrol)", "#fff")} title="Save slot">✓</button>
                       <button onClick={onCancelAddSlot} style={miniBtn("#aaa", "#fff")} title="Cancel">✗</button>
                     </div>
                   </div>
@@ -4782,13 +4782,13 @@ function RackModulesTable({ modules, tplMap }) {
         {modules.map((m, i) => {
           const tpl = tplMap.get(m.orderNo);
           return (
-            <tr key={i} style={{ background: i % 2 === 0 ? "#fff" : "#f4f8ff" }}>
+            <tr key={i} style={{ background: i % 2 === 0 ? "var(--sx-surface)" : "var(--sx-surface-2)" }}>
               <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.slot}</td>
               <td style={{ ...tdStyle, textAlign: "center", padding: "3px 8px" }}>{m.subslot ?? "—"}</td>
-              <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: "#446" }}>{m.orderNo || "—"}</td>
+              <td style={{ ...tdStyle, fontFamily: "var(--font-mono)", fontSize: 11, padding: "3px 8px", color: "var(--sx-text-2)" }}>{m.orderNo || "—"}</td>
               <td style={{ ...tdStyle, padding: "3px 8px" }}>{m.name}</td>
-              <td style={{ ...tdStyle, padding: "3px 8px", color: tpl ? "#224" : "#aaa" }}>{tpl?.family || "—"}</td>
-              <td style={{ ...tdStyle, fontFamily: "monospace", fontSize: 11, padding: "3px 8px", color: m.ip ? "#1a6a1a" : "#bbb" }}>
+              <td style={{ ...tdStyle, padding: "3px 8px", color: tpl ? "var(--sx-petrol-strong)" : "var(--sx-text-disabled)" }}>{tpl?.family || "—"}</td>
+              <td style={{ ...tdStyle, fontFamily: "var(--font-mono)", fontSize: 11, padding: "3px 8px", color: m.ip ? "var(--sx-green-strong)" : "var(--sx-text-disabled)" }}>
                 {m.ip || "—"}
               </td>
             </tr>
@@ -4820,20 +4820,20 @@ function BaselinePanel({ info, controllerTagName, templates }) {
     return [...groups.entries()].sort((a, b) => a[0] - b[0]);
   }, [info.rackModules]);
   return (
-    <div style={{ marginBottom: 20, border: "1px solid #c8d8f0", borderRadius: 8,
-                  background: "#f0f6ff", overflow: "hidden" }}>
+    <div style={{ marginBottom: 20, border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
+                  background: "var(--sx-surface-2)", overflow: "hidden" }}>
       <div
         style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 16px",
-                 cursor: "pointer", userSelect: "none", background: "#ddeeff" }}
+                 cursor: "pointer", userSelect: "none", background: "var(--sx-petrol-bg)" }}
         onClick={() => setOpen(o => !o)}
       >
-        <span style={{ fontSize: 16, fontWeight: 700, color: "#224" }}>
+        <span style={{ fontSize: 16, fontWeight: 700, color: "var(--sx-petrol-strong)" }}>
           {controllerTagName ? `${controllerTagName} - Controller` : `${info.stationType} "${info.stationName}"`}
         </span>
-        <span style={{ fontSize: 12, color: "#669" }}>
+        <span style={{ fontSize: 12, color: "var(--sx-petrol)" }}>
           {info.subnets} subnet{info.subnets !== 1 ? "s" : ""}
         </span>
-        <span style={{ marginLeft: "auto", fontSize: 12, color: "#669" }}>{open ? "▲ hide" : "▼ show"}</span>
+        <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--sx-petrol)" }}>{open ? "▲ hide" : "▼ show"}</span>
       </div>
 
       {open && (
@@ -4844,7 +4844,7 @@ function BaselinePanel({ info, controllerTagName, templates }) {
               // Redundant (H-system) baseline: one panel per RACK block.
               rackGroups.map(([rackIdx, modules]) => (
                 <div key={rackIdx} style={{ flex: 1, minWidth: 300 }}>
-                  <div style={{ fontSize: 14, fontWeight: 700, color: "#446", marginBottom: 6 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-text-2)", marginBottom: 6 }}>
                     Rack {rackIdx}
                   </div>
                   <RackModulesTable modules={modules} tplMap={tplMap} />
@@ -4856,7 +4856,7 @@ function BaselinePanel({ info, controllerTagName, templates }) {
               </div>
             )
           ) : (
-            <span style={{ color: "#999", fontSize: 13 }}>No rack modules found.</span>
+            <span style={{ color: "var(--sx-text-disabled)", fontSize: 13 }}>No rack modules found.</span>
           )}
         </div>
       )}
@@ -4868,7 +4868,7 @@ function BaselinePanel({ info, controllerTagName, templates }) {
 function Field({ label, width, children }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-      <label style={{ fontSize: 11, fontWeight: 700, color: "#446", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+      <label style={{ fontSize: 11, fontWeight: 700, color: "var(--sx-text-2)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
         {label}
       </label>
       <div style={{ width }}>{children}</div>
@@ -4879,7 +4879,7 @@ function Field({ label, width, children }) {
 function InfoSection({ title, children }) {
   return (
     <div style={{ minWidth: 200 }}>
-      <div style={{ fontWeight: 700, fontSize: 12, color: "#446", textTransform: "uppercase",
+      <div style={{ fontWeight: 700, fontSize: 12, color: "var(--sx-text-2)", textTransform: "uppercase",
                     letterSpacing: "0.04em", marginBottom: 6 }}>{title}</div>
       {children}
     </div>
@@ -4890,8 +4890,8 @@ function AddrBadge({ label, val }) {
   const display = val == null || val < 0 ? "—" : val;
   return (
     <div style={{ textAlign: "center" }}>
-      <div style={{ fontSize: 20, fontWeight: 700, color: "#226", fontFamily: "monospace" }}>{display}</div>
-      <div style={{ fontSize: 11, color: "#778" }}>{label}</div>
+      <div style={{ fontSize: 20, fontWeight: 700, color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)" }}>{display}</div>
+      <div style={{ fontSize: 11, color: "var(--sx-text-secondary)" }}>{label}</div>
     </div>
   );
 }
@@ -4905,10 +4905,10 @@ function EditableCell({ value, editing, editVal, onEdit, onChange, onCommit, onC
           value={editVal}
           onChange={e => onChange(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter") onCommit(); if (e.key === "Escape") onCancel(); }}
-          style={{ border: "1px solid #66a", borderRadius: 3, padding: "2px 5px", fontSize: "inherit",
+          style={{ border: "1px solid var(--sx-petrol)", borderRadius: 3, padding: "2px 5px", fontSize: "inherit",
                    fontFamily: "inherit", ...inputStyle }}
         />
-        <button onClick={onCommit} style={miniBtn("#2255cc", "#fff")} title="Save">✓</button>
+        <button onClick={onCommit} style={miniBtn("var(--sx-petrol)", "#fff")} title="Save">✓</button>
         <button onClick={onCancel} style={miniBtn("#aaa", "#fff")} title="Cancel">✗</button>
       </span>
     );
@@ -4919,18 +4919,18 @@ function EditableCell({ value, editing, editVal, onEdit, onChange, onCommit, onC
       title="Click to edit"
       style={{ cursor: "text", display: "inline-block", minWidth: 30, padding: "1px 2px",
                borderRadius: 3, borderBottom: "1px dashed transparent" }}
-      onMouseEnter={e => { e.currentTarget.style.borderBottomColor = "#99b"; }}
+      onMouseEnter={e => { e.currentTarget.style.borderBottomColor = "var(--sx-text-disabled)"; }}
       onMouseLeave={e => { e.currentTarget.style.borderBottomColor = "transparent"; }}
     >
-      {value || <span style={{ color: "#bbb" }}>—</span>}
+      {value || <span style={{ color: "var(--sx-text-disabled)" }}>—</span>}
     </span>
   );
 }
 
 function UploadCard({ label, ok, okLabel, btnLabel, onBtn, accept, inputRef, onChange, disabled, extraBtn, extraBtnLabel, onExtraBtn }) {
   return (
-    <div style={{ flex: 1, minWidth: 260, background: "#f8f9ff", border: "1px solid #ccd",
-                  borderRadius: 8, padding: "14px 16px" }}>
+    <div style={{ flex: 1, minWidth: 260, background: "var(--sx-surface)", border: "1px solid var(--sx-border)",
+                  borderRadius: 4, padding: "14px 16px" }}>
       <label style={{ fontWeight: 700, display: "block", marginBottom: 8, fontSize: 14 }}>{label}</label>
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <button onClick={onBtn} style={{ ...btnStyle, opacity: disabled ? 0.5 : 1 }} disabled={disabled}>{btnLabel}</button>
@@ -4939,24 +4939,24 @@ function UploadCard({ label, ok, okLabel, btnLabel, onBtn, accept, inputRef, onC
             onClick={onExtraBtn}
             style={{
               padding: "8px 18px",
-              borderRadius: 6,
-              border: "1px solid #4caf50",
-              background: "#e8f5e9",
-              color: "#2e7d32",
+              borderRadius: 4,
+              border: "1px solid var(--sx-green)",
+              background: "var(--sx-surface-3)",
+              color: "var(--sx-green-strong)",
               cursor: disabled ? "not-allowed" : "pointer",
               fontWeight: 600,
               fontSize: 14,
               whiteSpace: "nowrap",
               opacity: disabled ? 0.5 : 1
             }}
-            onMouseEnter={(e) => !disabled && (e.target.style.background = "#c8e6c9")}
-            onMouseLeave={(e) => !disabled && (e.target.style.background = "#e8f5e9")}
+            onMouseEnter={(e) => !disabled && (e.target.style.background = "var(--sx-green-border)")}
+            onMouseLeave={(e) => !disabled && (e.target.style.background = "var(--sx-surface-3)")}
             disabled={disabled}
           >
             {extraBtnLabel}
           </button>
         )}
-        {ok && <span style={{ color: "#2a8", fontWeight: 700, fontSize: 13 }}>{okLabel}</span>}
+        {ok && <span style={{ color: "var(--sx-petrol)", fontWeight: 700, fontSize: 13 }}>{okLabel}</span>}
         <input type="file" accept={accept} ref={inputRef} onChange={onChange} style={{ display: "none" }} />
       </div>
     </div>
@@ -5021,8 +5021,8 @@ function SlotConfigModal({
       <div style={{
         margin: "auto",
         width: "95vw", height: "90vh",
-        background: "#f0f4ff",
-        borderRadius: 12,
+        background: "var(--sx-surface-2)",
+        borderRadius: 4,
         boxShadow: "0 8px 40px rgba(10,20,80,0.25)",
         display: "flex",
         flexDirection: "column",
@@ -5032,18 +5032,18 @@ function SlotConfigModal({
         <div style={{
           display: "flex", alignItems: "center", gap: 12,
           padding: "10px 18px",
-          background: "#dde8ff", borderBottom: "1px solid #c8d4f0",
+          background: "var(--sx-petrol-bg)", borderBottom: "1px solid var(--sx-petrol-border)",
           flexShrink: 0,
         }}>
-          <span style={{ fontWeight: 700, fontSize: 15, color: "#224", flex: 1 }}>
+          <span style={{ fontWeight: 700, fontSize: 15, color: "var(--sx-petrol-strong)", flex: 1 }}>
             Configure — {station.name || `Station_${station.address}`}
-            <span style={{ fontWeight: 400, fontSize: 12, color: "#669", marginLeft: 12, fontFamily: "monospace" }}>
+            <span style={{ fontWeight: 400, fontSize: 12, color: "var(--sx-petrol)", marginLeft: 12, fontFamily: "var(--font-mono)" }}>
               Addr {station.address} · {station.ip || "—"}
             </span>
           </span>
           <button onClick={onClose}
             style={{ background: "none", border: "none", cursor: "pointer",
-                     fontSize: 22, color: "#667", lineHeight: 1, padding: "0 4px" }}
+                     fontSize: 22, color: "var(--sx-text-secondary)", lineHeight: 1, padding: "0 4px" }}
             title="Close"
           >×</button>
         </div>
@@ -5053,7 +5053,7 @@ function SlotConfigModal({
 
           {/* Left 70%: slot table */}
           <div style={{ flex: 7, minWidth: 0, overflowY: "auto", padding: 16,
-                        borderRight: "1px solid #c8d4f0" }}>
+                        borderRight: "1px solid var(--sx-petrol-border)" }}>
             <StationDetailPanel
               station={station}
               templates={templates}
@@ -5088,7 +5088,7 @@ function SlotConfigModal({
           </div>
 
           {/* Right 30%: channel signal panel */}
-          <div style={{ flex: 3, minWidth: 0, overflowY: "auto", background: "#f8f9ff" }}>
+          <div style={{ flex: 3, minWidth: 0, overflowY: "auto", background: "var(--sx-surface)" }}>
             {activeSlot ? (
               <SlotSignalPanel
                 key={`${activeSlot.stationAddr}-${activeSlot.slot}-${activeSlot.subslot ?? ''}`}
@@ -5108,7 +5108,7 @@ function SlotConfigModal({
             ) : (
               <div style={{
                 height: "100%", display: "flex", alignItems: "center",
-                justifyContent: "center", color: "#aaa", fontSize: 13,
+                justifyContent: "center", color: "var(--sx-text-disabled)", fontSize: 13,
                 flexDirection: "column", gap: 8,
               }}>
                 <span style={{ fontSize: 32, opacity: 0.3 }}>↖</span>
@@ -5207,41 +5207,41 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
   };
 
   const ioDot = (type) => {
-    const c = { DI: "#2e7d32", DO: "#e65100", AI: "#1565c0", AO: "#880e4f", PA: "#6a1b9a" }[type] || "#888";
+    const c = { DI: "var(--sx-green-strong)", DO: "var(--sx-orange)", AI: "var(--sx-petrol)", AO: "var(--sx-purple-strong)", PA: "var(--sx-purple-strong)" }[type] || "#888";
     return <span style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: c, marginRight: 6 }} />;
   };
 
   return (
     <div style={{
       width: "100%",
-      border: "1px solid #c8d4f0", borderRadius: 8,
-      background: "#f8f9ff", overflow: "hidden",
+      border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
+      background: "var(--sx-surface)", overflow: "hidden",
       height: "100%",
     }}>
       {/* Header */}
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "10px 14px", background: "#dde8ff",
-        borderBottom: "1px solid #c8d4f0",
+        padding: "10px 14px", background: "var(--sx-petrol-bg)",
+        borderBottom: "1px solid var(--sx-petrol-border)",
       }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: 13, color: "#224" }}>
+          <div style={{ fontWeight: 700, fontSize: 13, color: "var(--sx-petrol-strong)" }}>
             {ioDot(ioType)}{slotName}
           </div>
-          <div style={{ fontSize: 11, color: "#669", fontFamily: "monospace", marginTop: 2 }}>{orderNo}</div>
+          <div style={{ fontSize: 11, color: "var(--sx-petrol)", fontFamily: "var(--font-mono)", marginTop: 2 }}>{orderNo}</div>
           {isPaSlot && !isPaMulti && (
-            <div style={{ fontSize: 10, color: "#6a1b9a", marginTop: 2 }}>
+            <div style={{ fontSize: 10, color: "var(--sx-purple-strong)", marginTop: 2 }}>
               PA Device — set PA bus address (0-126) as the channel number
             </div>
           )}
           {isPaMulti && (
-            <div style={{ fontSize: 10, color: "#6a1b9a", marginTop: 2 }}>
+            <div style={{ fontSize: 10, color: "var(--sx-purple-strong)", marginTop: 2 }}>
               {funcCount} PA functions — assign signal tags per subslot
             </div>
           )}
         </div>
         <button onClick={onClose}
-          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "#888", lineHeight: 1 }}>
+          style={{ background: "none", border: "none", cursor: "pointer", fontSize: 18, color: "var(--sx-text-secondary)", lineHeight: 1 }}>
           ×
         </button>
       </div>
@@ -5249,17 +5249,17 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
       {/* Tabs */}
       <div style={{
         display: "flex", gap: 0,
-        padding: "0", background: "#eef2ff",
-        borderBottom: "1px solid #c8d4f0",
+        padding: "0", background: "var(--sx-surface-2)",
+        borderBottom: "1px solid var(--sx-petrol-border)",
       }}>
         <button
           onClick={() => setActiveTab('channels')}
           style={{
             flex: 1, padding: "8px 12px", fontSize: 12, fontWeight: 600,
-            color: activeTab === 'channels' ? '#224' : '#669',
-            background: activeTab === 'channels' ? '#f5f7ff' : '#eef2ff',
+            color: activeTab === 'channels' ? 'var(--sx-petrol-strong)' : 'var(--sx-petrol)',
+            background: activeTab === 'channels' ? 'var(--sx-surface-2)' : 'var(--sx-surface-2)',
             border: 'none', cursor: 'pointer', textTransform: 'uppercase',
-            letterSpacing: '0.04em', borderBottom: activeTab === 'channels' ? '2px solid #2563eb' : '2px solid transparent',
+            letterSpacing: '0.04em', borderBottom: activeTab === 'channels' ? '2px solid var(--sx-petrol)' : '2px solid transparent',
             transition: 'all 0.2s'
           }}
         >
@@ -5270,10 +5270,10 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
             onClick={() => setActiveTab('parameters')}
             style={{
               flex: 1, padding: "8px 12px", fontSize: 12, fontWeight: 600,
-              color: activeTab === 'parameters' ? '#224' : '#669',
-              background: activeTab === 'parameters' ? '#f5f7ff' : '#eef2ff',
+              color: activeTab === 'parameters' ? 'var(--sx-petrol-strong)' : 'var(--sx-petrol)',
+              background: activeTab === 'parameters' ? 'var(--sx-surface-2)' : 'var(--sx-surface-2)',
               border: 'none', cursor: 'pointer', textTransform: 'uppercase',
-              letterSpacing: '0.04em', borderBottom: activeTab === 'parameters' ? '2px solid #2563eb' : '2px solid transparent',
+              letterSpacing: '0.04em', borderBottom: activeTab === 'parameters' ? '2px solid var(--sx-petrol)' : '2px solid transparent',
               transition: 'all 0.2s'
             }}
           >
@@ -5285,18 +5285,18 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
       {/* Parameters Tab */}
       {activeTab === 'parameters' && (params || paramsLoading) && (
         <div style={{
-          padding: "12px 14px", background: "#f5f7ff",
+          padding: "12px 14px", background: "var(--sx-surface-2)",
           overflowY: "auto", maxHeight: "calc(100vh - 280px)", fontSize: 12,
         }}>
           {paramsLoading ? (
-            <div style={{ color: "#669", fontStyle: "italic" }}>Loading module parameters…</div>
+            <div style={{ color: "var(--sx-petrol)", fontStyle: "italic" }}>Loading module parameters…</div>
           ) : !params || (!params.moduleLevel?.filter(paramVisible).length && !params.channelLevel?.filter(paramVisible).length) ? (
-            <div style={{ color: "#669" }}>No selected parameters for this module</div>
+            <div style={{ color: "var(--sx-petrol)" }}>No selected parameters for this module</div>
           ) : (
             <>
               {params.moduleLevel && params.moduleLevel.filter(paramVisible).length > 0 && (
                 <div style={{ marginBottom: 10 }}>
-                  <div style={{ fontWeight: 700, color: "#224", marginBottom: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  <div style={{ fontWeight: 700, color: "var(--sx-petrol-strong)", marginBottom: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                     Module Parameters
                   </div>
                   <div style={{ display: "grid", gap: 3 }}>
@@ -5308,11 +5308,11 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                         ? (potentialGroup || "—")
                         : (p.parameter_value || "—");
                       return (
-                        <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "#446" }}>
-                          <span style={{ fontFamily: "monospace", fontWeight: 600, color: "#224", minWidth: 140 }}>
+                        <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "var(--sx-text-2)" }}>
+                          <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-petrol-strong)", minWidth: 140 }}>
                             {p.parameter_name}
                           </span>
-                          <span style={{ fontFamily: "monospace", color: "#669" }}>
+                          <span style={{ fontFamily: "var(--font-mono)", color: "var(--sx-petrol)" }}>
                             {displayValue}
                           </span>
                         </div>
@@ -5323,7 +5323,7 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
               )}
               {params.channelLevel && params.channelLevel.filter(paramVisible).length > 0 && (
                 <div>
-                  <div style={{ fontWeight: 700, color: "#224", marginBottom: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                  <div style={{ fontWeight: 700, color: "var(--sx-petrol-strong)", marginBottom: 4, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.04em" }}>
                     Channel Parameters
                   </div>
                   <div style={{ display: "grid", gap: 3 }}>
@@ -5335,23 +5335,23 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                       const isDeactivated = p.is_dynamic && !isAssigned && p.spare_value === "0";
 
                       return (
-                        <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "#446", alignItems: "center" }}>
-                          <span style={{ fontFamily: "monospace", fontWeight: 600, color: "#224", minWidth: 100 }}>
+                        <div key={p.id} style={{ display: "flex", gap: 8, fontSize: 11, color: "var(--sx-text-2)", alignItems: "center" }}>
+                          <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-petrol-strong)", minWidth: 100 }}>
                             {p.parameter_name}
                           </span>
-                          <span style={{ fontFamily: "monospace", color: "#669", minWidth: 40 }}>
+                          <span style={{ fontFamily: "var(--font-mono)", color: "var(--sx-petrol)", minWidth: 40 }}>
                             {p.channel_type} {p.channel_no}
                           </span>
-                          <span style={{ fontFamily: "monospace", color: isDeactivated ? "#d97706" : "#669" }}>
+                          <span style={{ fontFamily: "var(--font-mono)", color: isDeactivated ? "var(--sx-orange)" : "var(--sx-petrol)" }}>
                             = {actualValue}
                           </span>
                           {isDeactivated && (
-                            <span style={{ fontSize: 9, fontWeight: 600, color: "#d97706", background: "#fef3c7", padding: "2px 6px", borderRadius: 3, marginLeft: "auto" }}>
+                            <span style={{ fontSize: 9, fontWeight: 600, color: "var(--sx-orange)", background: "var(--sx-yellow-bg)", padding: "2px 6px", borderRadius: 3, marginLeft: "auto" }}>
                               DEACTIVATED
                             </span>
                           )}
                           {p.is_dynamic && !isDeactivated && (
-                            <span style={{ fontSize: 9, fontWeight: 600, color: "#2563eb", background: "#dbeafe", padding: "2px 6px", borderRadius: 3, marginLeft: "auto" }}>
+                            <span style={{ fontSize: 9, fontWeight: 600, color: "var(--sx-petrol)", background: "var(--sx-petrol-bg)", padding: "2px 6px", borderRadius: 3, marginLeft: "auto" }}>
                               {isAssigned ? "ASSIGNED" : "SPARE"}
                             </span>
                           )}
@@ -5370,9 +5370,9 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
       {activeTab === 'channels' && (
       <div style={{ overflowY: "auto", maxHeight: "calc(100vh - 280px)" }}>
         {loading ? (
-          <div style={{ padding: 24, textAlign: "center", color: "#aaa", fontSize: 13 }}>Loading…</div>
+          <div style={{ padding: 24, textAlign: "center", color: "var(--sx-text-disabled)", fontSize: 13 }}>Loading…</div>
         ) : channels.length === 0 ? (
-          <div style={{ padding: 24, textAlign: "center", color: "#aaa", fontSize: 13 }}>No channels</div>
+          <div style={{ padding: 24, textAlign: "center", color: "var(--sx-text-disabled)", fontSize: 13 }}>No channels</div>
         ) : (
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
             <thead>
@@ -5381,8 +5381,8 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                   <th key={h} style={{
                     padding: "6px 10px", fontSize: 11, fontWeight: 700,
                     textTransform: "uppercase", letterSpacing: "0.04em",
-                    color: "#556", background: "#eef2ff",
-                    borderBottom: "1px solid #c8d4f0", textAlign: "left",
+                    color: "var(--sx-text-secondary)", background: "var(--sx-surface-2)",
+                    borderBottom: "1px solid var(--sx-petrol-border)", textAlign: "left",
                     whiteSpace: "nowrap",
                   }}>{h}</th>
                 ))}
@@ -5397,10 +5397,10 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                              || (isPaSlot && !isPaMulti && (draft.paAddr ?? ch) !== ch);
                   const displayType = isMixed ? row.signal_type : ioType;
                   return (
-                    <tr key={ch} style={{ background: i % 2 === 0 ? "#fff" : "#f5f7ff" }}>
-                      <td style={{ padding: "5px 10px", fontWeight: 700, color: "#446", textAlign: "center", whiteSpace: "nowrap" }}>
+                    <tr key={ch} style={{ background: i % 2 === 0 ? "var(--sx-surface)" : "var(--sx-surface-2)" }}>
+                      <td style={{ padding: "5px 10px", fontWeight: 700, color: "var(--sx-text-2)", textAlign: "center", whiteSpace: "nowrap" }}>
                         {isPaMulti ? (
-                          <span style={{ color: "#6a1b9a", fontSize: 11, fontWeight: 600 }}>Fn {ch + 1}</span>
+                          <span style={{ color: "var(--sx-purple-strong)", fontSize: 11, fontWeight: 600 }}>Fn {ch + 1}</span>
                         ) : isPaSlot ? (
                           <input
                             type="number"
@@ -5409,15 +5409,15 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                             title="PA bus address (0-126)"
                             onChange={e => setDraft(ch, "paAddr", parseInt(e.target.value, 10) || 0)}
                             style={{ width: 48, textAlign: "center", padding: "2px 4px", fontSize: 12,
-                                     border: "1px solid #c0ccf0", borderRadius: 3, fontFamily: "monospace" }}
+                                     border: "1px solid var(--sx-petrol-border)", borderRadius: 3, fontFamily: "var(--font-mono)" }}
                           />
                         ) : (isDigitalMixed ? (ch % 8) + 1 : ch + 1)}
                       </td>
                       <td style={{ padding: "5px 10px", whiteSpace: "nowrap" }}>
                         {row.direction ? (
                           <span style={{
-                            background: row.direction === 'OUT' ? '#fff3e0' : '#e8f5e9',
-                            color: row.direction === 'OUT' ? '#e65100' : '#2e7d32',
+                            background: row.direction === 'OUT' ? 'var(--sx-orange-bg)' : 'var(--sx-surface-3)',
+                            color: row.direction === 'OUT' ? 'var(--sx-orange)' : 'var(--sx-green-strong)',
                             borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700,
                           }} title={row.direction === 'OUT' ? 'Output channel' : 'Input channel'}>
                             {row.direction}
@@ -5440,8 +5440,8 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                           placeholder="e.g. AS01_DI_001"
                           style={{
                             width: "100%", padding: "3px 6px", fontSize: 12,
-                            border: "1px solid #c0ccf0", borderRadius: 4,
-                            background: "#fff", fontFamily: "monospace", boxSizing: "border-box",
+                            border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
+                            background: "var(--sx-surface)", fontFamily: "var(--font-mono)", boxSizing: "border-box",
                           }}
                         />
                       </td>
@@ -5453,8 +5453,8 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                           placeholder="Description"
                           style={{
                             width: "100%", padding: "3px 6px", fontSize: 12,
-                            border: "1px solid #c0ccf0", borderRadius: 4,
-                            background: "#fff", boxSizing: "border-box",
+                            border: "1px solid var(--sx-petrol-border)", borderRadius: 4,
+                            background: "var(--sx-surface)", boxSizing: "border-box",
                           }}
                         />
                       </td>
@@ -5463,7 +5463,7 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                           <button onClick={() => save(ch)} disabled={saving === ch}
                             style={{
                               fontSize: 11, padding: "2px 8px", borderRadius: 4, cursor: "pointer",
-                              border: "none", background: "#2255cc", color: "#fff", fontWeight: 600,
+                              border: "none", background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", fontWeight: 600,
                               opacity: saving === ch ? 0.5 : 1,
                             }}>
                             {saving === ch ? "…" : "Save"}
@@ -5481,15 +5481,15 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
                     <tr key={label}>
                       <td colSpan={5} style={{
                         padding: "4px 10px", fontSize: 11, fontWeight: 700,
-                        background: bg, color: "#444", letterSpacing: "0.04em",
-                        borderTop: "1px solid #c8d4f0",
+                        background: bg, color: "var(--sx-text-2)", letterSpacing: "0.04em",
+                        borderTop: "1px solid var(--sx-petrol-border)",
                       }}>{label}</td>
                     </tr>
                   );
                   return [
-                    sectionHdr("DI Channels (1–8)", "#e8f5e9"),
+                    sectionHdr("DI Channels (1–8)", "var(--sx-surface-3)"),
                     ...diRows.map((row, i) => renderRow(row, i)),
-                    sectionHdr("DO Channels (1–8)", "#fff3e0"),
+                    sectionHdr("DO Channels (1–8)", "var(--sx-orange-bg)"),
                     ...doRows.map((row, i) => renderRow(row, i)),
                   ];
                 }
@@ -5506,13 +5506,13 @@ function SlotSignalPanel({ importId, stationAddr, slot, subslot, slotName, order
 
 // ── Styles ─────────────────────────────────────────────────────────────────────
 const btnStyle = {
-  padding: "8px 18px", borderRadius: 6, border: "1px solid #ccd",
-  background: "#f0f4ff", cursor: "pointer", fontWeight: 600, fontSize: 14, whiteSpace: "nowrap",
+  padding: "8px 18px", borderRadius: 4, border: "1px solid var(--sx-border)",
+  background: "var(--sx-surface-2)", cursor: "pointer", fontWeight: 600, fontSize: 14, whiteSpace: "nowrap",
 };
 
 const inputSx = {
-  padding: "5px 8px", border: "1px solid #ccd", borderRadius: 4,
-  fontSize: 13, fontFamily: "inherit", background: "#fff",
+  padding: "5px 8px", border: "1px solid var(--sx-border)", borderRadius: 4,
+  fontSize: 13, fontFamily: "inherit", background: "var(--sx-surface)",
 };
 
 // Module-order-number picker: the open dropdown lists "display name | order number" so it's
@@ -5524,9 +5524,9 @@ const inputSx = {
 // overlay div — unaffected by the native popup — draws the closed-state text on top of it.
 function ModuleOrderNoSelect({
   value, onChange, options, placeholder = "— select module —", style,
-  valueColor = "#222", placeholderColor = "#888", title,
+  valueColor = "var(--sx-text)", placeholderColor = "var(--sx-text-secondary)", title,
 }) {
-  const boxStyle = { ...inputSx, width: "100%", fontFamily: "monospace", fontSize: 11, ...style };
+  const boxStyle = { ...inputSx, width: "100%", fontFamily: "var(--font-mono)", fontSize: 11, ...style };
   return (
     <div style={{ position: "relative", width: "100%" }}>
       <select
@@ -5562,7 +5562,7 @@ function miniBtn(bg, color) {
 }
 
 function alertStyle(bg, border, color) {
-  return { background: bg, border: `1px solid ${border}`, borderRadius: 6,
+  return { background: bg, border: `1px solid ${border}`, borderRadius: 4,
            padding: "10px 16px", marginBottom: 16, color };
 }
 
@@ -5572,7 +5572,7 @@ function ConflictTable({ rows }) {
   return (
     <table style={{ marginTop: 8, borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
       <thead>
-        <tr style={{ borderBottom: "1px solid #e88" }}>
+        <tr style={{ borderBottom: "1px solid var(--sx-red-border)" }}>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>Address</th>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>Name</th>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>IP</th>
@@ -5581,7 +5581,7 @@ function ConflictTable({ rows }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ borderBottom: "1px solid #f3d0d0" }}>
+          <tr key={i} style={{ borderBottom: "1px solid var(--sx-red-bg)" }}>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.address}</td>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.name || "—"}</td>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.ip || "—"}</td>
@@ -5599,7 +5599,7 @@ function DuplicateAddressTable({ rows }) {
   return (
     <table style={{ marginTop: 8, borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
       <thead>
-        <tr style={{ borderBottom: "1px solid #e88" }}>
+        <tr style={{ borderBottom: "1px solid var(--sx-red-border)" }}>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>Station</th>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>Slot</th>
           <th style={{ textAlign: "left", padding: "4px 8px" }}>Channel</th>
@@ -5608,7 +5608,7 @@ function DuplicateAddressTable({ rows }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={i} style={{ borderBottom: "1px solid #f3d0d0" }}>
+          <tr key={i} style={{ borderBottom: "1px solid var(--sx-red-bg)" }}>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.address}</td>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.slot}</td>
             <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.channel}</td>
@@ -5626,18 +5626,18 @@ function tagStyle(bg, color) {
 
 function sigBadge(type) {
   const colors = {
-    DI: ["#e8f5e9", "#2e7d32"], DO: ["#fff3e0", "#e65100"],
-    AI: ["#e3f2fd", "#1565c0"], AO: ["#fce4ec", "#880e4f"],
-    PA: ["#f3e5f5", "#6a1b9a"], INFRA: ["#f5f5f5", "#616161"],
-    MIXED: ["#fffde7", "#f57f17"],
+    DI: ["var(--sx-surface-3)", "var(--sx-green-strong)"], DO: ["var(--sx-orange-bg)", "var(--sx-orange)"],
+    AI: ["var(--sx-petrol-bg)", "var(--sx-petrol)"], AO: ["var(--sx-purple-bg)", "var(--sx-purple-strong)"],
+    PA: ["var(--sx-surface-3)", "var(--sx-purple-strong)"], INFRA: ["var(--sx-surface-2)", "var(--sx-text-secondary)"],
+    MIXED: ["var(--sx-yellow-bg)", "var(--sx-orange)"],
   };
   const [bg, fg] = colors[type] || ["#eee", "#333"];
   return { background: bg, color: fg, borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700 };
 }
 
-const tableStyle = { borderCollapse: "collapse", width: "100%", fontSize: 13, border: "1px solid #dde" };
-const thStyle    = { background: "#eef0f8", border: "1px solid #ccd", padding: "8px 12px",
+const tableStyle = { borderCollapse: "collapse", width: "100%", fontSize: 13, border: "1px solid var(--sx-border)" };
+const thStyle    = { background: "var(--sx-surface-3)", border: "1px solid var(--sx-border)", padding: "8px 12px",
                      textAlign: "left", fontWeight: 700, whiteSpace: "nowrap" };
-const tdStyle    = { border: "1px solid #dde", padding: "6px 12px", verticalAlign: "middle" };
+const tdStyle    = { border: "1px solid var(--sx-border)", padding: "6px 12px", verticalAlign: "middle" };
 const catTdStyle = { ...tdStyle, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" };
 const listStyle  = { margin: 0, paddingLeft: 16, lineHeight: 1.7, fontSize: 13 };

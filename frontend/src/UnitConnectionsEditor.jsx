@@ -186,15 +186,15 @@ export default function UnitConnectionsEditor({
   // Tag components (matching composite style)
   const TagOUT = () => (
     <span style={{ padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
-        background: '#DCFCE7', color: '#166534', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>OUT</span>
+        background: 'var(--sx-green-bg)', color: 'var(--sx-green-strong)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>OUT</span>
   );
   const TagIN = () => (
     <span style={{ padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
-        background: '#DBEAFE', color: '#1D4ED8', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>IN</span>
+        background: 'var(--sx-petrol-bg)', color: 'var(--sx-petrol)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>IN</span>
   );
   const TagVAL = () => (
     <span style={{ padding: '1px 6px', borderRadius: 4, fontSize: 10, fontWeight: 700,
-        background: '#FEF9C3', color: '#854D0E', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>VAL</span>
+        background: 'var(--sx-yellow-bg)', color: 'var(--sx-orange-strong)', fontFamily: 'var(--font-mono)', flexShrink: 0 }}>VAL</span>
   );
 
   const selStyle = (borderColor) => ({
@@ -211,8 +211,8 @@ export default function UnitConnectionsEditor({
       </h3>
 
       {error && (
-        <div style={{ padding: '0.6rem 0.8rem', marginBottom: '1rem', background: '#FEE2E2', border: '0.5px solid #FECACA',
-            borderRadius: '4px', color: '#991B1B', fontSize: '12px' }}>
+        <div style={{ padding: '0.6rem 0.8rem', marginBottom: '1rem', background: 'var(--sx-red-bg)', border: '0.5px solid var(--sx-red-bg)',
+            borderRadius: '4px', color: 'var(--sx-red-strong)', fontSize: '12px' }}>
           {error}
         </div>
       )}
@@ -232,10 +232,10 @@ export default function UnitConnectionsEditor({
                 const toLabel = `${memberLabel(c.to_alias, c.to_sub_idx)} · ${c.to_var_name}`;
                 return (
                   <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: 6,
-                      padding: '5px 10px', background: '#FEFCE8',
-                      border: '0.5px solid #FDE68A', borderRadius: 'var(--border-radius-md)' }}>
+                      padding: '5px 10px', background: 'var(--sx-yellow-bg)',
+                      border: '0.5px solid var(--sx-yellow-border)', borderRadius: 'var(--border-radius-md)' }}>
                     <TagVAL />
-                    <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: '#854D0E' }}>
+                    <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--sx-orange-strong)' }}>
                       {c.static_value}
                     </span>
                     <i className="ti ti-arrow-right" style={{ color: 'var(--color-text-secondary)', fontSize: 13 }} />
@@ -244,7 +244,7 @@ export default function UnitConnectionsEditor({
                     <div style={{ flex: 1 }} />
                     <button onClick={() => removeConnection(idx)}
                       style={{ border: 'none', background: 'transparent', cursor: 'pointer',
-                        color: '#DC2626', fontSize: 14, padding: '2px 4px' }}>
+                        color: 'var(--sx-red)', fontSize: 14, padding: '2px 4px' }}>
                       <i className="ti ti-x" />
                     </button>
                   </div>
@@ -265,7 +265,7 @@ export default function UnitConnectionsEditor({
                   <div style={{ flex: 1 }} />
                   <button onClick={() => removeConnection(idx)}
                     style={{ border: 'none', background: 'transparent', cursor: 'pointer',
-                      color: '#DC2626', fontSize: 14, padding: '2px 4px' }}>
+                      color: 'var(--sx-red)', fontSize: 14, padding: '2px 4px' }}>
                     <i className="ti ti-x" />
                   </button>
                 </div>
@@ -280,8 +280,8 @@ export default function UnitConnectionsEditor({
         <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
             color: 'var(--color-text-secondary)', alignSelf: 'center', marginRight: 4 }}>Type:</div>
         {[
-          { val: 'interconnection', label: 'Interconnection', desc: 'Output → Input', on: '#6366F1', bg: '#EEF2FF', fg: '#4338CA' },
-          { val: 'value', label: 'Value', desc: 'Static → Input', on: '#D97706', bg: '#FEF3C7', fg: '#92400E' }
+          { val: 'interconnection', label: 'Interconnection', desc: 'Output → Input', on: 'var(--sx-petrol)', bg: 'var(--sx-surface-2)', fg: 'var(--sx-petrol)' },
+          { val: 'value', label: 'Value', desc: 'Static → Input', on: 'var(--sx-orange)', bg: 'var(--sx-yellow-bg)', fg: 'var(--sx-orange-strong)' }
         ].map(opt => (
           <button key={opt.val} onClick={() => setWire(w => ({ ...w, type: opt.val, from_var_name: '', static_value: '' }))}
             style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '4px 10px',
@@ -306,18 +306,18 @@ export default function UnitConnectionsEditor({
             <>
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
-                    letterSpacing: '0.04em', color: '#166534', marginBottom: 3 }}>Output from member</div>
+                    letterSpacing: '0.04em', color: 'var(--sx-green-strong)', marginBottom: 3 }}>Output from member</div>
                 <div style={{ display: 'flex', gap: 4 }}>
                   <select value={wire.from_alias}
                     onChange={e => setWire(w => ({ ...w, from_alias: e.target.value, from_var_name: '' }))}
-                    style={{ ...selStyle('#86EFAC'), flex: '0 0 40%' }}>
+                    style={{ ...selStyle('var(--sx-green-border)'), flex: '0 0 40%' }}>
                     <option value="">— member —</option>
                     {memberAliases.map(a => <option key={a} value={a}>{a}</option>)}
                   </select>
                   <select value={wire.from_var_name}
                     onChange={e => setWire(w => ({ ...w, from_var_name: e.target.value }))}
                     disabled={!wire.from_alias}
-                    style={{ ...selStyle('#86EFAC'), flex: 1 }}>
+                    style={{ ...selStyle('var(--sx-green-border)'), flex: 1 }}>
                     <option value="">— output var —</option>
                     {fromVars.map(v => (
                       <option key={`${v.subIdx}-${v.name}`} value={encodeVar(v)}>{v.label}</option>
@@ -334,11 +334,11 @@ export default function UnitConnectionsEditor({
             <>
               <div style={{ flex: '0 0 160px' }}>
                 <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
-                    letterSpacing: '0.04em', color: '#854D0E', marginBottom: 3 }}>Static value</div>
+                    letterSpacing: '0.04em', color: 'var(--sx-orange-strong)', marginBottom: 3 }}>Static value</div>
                 <input value={wire.static_value}
                   onChange={e => setWire(w => ({ ...w, static_value: e.target.value }))}
                   placeholder='e.g. 1, true, "text"'
-                  style={{ ...selStyle('#FCD34D'), fontFamily: 'var(--font-mono)', cursor: 'text' }} />
+                  style={{ ...selStyle('var(--sx-yellow)'), fontFamily: 'var(--font-mono)', cursor: 'text' }} />
               </div>
               <div style={{ fontSize: 18, color: 'var(--color-text-secondary)', paddingBottom: 4, flexShrink: 0 }}>→</div>
             </>
@@ -347,18 +347,18 @@ export default function UnitConnectionsEditor({
           {/* Destination group — always shown */}
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
-                letterSpacing: '0.04em', color: '#1D4ED8', marginBottom: 3 }}>Input to member</div>
+                letterSpacing: '0.04em', color: 'var(--sx-petrol)', marginBottom: 3 }}>Input to member</div>
             <div style={{ display: 'flex', gap: 4 }}>
               <select value={wire.to_alias}
                 onChange={e => setWire(w => ({ ...w, to_alias: e.target.value, to_var_name: '' }))}
-                style={{ ...selStyle('#93C5FD'), flex: '0 0 40%' }}>
+                style={{ ...selStyle('var(--sx-petrol-border)'), flex: '0 0 40%' }}>
                 <option value="">— member —</option>
                 {memberAliases.map(a => <option key={a} value={a}>{a}</option>)}
               </select>
               <select value={wire.to_var_name}
                 onChange={e => setWire(w => ({ ...w, to_var_name: e.target.value }))}
                 disabled={!wire.to_alias}
-                style={{ ...selStyle('#93C5FD'), flex: 1 }}>
+                style={{ ...selStyle('var(--sx-petrol-border)'), flex: 1 }}>
                 <option value="">— input var —</option>
                 {toVars.map(v => (
                   <option key={`${v.subIdx}-${v.name}`} value={encodeVar(v)}>{v.label}</option>
@@ -369,8 +369,8 @@ export default function UnitConnectionsEditor({
 
           {/* Add button — persists immediately */}
           <button onClick={addConnection} disabled={saving || loading}
-            style={{ padding: '5px 12px', background: saving || loading ? '#D1D5DB' : '#10B981',
-              color: 'white', border: 'none', borderRadius: 'var(--border-radius-md)',
+            style={{ padding: '5px 12px', background: saving || loading ? 'var(--sx-border)' : 'var(--sx-green-fill)',
+              color: 'var(--sx-on-color)', border: 'none', borderRadius: 'var(--border-radius-md)',
               cursor: saving || loading ? 'not-allowed' : 'pointer', fontSize: 11, fontWeight: 600,
               display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap', flexShrink: 0 }}>
             <i className={`ti ${saving ? 'ti-loader-2' : 'ti-plus'}`} style={{ fontSize: 13 }} />

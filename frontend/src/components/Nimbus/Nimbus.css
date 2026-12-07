@@ -1,22 +1,22 @@
 .nimbus-page{
-  --canvas:#F4F2ED;
-  --ink:#1C1B19;
-  --ink-soft:#6B6862;
-  --card:#FFFFFF;
-  --emerald-1:#10B981;
-  --emerald-2:#059669;
-  --slate-1:#1E293B;
-  --slate-2:#475569;
-  --jade:#1F7A54;
-  --jade-dark:#155C3F;
-  --cream:#FBF8F0;
-  --line: rgba(28,27,25,0.08);
+  --canvas:var(--sx-canvas);
+  --ink:var(--sx-text);
+  --ink-soft:var(--sx-text-secondary);
+  --card:var(--sx-surface);
+  --emerald-1:var(--sx-petrol);
+  --emerald-2:var(--sx-petrol-hover);
+  --slate-1:var(--sx-text);
+  --slate-2:var(--sx-text-2);
+  --jade:var(--sx-petrol-fill);
+  --jade-dark:var(--sx-petrol-strong);
+  --cream:var(--sx-surface-2);
+  --line: rgb(var(--sx-ink) / 0.08);
 
   max-width:1180px;
   margin:0 auto;
   padding:28px 24px 100px;
   background: var(--canvas);
-  font-family:'Inter', sans-serif;
+  font-family:var(--font-sans);
   color: var(--ink);
   -webkit-font-smoothing:antialiased;
 }
@@ -42,7 +42,7 @@
 .nimbus-btn:focus-visible{ outline:2px solid var(--jade-dark); outline-offset:2px; }
 .nimbus-btn-jade{
   background: var(--jade);
-  color:#fff;
+  color:var(--sx-on-color);
   padding:10px 20px;
 }
 .nimbus-btn-jade:hover{ background: var(--jade-dark); transform: translateY(-1px); }
@@ -52,10 +52,10 @@
   padding:10px 20px;
   box-shadow: inset 0 0 0 1px var(--line);
 }
-.nimbus-btn-cream:hover{ background:#fff; transform: translateY(-1px); }
+.nimbus-btn-cream:hover{ background:var(--sx-surface); transform: translateY(-1px); }
 .nimbus-btn-ghost-light{
   background: rgba(255,255,255,0.16);
-  color:#fff;
+  color:var(--sx-on-color);
   padding:9px 18px;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
   font-size:13px;
@@ -72,7 +72,7 @@
   margin:0 0 10px;
 }
 .nimbus-h1{
-  font-family:'Fraunces', serif;
+  font-family:var(--font-sans);
   font-weight:500;
   font-size:40px;
   line-height:1.02;
@@ -88,14 +88,14 @@
   gap:18px;
 }
 .nimbus-card{
-  border-radius:22px;
+  border-radius:4px;
   padding:26px;
   position:relative;
   overflow:hidden;
 }
 .nimbus-card-white{
   background: var(--card);
-  box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18);
+  box-shadow: 0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18);
   border: 1px solid var(--line);
 }
 
@@ -119,8 +119,8 @@
 .nimbus-card-emerald{
   grid-column: 2;
   grid-row: 1;
-  background: linear-gradient(155deg, var(--emerald-1) 0%, var(--emerald-2) 100%);
-  color:#fff;
+  background: linear-gradient(155deg, #000028 0%, #009999 100%);
+  color:var(--sx-on-color);
   min-height:200px;
   display:flex;
   flex-direction:column;
@@ -137,8 +137,8 @@
 .nimbus-card-ember{
   grid-column: 2;
   grid-row: 1;
-  background: linear-gradient(155deg, var(--emerald-1) 0%, var(--emerald-2) 100%);
-  color:#fff;
+  background: linear-gradient(155deg, #000028 0%, #009999 100%);
+  color:var(--sx-on-color);
   min-height:200px;
   display:flex;
   flex-direction:column;
@@ -153,7 +153,7 @@
   background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.22), transparent 65%);
 }
 .nimbus-card-title-light{
-  font-family:'Fraunces', serif;
+  font-family:var(--font-sans);
   font-weight:500;
   font-size:19px;
   margin:0 0 8px;
@@ -172,7 +172,7 @@
   min-height:200px;
 }
 .nimbus-card-title-dark{
-  font-family:'Fraunces', serif;
+  font-family:var(--font-sans);
   font-weight:500;
   font-size:17px;
   margin:0 0 8px;
@@ -187,8 +187,8 @@
 .nimbus-card-slate{
   grid-column: 2;
   grid-row: 2 / span 2;
-  background: linear-gradient(160deg, var(--slate-1) 0%, #334155 55%, var(--slate-2) 100%);
-  color:#fff;
+  background: #000028;
+  color:var(--sx-on-color);
   min-height: 300px;
   display:flex;
   flex-direction:column;
@@ -197,8 +197,8 @@
 .nimbus-card-pine{
   grid-column: 2;
   grid-row: 2 / span 2;
-  background: linear-gradient(160deg, var(--slate-1) 0%, #334155 55%, var(--slate-2) 100%);
-  color:#fff;
+  background: #000028;
+  color:var(--sx-on-color);
   min-height: 300px;
   display:flex;
   flex-direction:column;
@@ -221,8 +221,8 @@
   align-self:flex-end;
   width:34px; height:34px;
   border-radius:50%;
-  background: radial-gradient(circle at 35% 30%, #fff, #d9e8e1 55%, #b9d3c8 100%);
-  box-shadow: 0 6px 14px rgba(0,0,0,0.25);
+  background: radial-gradient(circle at 35% 30%, #fff, var(--sx-border) 55%, var(--sx-border-strong) 100%);
+  box-shadow: 0 6px 14px rgba(0, 0, 40, 0.25);
   margin-top:auto;
 }
 
@@ -253,7 +253,7 @@
 
 .nimbus-eyebrow-label{
   color:var(--ink-soft);
-  font-family:'Inter',sans-serif;
+  font-family:var(--font-sans);
   font-weight:600;
   letter-spacing:0.02em;
   text-transform:uppercase;
@@ -261,7 +261,7 @@
   margin:0 0 10px;
 }
 .nimbus-lede{
-  font-family:'Fraunces', serif;
+  font-family:var(--font-sans);
   font-weight:500;
   font-size:22px;
   line-height:1.25;
@@ -299,3 +299,10 @@
 @media (prefers-reduced-motion: reduce){
   .nimbus-sheen{ animation: none; }
 }
+
+/* ── Siemens restyle: flat surfaces, no orbs/sheen/blobs, 1px borders ── */
+.nimbus-card-white{ box-shadow:none; border:1px solid var(--sx-border); }
+.nimbus-card-emerald::after, .nimbus-card-ember::after,
+.nimbus-sheen, .nimbus-dot-orb, .nimbus-blobs, .s88x-blobs{ display:none; }
+.nimbus-h1, .nimbus-lede, .nimbus-card-title-light, .nimbus-card-title-dark{ letter-spacing:0; font-weight:600; }
+.nimbus-btn{ border-radius:2px; }

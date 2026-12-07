@@ -9,7 +9,7 @@ export default function UserMenu({ compact = false }) {
   const navigate = useNavigate();
   if (!user) return null;
   const btn = { display: 'flex', alignItems: 'center', gap: 8, width: '100%', padding: '6px 8px', border: 'none',
-                background: 'transparent', color: 'inherit', cursor: 'pointer', borderRadius: 6, fontSize: 13, textAlign: 'left' };
+                background: 'transparent', color: 'inherit', cursor: 'pointer', borderRadius: 4, fontSize: 13, textAlign: 'left' };
 
   if (compact) {
     return (
@@ -21,9 +21,9 @@ export default function UserMenu({ compact = false }) {
     );
   }
   return (
-    <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid #E5E7EB' }}>
-      <div style={{ fontSize: 12, color: '#6B7280', marginBottom: 6, wordBreak: 'break-all' }}>
-        <div style={{ fontWeight: 600, color: '#111827' }}>{user.displayName || user.email}</div>
+    <div style={{ padding: '0.75rem 1rem', borderTop: '1px solid var(--sx-border)' }}>
+      <div style={{ fontSize: 12, color: 'var(--sx-text-secondary)', marginBottom: 6, wordBreak: 'break-all' }}>
+        <div style={{ fontWeight: 600, color: 'var(--sx-petrol-strong)' }}>{user.displayName || user.email}</div>
         {user.displayName && <div>{user.email}</div>}
         <div style={{ textTransform: 'uppercase', letterSpacing: '0.5px', fontSize: 10 }}>{user.role}</div>
       </div>

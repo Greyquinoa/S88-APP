@@ -1,10 +1,10 @@
 import React, { useState, useMemo } from "react";
 
 const STATUS_CONFIG = {
-  NEW: { color: "#DCFCE7", textColor: "#166534", label: "New", sortOrder: 1 },
-  UPDATED: { color: "#DBEAFE", textColor: "#1D4ED8", label: "Updated", sortOrder: 2 },
-  UNCHANGED: { color: "#F3F4F6", textColor: "#6B7280", label: "Unchanged", sortOrder: 3 },
-  REMOVED_FROM_FILE: { color: "#FEF3C7", textColor: "#92400E", label: "Removed from file", sortOrder: 4 },
+  NEW: { color: "var(--sx-green-bg)", textColor: "var(--sx-green-strong)", label: "New", sortOrder: 1 },
+  UPDATED: { color: "var(--sx-petrol-bg)", textColor: "var(--sx-petrol)", label: "Updated", sortOrder: 2 },
+  UNCHANGED: { color: "var(--sx-surface-2)", textColor: "var(--sx-text-secondary)", label: "Unchanged", sortOrder: 3 },
+  REMOVED_FROM_FILE: { color: "var(--sx-yellow-bg)", textColor: "var(--sx-orange-strong)", label: "Removed from file", sortOrder: 4 },
 };
 
 function StatusBadge({ status }) {
@@ -54,7 +54,7 @@ function ExpandableBlockChanges({ blockChanges }) {
         style={{
           display: "flex", alignItems: "center", gap: 4,
           background: "transparent", border: "none", cursor: "pointer",
-          fontSize: 11, color: "#2563EB", padding: 0, fontWeight: 500
+          fontSize: 11, color: "var(--sx-petrol)", padding: 0, fontWeight: 500
         }}>
         <i className={`ti ti-chevron-${expanded ? "down" : "right"}`} style={{ fontSize: 12 }} />
         {blockChanges.length} change{blockChanges.length !== 1 ? "s" : ""}
@@ -64,14 +64,14 @@ function ExpandableBlockChanges({ blockChanges }) {
           {blockChanges.map((change, idx) => {
             if (change.type === 'BLOCK_ADDED') {
               return (
-                <div key={idx} style={{ fontSize: 11, color: "#16A34A", marginBottom: 4 }}>
+                <div key={idx} style={{ fontSize: 11, color: "var(--sx-green-strong)", marginBottom: 4 }}>
                   ✓ <strong>{change.blockName}</strong> added ({change.varCount} vars)
                 </div>
               );
             }
             if (change.type === 'BLOCK_REMOVED') {
               return (
-                <div key={idx} style={{ fontSize: 11, color: "#DC2626", marginBottom: 4 }}>
+                <div key={idx} style={{ fontSize: 11, color: "var(--sx-red)", marginBottom: 4 }}>
                   ✗ <strong>{change.blockName}</strong> removed (kept in DB for safety)
                 </div>
               );
@@ -85,10 +85,10 @@ function ExpandableBlockChanges({ blockChanges }) {
                   {change.details && change.details.map((varDiff, vIdx) => (
                     <div key={vIdx} style={{ fontSize: 10, marginLeft: 12, marginBottom: 2, color: "var(--color-text-secondary)" }}>
                       {varDiff.name}
-                      {varDiff.change === 'ADDED' && <span style={{ color: "#16A34A" }}> [ADDED]</span>}
-                      {varDiff.change === 'REMOVED' && <span style={{ color: "#DC2626" }}> [REMOVED]</span>}
+                      {varDiff.change === 'ADDED' && <span style={{ color: "var(--sx-green-strong)" }}> [ADDED]</span>}
+                      {varDiff.change === 'REMOVED' && <span style={{ color: "var(--sx-red)" }}> [REMOVED]</span>}
                       {varDiff.change === 'CHANGED' && (
-                        <span style={{ color: "#F59E0B" }}>
+                        <span style={{ color: "var(--sx-orange)" }}>
                           {" "}[CHANGED: {varDiff.oldVal.val} → {varDiff.newVal.val}]
                         </span>
                       )}
@@ -152,12 +152,12 @@ function LibraryImportReview({ diffResult, onImport, onCancel }) {
 
   return (
     <div style={{
-      position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", zIndex: 1000,
+      position: "fixed", inset: 0, background: "rgba(0, 0, 40, 0.45)", zIndex: 1000,
       display: "flex", alignItems: "center", justifyContent: "center"
     }}>
       <div style={{
         background: "var(--color-background-primary)", borderRadius: "var(--border-radius-lg)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.18)", width: "90vw", maxWidth: 900, maxHeight: "85vh",
+        boxShadow: "0 8px 32px rgba(0, 0, 40, 0.18)", width: "90vw", maxWidth: 900, maxHeight: "85vh",
         display: "flex", flexDirection: "column", overflow: "hidden"
       }}>
 
@@ -295,7 +295,7 @@ function LibraryImportReview({ diffResult, onImport, onCancel }) {
             style={{
               fontSize: 13, padding: "6px 16px", border: "none",
               borderRadius: "var(--border-radius-md)", background: "var(--color-text-primary)",
-              color: "#fff", cursor: selectedCount === 0 ? "not-allowed" : "pointer",
+              color: "var(--sx-on-color)", cursor: selectedCount === 0 ? "not-allowed" : "pointer",
               fontWeight: 500, opacity: selectedCount === 0 ? 0.5 : 1
             }}>
             Import selected ({selectedCount})

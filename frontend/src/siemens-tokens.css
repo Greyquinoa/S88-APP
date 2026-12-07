@@ -1,0 +1,169 @@
+/*
+ * Siemens Design Language / iX tokens for S88X (light + dark).
+ * ------------------------------------------------------------
+ * All inline component colors reference these variables (see
+ * scripts/siemens-codemod.mjs). Dark mode is driven by
+ * <html data-ix-color-schema="dark">, set before first paint in index.html
+ * and toggled via src/hooks/useColorSchema.js.
+ *
+ * Roles per hue family:
+ *   -bg      soft tinted background (badges, banners)
+ *   -border  tinted border
+ *   (base)   foreground accent: icons, links, accent borders
+ *   -fill    solid background carrying white text (buttons, chips)
+ *   -strong  dark text on a tinted background
+ */
+:root {
+  color-scheme: light;
+
+  /* Typography */
+  --sx-font-sans: 'Siemens Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sx-font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
+
+  /* Neutrals: Light Sand / Deep Blue scale */
+  --sx-canvas: #F3F3F0;          /* page background (Light Sand) */
+  --sx-surface: #FFFFFF;         /* cards, panels, inputs */
+  --sx-surface-2: #F7F7F5;       /* zebra rows, subtle sections */
+  --sx-surface-3: #EBEBEE;       /* hover, subtle containers (Deep Blue 8) */
+  --sx-border: #D9D9DF;          /* default divider (Deep Blue 15) */
+  --sx-border-strong: #CCCCD4;   /* input borders (Deep Blue 20) */
+  --sx-text-disabled: #9999A9;   /* placeholder, disabled (Deep Blue 40) */
+  --sx-text-secondary: #66667E;  /* secondary text (Deep Blue 60) */
+  --sx-text-2: #333353;          /* emphasized secondary (Deep Blue 80) */
+  --sx-text: #000028;            /* primary text (Deep Blue) */
+  --sx-inverse-bg: #000028;      /* dark chrome: header, tooltips */
+  --sx-titlebar-bg: #000028;     /* application title bar (Deep Blue, both schemas) */
+  --sx-on-color: #FFFFFF;        /* text on fills / dark chrome */
+  --sx-on-color-muted: #CCCCD4;
+  --sx-ink: 0 0 40;              /* rgb triplet for alpha borders/overlays */
+
+  /* Interactive / brand petrol */
+  --sx-petrol-bg: #E6F5F6;
+  --sx-petrol-border: #99D6DB;
+  --sx-petrol: #0098A6;
+  --sx-petrol-fill: #0098A6;
+  --sx-petrol-hover: #00708C;
+  --sx-petrol-strong: #005673;
+  --sx-brand: #009999;
+
+  /* Status */
+  --sx-red-bg: #FFEBEF;
+  --sx-red-border: #FEB0BB;
+  --sx-red: #EF0137;
+  --sx-red-fill: #EF0137;
+  --sx-red-strong: #BF012C;
+
+  --sx-orange-bg: #FFF4E5;
+  --sx-orange-border: #FFD199;
+  --sx-orange: #EC6602;
+  --sx-orange-fill: #EC6602;
+  --sx-orange-strong: #8E3D01;
+
+  --sx-yellow-bg: #FFFBEA;
+  --sx-yellow-border: #FFE784;
+  --sx-yellow: #FFD732;
+  --sx-yellow-fill: #FFD732;
+  --sx-yellow-strong: #665614;
+
+  --sx-green-bg: #E6F7F4;
+  --sx-green-border: #99DFD2;
+  --sx-green: #00AF8E;
+  --sx-green-fill: #00AF8E;
+  --sx-green-strong: #00646E;
+
+  --sx-purple-bg: #F7EAF9;
+  --sx-purple-border: #DDAAE5;
+  --sx-purple: #AA32BE;
+  --sx-purple-fill: #AA32BE;
+  --sx-purple-strong: #651E6D;
+
+  --sx-info: #0087BE;
+
+  /* Shape / elevation */
+  --sx-radius: 4px;
+  --sx-radius-sm: 2px;
+  --sx-shadow-sm: 0 1px 2px rgb(0 0 40 / 0.06);
+  --sx-shadow-md: 0 2px 6px rgb(0 0 40 / 0.10);
+  --sx-shadow-lg: 0 4px 12px rgb(0 0 40 / 0.14);
+}
+
+html[data-ix-color-schema="dark"] {
+  color-scheme: dark;
+
+  --sx-canvas: #000028;
+  --sx-surface: #12123A;
+  --sx-surface-2: #1C1C44;
+  --sx-surface-3: #25254D;
+  --sx-border: #37375A;
+  --sx-border-strong: #4D4D68;
+  --sx-text-disabled: #7D7D93;
+  --sx-text-secondary: #9999A9;
+  --sx-text-2: #CCCCD4;
+  --sx-text: #EBEBEE;
+  --sx-inverse-bg: #333353;
+  --sx-titlebar-bg: #000028;
+  --sx-on-color: #FFFFFF;
+  --sx-on-color-muted: #CCCCD4;
+  --sx-ink: 235 235 238;
+
+  --sx-petrol-bg: #00303A;
+  --sx-petrol-border: #00708C;
+  --sx-petrol: #00CCCC;
+  --sx-petrol-fill: #009999;
+  --sx-petrol-hover: #2EE6E2;
+  --sx-petrol-strong: #4DFFF9;
+  --sx-brand: #00CCCC;
+
+  --sx-red-bg: #3A0016;
+  --sx-red-border: #8F0121;
+  --sx-red: #FE8389;
+  --sx-red-fill: #D7002F;
+  --sx-red-strong: #FE8389;
+
+  --sx-orange-bg: #3A1900;
+  --sx-orange-border: #8E3D01;
+  --sx-orange: #FF9000;
+  --sx-orange-fill: #C25400;
+  --sx-orange-strong: #FFBA66;
+
+  --sx-yellow-bg: #2E2706;
+  --sx-yellow-border: #665614;
+  --sx-yellow: #FFD732;
+  --sx-yellow-fill: #CCAC28;
+  --sx-yellow-strong: #FFE784;
+
+  --sx-green-bg: #002A30;
+  --sx-green-border: #00646E;
+  --sx-green: #00D7A0;
+  --sx-green-fill: #00806A;
+  --sx-green-strong: #00FFB9;
+
+  --sx-purple-bg: #2A0C2E;
+  --sx-purple-border: #651E6D;
+  --sx-purple: #CC80D8;
+  --sx-purple-fill: #8A2A9B;
+  --sx-purple-strong: #DDAAE5;
+
+  --sx-info: #00BEDC;
+
+  --sx-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --sx-shadow-md: 0 2px 6px rgb(0 0 0 / 0.45);
+  --sx-shadow-lg: 0 4px 12px rgb(0 0 0 / 0.5);
+}
+
+/* ---------- Global base ---------- */
+html[data-ix-color-schema="dark"] body { background: var(--sx-canvas); color: var(--sx-text); }
+
+input, select, textarea {
+  background-color: var(--sx-surface);
+  color: var(--sx-text);
+  border-color: var(--sx-border-strong);
+}
+input::placeholder, textarea::placeholder { color: var(--sx-text-disabled); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible {
+  outline: 2px solid var(--sx-petrol);
+  outline-offset: 1px;
+}
+
+table, td, th, time, .tabular, code, kbd { font-variant-numeric: tabular-nums; }
+code, kbd, pre, samp { font-family: var(--sx-font-mono); }

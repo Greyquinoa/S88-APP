@@ -216,9 +216,9 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
             <h3>Unit Type Preview</h3>
 
             {preview.metadata?.unitName && (
-              <div style={{ background: "#f0f8ff", border: "1px solid #0066cc", borderRadius: "4px", padding: "12px", marginBottom: "16px", fontSize: "13px" }}>
-                <strong>Unit Name Detected:</strong> <span style={{ fontFamily: "monospace", color: "#0066cc" }}>{preview.metadata.unitName}</span>
-                <p style={{ margin: "8px 0 0 0", color: "#666" }}>Instance names matching <code>{preview.metadata.unitName}_*</code> will have this prefix stripped for aliases.</p>
+              <div style={{ background: "var(--sx-surface-2)", border: "1px solid var(--sx-petrol)", borderRadius: "4px", padding: "12px", marginBottom: "16px", fontSize: "13px" }}>
+                <strong>Unit Name Detected:</strong> <span style={{ fontFamily: "var(--font-mono)", color: "var(--sx-petrol)" }}>{preview.metadata.unitName}</span>
+                <p style={{ margin: "8px 0 0 0", color: "var(--sx-text-secondary)" }}>Instance names matching <code>{preview.metadata.unitName}_*</code> will have this prefix stripped for aliases.</p>
               </div>
             )}
 
@@ -242,7 +242,7 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
               {preview.stats.matchedToComposite !== undefined && (
                 <div className="stat-item">
                   <span className="stat-label">Matched to Composite:</span>
-                  <span className="stat-value" style={{ color: "#28a745" }}>{preview.stats.matchedToComposite}</span>
+                  <span className="stat-value" style={{ color: "var(--sx-green)" }}>{preview.stats.matchedToComposite}</span>
                 </div>
               )}
             </div>
@@ -260,15 +260,15 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
                 <tbody>
                   {preview.assignments && preview.assignments.map((assign, idx) => (
                     <tr key={idx}>
-                      <td style={{ fontFamily: "monospace", color: "#0066cc", fontWeight: 500 }}>{assign.alias}</td>
-                      <td style={{ fontFamily: "monospace", fontSize: "11px", color: "#555" }}>
+                      <td style={{ fontFamily: "var(--font-mono)", color: "var(--sx-petrol)", fontWeight: 500 }}>{assign.alias}</td>
+                      <td style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--sx-text-2)" }}>
                         {assign.collapsedFrom
                           ? assign.collapsedFrom.join(" + ")
                           : assign.alias}
                       </td>
-                      <td style={{ fontFamily: "monospace" }}>
+                      <td style={{ fontFamily: "var(--font-mono)" }}>
                         {assign.compositeInfo ? (
-                          <span style={{ color: "#28a745", fontWeight: 500 }}>{assign.compositeInfo.name}</span>
+                          <span style={{ color: "var(--sx-green)", fontWeight: 500 }}>{assign.compositeInfo.name}</span>
                         ) : (
                           assign.cmTypeName
                         )}
@@ -282,7 +282,7 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
             {preview.intraCompositeChecks && preview.intraCompositeChecks.length > 0 && (
               <div className="cm-list" style={{ marginTop: 16 }}>
                 <strong>Intra-Composite Connections (check only — not imported):</strong>
-                <p style={{ fontSize: 12, color: "#666", margin: "4px 0 8px" }}>
+                <p style={{ fontSize: 12, color: "var(--sx-text-secondary)", margin: "4px 0 8px" }}>
                   {preview.stats?.intraExisting || 0} of {preview.intraCompositeChecks.length} already declared in their composite CM type.
                 </p>
                 <table>
@@ -296,17 +296,17 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
                   <tbody>
                     {preview.intraCompositeChecks.map((c, idx) => (
                       <tr key={idx}>
-                        <td style={{ fontFamily: "monospace", color: "#0066cc" }}>
+                        <td style={{ fontFamily: "var(--font-mono)", color: "var(--sx-petrol)" }}>
                           {c.compositeName || "—"}
                         </td>
-                        <td style={{ fontFamily: "monospace", fontSize: 11 }}>
+                        <td style={{ fontFamily: "var(--font-mono)", fontSize: 11 }}>
                           {c.fromSubCmType}.{c.fromVarName} → {c.toSubCmType}.{c.toVarName}
                         </td>
                         <td>
                           {c.existsInComposite ? (
-                            <span className="kind-badge" style={{ background: "#e8f5e9", color: "#2e7d32" }}>✓ Exists</span>
+                            <span className="kind-badge" style={{ background: "var(--sx-surface-3)", color: "var(--sx-green-strong)" }}>✓ Exists</span>
                           ) : (
-                            <span className="kind-badge" style={{ background: "#fdecea", color: "#c62828" }}>✗ Missing</span>
+                            <span className="kind-badge" style={{ background: "var(--sx-surface-3)", color: "var(--sx-red)" }}>✗ Missing</span>
                           )}
                         </td>
                       </tr>
@@ -322,15 +322,15 @@ export default function UnitTypeImportModal({ isOpen, onClose, onImportSuccess, 
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginTop: 8 }}>
                   <thead>
                     <tr>
-                      <th style={{ textAlign: "left", padding: 8, border: "1px solid #dee2e6", background: "#f8f9fa" }}>From</th>
-                      <th style={{ textAlign: "left", padding: 8, border: "1px solid #dee2e6", background: "#f8f9fa" }}>To</th>
+                      <th style={{ textAlign: "left", padding: 8, border: "1px solid var(--sx-border)", background: "var(--sx-surface-2)" }}>From</th>
+                      <th style={{ textAlign: "left", padding: 8, border: "1px solid var(--sx-border)", background: "var(--sx-surface-2)" }}>To</th>
                     </tr>
                   </thead>
                   <tbody>
                     {preview.interconnections.map((c, idx) => (
                       <tr key={idx}>
-                        <td style={{ fontFamily: "monospace", padding: 8, border: "1px solid #dee2e6" }}>{c.from_alias}.{c.from_var_name}</td>
-                        <td style={{ fontFamily: "monospace", padding: 8, border: "1px solid #dee2e6" }}>{c.to_alias}.{c.to_var_name}</td>
+                        <td style={{ fontFamily: "var(--font-mono)", padding: 8, border: "1px solid var(--sx-border)" }}>{c.from_alias}.{c.from_var_name}</td>
+                        <td style={{ fontFamily: "var(--font-mono)", padding: 8, border: "1px solid var(--sx-border)" }}>{c.to_alias}.{c.to_var_name}</td>
                       </tr>
                     ))}
                   </tbody>

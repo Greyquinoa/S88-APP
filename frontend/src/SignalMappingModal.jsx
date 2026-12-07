@@ -428,17 +428,17 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
   return (
     <div style={{
       position: "fixed", inset: 0, zIndex: 2000,
-      background: "rgba(0,0,0,0.55)", display: "flex", alignItems: "stretch",
+      background: "rgba(0, 0, 40, 0.55)", display: "flex", alignItems: "stretch",
     }}>
       <div style={{
         margin: "auto", width: "92vw", maxWidth: 1100, height: "88vh",
-        background: "#fff", borderRadius: 12, display: "flex", flexDirection: "column",
-        boxShadow: "0 20px 60px rgba(0,0,0,0.35)", overflow: "hidden",
+        background: "var(--sx-surface)", borderRadius: 4, display: "flex", flexDirection: "column",
+        boxShadow: "0 20px 60px rgba(0, 0, 40, 0.35)", overflow: "hidden",
       }}>
         {/* Header */}
         <div style={{
           display: "flex", alignItems: "center", justifyContent: "space-between",
-          padding: "14px 20px", background: "#0C447C", color: "#fff", flexShrink: 0,
+          padding: "14px 20px", background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", flexShrink: 0,
         }}>
           <div>
             <span style={{ fontSize: 18, fontWeight: 700 }}>Parameters</span>
@@ -447,7 +447,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
             </span>
           </div>
           <button onClick={() => onClose(false)} style={{
-            fontSize: 20, border: "none", background: "transparent", color: "#fff",
+            fontSize: 20, border: "none", background: "transparent", color: "var(--sx-on-color)",
             cursor: "pointer", padding: 0, width: 24, height: 24,
             display: "flex", alignItems: "center", justifyContent: "center",
           }}>×</button>
@@ -456,7 +456,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
         {/* Toolbar */}
         <div style={{
           display: "flex", justifyContent: "space-between", gap: 10, padding: "10px 20px",
-          borderBottom: "1px solid #e5e7eb", flexShrink: 0, alignItems: "center",
+          borderBottom: "1px solid var(--sx-border)", flexShrink: 0, alignItems: "center",
         }}>
           <input
             type="text"
@@ -465,20 +465,20 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
             onChange={e => setQuery(e.target.value)}
             style={{
               flex: "0 0 320px", padding: "6px 10px", fontSize: 13,
-              border: "1px solid #d1d5db", borderRadius: 6,
+              border: "1px solid var(--sx-border)", borderRadius: 4,
             }}
           />
-          <span style={{ fontSize: 12, color: "#6b7280" }}>
+          <span style={{ fontSize: 12, color: "var(--sx-text-secondary)" }}>
             {signals.length} signal{signals.length !== 1 ? "s" : ""} shown
             {noImport && " — no HW import found for this project"}
           </span>
-          <span style={{ marginLeft: "auto", fontSize: 13, color: "#374151" }}>
+          <span style={{ marginLeft: "auto", fontSize: 13, color: "var(--sx-text-2)" }}>
             {assignedCount} variable{assignedCount !== 1 ? "s" : ""} assigned
           </span>
         </div>
 
         {error && (
-          <div style={{ padding: "8px 20px", color: "#b91c1c", background: "#fef2f2", fontSize: 13 }}>
+          <div style={{ padding: "8px 20px", color: "var(--sx-red)", background: "var(--sx-surface-2)", fontSize: 13 }}>
             {error}
           </div>
         )}
@@ -490,20 +490,20 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
             <div style={{ marginTop: 20 }}>
               <div style={{ marginBottom: 20 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
-                  <h3 style={{ fontSize: 14, fontWeight: 600, color: "#0C447C", margin: 0 }}>
+                  <h3 style={{ fontSize: 14, fontWeight: 600, color: "var(--sx-petrol-strong)", margin: 0 }}>
                     Matrix: {compositeTypeSummary?.name}
                   </h3>
                   <label style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer",
-                      padding: "6px 12px", borderRadius: 6,
-                      background: matrixEnabled ? "#f0fdf4" : "#f3f4f6",
-                      border: `1px solid ${matrixEnabled ? "#86efac" : "#e5e7eb"}` }}
+                      padding: "6px 12px", borderRadius: 4,
+                      background: matrixEnabled ? "var(--sx-surface-2)" : "var(--sx-surface-2)",
+                      border: `1px solid ${matrixEnabled ? "var(--sx-green-border)" : "var(--sx-border)"}` }}
                     title={matrixEnabled
                       ? "Override ON — edited values below override the composite defaults for this instance and are used in XML export."
                       : "Override OFF — the composite type's matrix defaults are used. Check to edit values for this instance only."}>
                     <input type="checkbox" checked={matrixEnabled}
                       onChange={e => toggleMatrixOverride(e.target.checked)}
                       style={{ width: 16, height: 16, cursor: "pointer" }} />
-                    <span style={{ fontWeight: 500, color: matrixEnabled ? "#166534" : "#374151" }}>
+                    <span style={{ fontWeight: 500, color: matrixEnabled ? "var(--sx-green-strong)" : "var(--sx-text-2)" }}>
                       Override matrix values
                     </span>
                   </label>
@@ -512,14 +512,14 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                   // Layout: CMs in rows, modes in columns (matches the composite editor).
                   // Cell values are the numeric valve-state codes; show the human label
                   // (e.g. "OPEN (101)") from valveCommands when known.
-                  <table style={{ borderCollapse: "collapse", border: "1px solid #d1d5db", fontSize: 12 }}>
+                  <table style={{ borderCollapse: "collapse", border: "1px solid var(--sx-border)", fontSize: 12 }}>
                     <thead>
-                      <tr style={{ background: "#f3f4f6" }}>
-                        <th style={{ padding: "8px 12px", border: "1px solid #d1d5db", textAlign: "left", fontWeight: 600 }}>
+                      <tr style={{ background: "var(--sx-surface-2)" }}>
+                        <th style={{ padding: "8px 12px", border: "1px solid var(--sx-border)", textAlign: "left", fontWeight: 600 }}>
                           CM \ Mode
                         </th>
                         {(compositeDetail.matrixModes || []).map((mode, mi) => (
-                          <th key={mi} style={{ padding: "8px 12px", border: "1px solid #d1d5db", textAlign: "center", fontWeight: 600, minWidth: 120 }}>
+                          <th key={mi} style={{ padding: "8px 12px", border: "1px solid var(--sx-border)", textAlign: "center", fontWeight: 600, minWidth: 120 }}>
                             {mode.mode_name?.trim() || `Mode ${mode.mode_nr}`}
                           </th>
                         ))}
@@ -528,7 +528,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                     <tbody>
                       {(compositeDetail.matrixColumns || []).map((col, ci) => (
                         <tr key={ci}>
-                          <td style={{ padding: "8px 12px", border: "1px solid #d1d5db", fontWeight: 600, background: "#f9fafb", fontFamily: "var(--font-mono, monospace)" }}>
+                          <td style={{ padding: "8px 12px", border: "1px solid var(--sx-border)", fontWeight: 600, background: "var(--sx-surface-2)", fontFamily: "var(--font-mono, monospace)" }}>
                             {col}
                           </td>
                           {(compositeDetail.matrixModes || []).map((mode, mi) => {
@@ -544,11 +544,11 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                             return (
                               <td key={mi} style={{
                                 padding: matrixEnabled ? "4px 6px" : "8px 12px",
-                                border: "1px solid #d1d5db",
+                                border: "1px solid var(--sx-border)",
                                 textAlign: "center",
                                 fontFamily: "var(--font-mono, monospace)",
                                 fontSize: 12,
-                                color: "#0C447C",
+                                color: "var(--sx-petrol-strong)",
                               }}>
                                 {matrixEnabled ? (
                                   <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -558,7 +558,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                                         if (e.target.value !== "__other__") setMatrixCell(mode.mode_nr, col, e.target.value);
                                       }}
                                       style={{ width: "100%", padding: "3px 4px", fontSize: 12, borderRadius: 4,
-                                        border: "1px solid #d1d5db", background: "#fff", color: "#0C447C" }}>
+                                        border: "1px solid var(--sx-border)", background: "var(--sx-surface)", color: "var(--sx-petrol-strong)" }}>
                                       {valveCommands.map(o => (
                                         <option key={o.value} value={String(o.value)}>{o.label}</option>
                                       ))}
@@ -569,7 +569,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                                         onChange={e => setMatrixCell(mode.mode_nr, col, e.target.value)}
                                         placeholder="code"
                                         style={{ width: "100%", padding: "3px 4px", fontSize: 12, borderRadius: 4,
-                                          border: "1px solid #d1d5db", fontFamily: "var(--font-mono, monospace)" }} />
+                                          border: "1px solid var(--sx-border)", fontFamily: "var(--font-mono, monospace)" }} />
                                     )}
                                   </div>
                                 ) : display}
@@ -581,11 +581,11 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                     </tbody>
                   </table>
                 ) : !compositeDetail ? (
-                  <div style={{ padding: 20, textAlign: "center", color: "#6b7280" }}>
+                  <div style={{ padding: 20, textAlign: "center", color: "var(--sx-text-secondary)" }}>
                     Loading matrix data…
                   </div>
                 ) : (
-                  <div style={{ padding: 20, textAlign: "center", color: "#6b7280" }}>
+                  <div style={{ padding: 20, textAlign: "center", color: "var(--sx-text-secondary)" }}>
                     No matrix data configured for this composite type.
                   </div>
                 )}
@@ -595,7 +595,7 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                   <div style={{ marginTop: 16 }}>
                     <div style={{ fontWeight: 600, fontSize: 13, marginBottom: 6 }}>
                       Valve sequence (IEMT_SEQ)
-                      <span style={{ fontWeight: 400, fontSize: 11, color: "#6b7280", marginLeft: 8 }}>
+                      <span style={{ fontWeight: 400, fontSize: 11, color: "var(--sx-text-secondary)", marginLeft: 8 }}>
                         read-only — edit in Library › Mode Commands
                       </span>
                     </div>
@@ -610,9 +610,9 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
               </div>
             </div>
           ) : (loading || !profile?.subBlocks) ? (
-            <div style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>Loading…</div>
+            <div style={{ padding: 40, textAlign: "center", color: "var(--sx-text-secondary)" }}>Loading…</div>
           ) : activeBlocks.length === 0 ? (
-            <div style={{ padding: 40, textAlign: "center", color: "#6b7280" }}>
+            <div style={{ padding: 40, textAlign: "center", color: "var(--sx-text-secondary)" }}>
               No blocks/variables found for this Type. (Try reopening — block details load on demand.)
             </div>
           ) : (
@@ -625,21 +625,21 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
               return (
                 <div key={blk.name} style={{ marginBottom: 20 }}>
                   <div style={{
-                    fontSize: 13, fontWeight: 700, color: "#0C447C",
-                    padding: "6px 0", borderBottom: "1px solid #e5e7eb", marginBottom: 12,
+                    fontSize: 13, fontWeight: 700, color: "var(--sx-petrol-strong)",
+                    padding: "6px 0", borderBottom: "1px solid var(--sx-border)", marginBottom: 12,
                   }}>
-                    {blk.name} {blk.comment ? <span style={{ fontWeight: 400, color: "#6b7280" }}>— {blk.comment}</span> : null}
+                    {blk.name} {blk.comment ? <span style={{ fontWeight: 400, color: "var(--sx-text-secondary)" }}>— {blk.comment}</span> : null}
                   </div>
 
                   {/* Signals section (IO connections) */}
                   {ioVars.length > 0 && (
                     <div style={{ marginBottom: 20 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", marginBottom: 6, paddingLeft: "4px" }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--sx-text-secondary)", marginBottom: 6, paddingLeft: "4px" }}>
                         SIGNALS
                       </div>
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                         <thead>
-                          <tr style={{ textAlign: "left", color: "#6b7280" }}>
+                          <tr style={{ textAlign: "left", color: "var(--sx-text-secondary)" }}>
                             <th style={{ padding: "4px 8px", width: "26%" }}>Variable</th>
                             <th style={{ padding: "4px 8px", width: "12%" }}>Dir</th>
                             <th style={{ padding: "4px 8px", width: "14%" }}>Type</th>
@@ -658,12 +658,12 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                   {/* Values section (static/derived Value connections) */}
                   {valueVars.length > 0 && (
                     <div style={{ marginBottom: 20 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", marginBottom: 6, paddingLeft: "4px" }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--sx-text-secondary)", marginBottom: 6, paddingLeft: "4px" }}>
                         VALUES
                       </div>
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                         <thead>
-                          <tr style={{ textAlign: "left", color: "#6b7280" }}>
+                          <tr style={{ textAlign: "left", color: "var(--sx-text-secondary)" }}>
                             <th style={{ padding: "4px 8px", width: "26%" }}>Variable</th>
                             <th style={{ padding: "4px 8px", width: "12%" }}>Dir</th>
                             <th style={{ padding: "4px 8px", width: "14%" }}>Type</th>
@@ -683,12 +683,12 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                   {/* Interconnections section (inter-member wiring, read-only) */}
                   {interconnectVars.length > 0 && (
                     <div style={{ marginBottom: 20 }}>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", marginBottom: 6, paddingLeft: "4px" }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--sx-text-secondary)", marginBottom: 6, paddingLeft: "4px" }}>
                         INTERCONNECTIONS
                       </div>
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                         <thead>
-                          <tr style={{ textAlign: "left", color: "#6b7280" }}>
+                          <tr style={{ textAlign: "left", color: "var(--sx-text-secondary)" }}>
                             <th style={{ padding: "4px 8px", width: "26%" }}>Variable</th>
                             <th style={{ padding: "4px 8px", width: "12%" }}>Dir</th>
                             <th style={{ padding: "4px 8px", width: "14%" }}>Type</th>
@@ -696,21 +696,21 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                         </thead>
                         <tbody>
                           {interconnectVars.map(v => (
-                            <tr key={v.name} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                            <tr key={v.name} style={{ borderBottom: "1px solid var(--sx-surface-2)" }}>
                               <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono, monospace)" }}>
                                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                   {v.name}
                                   <span style={{
                                     display: "inline-block", fontSize: 10, fontWeight: 600,
-                                    color: "#166534", background: "#dcfce7", padding: "2px 6px",
+                                    color: "var(--sx-green-strong)", background: "var(--sx-green-bg)", padding: "2px 6px",
                                     borderRadius: 3, whiteSpace: "nowrap",
                                   }}>INTERCONNECT</span>
                                 </div>
                               </td>
-                              <td style={{ padding: "4px 8px", color: "#6b7280" }}>
+                              <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>
                                 {v.dir === "VarOutput" ? "out" : v.dir === "VarInput" ? "in" : v.dir}
                               </td>
-                              <td style={{ padding: "4px 8px", color: "#6b7280" }}>{v.dtype}</td>
+                              <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>{v.dtype}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -721,12 +721,12 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                   {/* Unassigned section (orphan variables with no connections) */}
                   {unassignedVars.length > 0 && (
                     <div>
-                      <div style={{ fontSize: 12, fontWeight: 600, color: "#6b7280", marginBottom: 6, paddingLeft: "4px" }}>
+                      <div style={{ fontSize: 12, fontWeight: 600, color: "var(--sx-text-secondary)", marginBottom: 6, paddingLeft: "4px" }}>
                         UNASSIGNED
                       </div>
                       <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                         <thead>
-                          <tr style={{ textAlign: "left", color: "#6b7280" }}>
+                          <tr style={{ textAlign: "left", color: "var(--sx-text-secondary)" }}>
                             <th style={{ padding: "4px 8px", width: "26%" }}>Variable</th>
                             <th style={{ padding: "4px 8px", width: "12%" }}>Dir</th>
                             <th style={{ padding: "4px 8px", width: "14%" }}>Type</th>
@@ -734,14 +734,14 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
                         </thead>
                         <tbody>
                           {unassignedVars.map(v => (
-                            <tr key={v.name} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                              <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono, monospace)", color: "#9ca3af" }}>
+                            <tr key={v.name} style={{ borderBottom: "1px solid var(--sx-surface-2)" }}>
+                              <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono, monospace)", color: "var(--sx-text-disabled)" }}>
                                 {v.name}
                               </td>
-                              <td style={{ padding: "4px 8px", color: "#9ca3af" }}>
+                              <td style={{ padding: "4px 8px", color: "var(--sx-text-disabled)" }}>
                                 {v.dir === "VarOutput" ? "out" : v.dir === "VarInput" ? "in" : v.dir}
                               </td>
-                              <td style={{ padding: "4px 8px", color: "#9ca3af" }}>{v.dtype}</td>
+                              <td style={{ padding: "4px 8px", color: "var(--sx-text-disabled)" }}>{v.dtype}</td>
                             </tr>
                           ))}
                         </tbody>
@@ -757,15 +757,15 @@ export default function SignalMappingModal({ projectId, instance, profile, compo
         {/* Footer */}
         <div style={{
           display: "flex", justifyContent: "flex-end", gap: 10,
-          padding: "12px 20px", borderTop: "1px solid #e5e7eb", flexShrink: 0,
+          padding: "12px 20px", borderTop: "1px solid var(--sx-border)", flexShrink: 0,
         }}>
           <button onClick={() => onClose(false)} disabled={saving} style={{
-            padding: "7px 16px", fontSize: 13, border: "1px solid #d1d5db",
-            borderRadius: 6, background: "#fff", cursor: "pointer",
+            padding: "7px 16px", fontSize: 13, border: "1px solid var(--sx-border)",
+            borderRadius: 4, background: "var(--sx-surface)", cursor: "pointer",
           }}>Cancel</button>
           <button onClick={handleSave} disabled={saving || loading} style={{
-            padding: "7px 16px", fontSize: 13, border: "none", borderRadius: 6,
-            background: "#0C447C", color: "#fff", cursor: saving ? "default" : "pointer",
+            padding: "7px 16px", fontSize: 13, border: "none", borderRadius: 4,
+            background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", cursor: saving ? "default" : "pointer",
             opacity: saving ? 0.7 : 1,
           }}>{saving ? "Saving…" : "Save"}</button>
         </div>
@@ -792,30 +792,30 @@ function SignalRow({ blk, v, mapping, setVarSignal, signalByTag, signals, connIo
     : "";
 
   return (
-    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+    <tr style={{ borderBottom: "1px solid var(--sx-surface-2)" }}>
       <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono, monospace)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {v.name}
           {isReal && (
             <span title={`Auto-connected to hardware signal ${recon.signal_name}${reconAddr ? ` (${reconAddr})` : ""}`} style={{
               display: "inline-block", fontSize: 10, fontWeight: 600,
-              color: "#166534", background: "#dcfce7", padding: "2px 6px",
+              color: "var(--sx-green-strong)", background: "var(--sx-green-bg)", padding: "2px 6px",
               borderRadius: 3, whiteSpace: "nowrap",
             }}>REAL</span>
           )}
           {isDummy && (
             <span title="Dummy IO signal from an IO connection rule — no matching hardware symbol. Run Generate Connections after importing hardware." style={{
               display: "inline-block", fontSize: 10, fontWeight: 600,
-              color: "#7c2d12", background: "#fed7aa", padding: "2px 6px",
+              color: "var(--sx-orange-strong)", background: "var(--sx-orange-border)", padding: "2px 6px",
               borderRadius: 3, whiteSpace: "nowrap",
             }}>DUMMY</span>
           )}
         </div>
       </td>
-      <td style={{ padding: "4px 8px", color: "#6b7280" }}>
+      <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>
         {v.dir === "VarOutput" ? "out" : v.dir === "VarInput" ? "in" : v.dir}
       </td>
-      <td style={{ padding: "4px 8px", color: "#6b7280" }}>{v.dtype}</td>
+      <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>{v.dtype}</td>
       <td style={{ padding: "4px 8px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <select
@@ -823,12 +823,12 @@ function SignalRow({ blk, v, mapping, setVarSignal, signalByTag, signals, connIo
             onChange={e => setVarSignal(blk.name, v.name, e.target.value)}
             style={{
               flex: 1, padding: "4px 6px", fontSize: 13,
-              border: mismatch ? "1px solid #f59e0b"
-                    : isReal ? "1px solid #86efac"
-                    : isDummy ? "1px solid #fdba74" : "1px solid #d1d5db",
-              borderRadius: 5,
-              background: mismatch ? "#fffbeb" : isReal ? "#f0fdf4" : isDummy ? "#fff7ed" : "#fff",
-              color: isReal ? "#166534" : isDummy ? "#9a3412" : "inherit",
+              border: mismatch ? "1px solid var(--sx-orange)"
+                    : isReal ? "1px solid var(--sx-green-border)"
+                    : isDummy ? "1px solid var(--sx-orange-border)" : "1px solid var(--sx-border)",
+              borderRadius: 4,
+              background: mismatch ? "var(--sx-surface-2)" : isReal ? "var(--sx-surface-2)" : isDummy ? "var(--sx-surface-2)" : "var(--sx-surface)",
+              color: isReal ? "var(--sx-green-strong)" : isDummy ? "var(--sx-orange-strong)" : "inherit",
               fontFamily: (isReal || isDummy) ? "var(--font-mono, monospace)" : "inherit",
             }}
           >
@@ -843,7 +843,7 @@ function SignalRow({ blk, v, mapping, setVarSignal, signalByTag, signals, connIo
           </select>
           {mismatch && (
             <span title={`Signal type ${cur.signalType} may not match ${v.dtype}`}
-              style={{ color: "#b45309", fontSize: 12, whiteSpace: "nowrap" }}>
+              style={{ color: "var(--sx-orange-strong)", fontSize: 12, whiteSpace: "nowrap" }}>
               ⚠ type
             </span>
           )}
@@ -866,7 +866,7 @@ function ValueRow({ v, conn, derivedByVar, values, onValueChange, onOverrideChan
     : (derived?.status === "resolved" ? String(derived.value) : "");
 
   return (
-    <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+    <tr style={{ borderBottom: "1px solid var(--sx-surface-2)" }}>
       <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono, monospace)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           {v.name}
@@ -876,24 +876,24 @@ function ValueRow({ v, conn, derivedByVar, values, onValueChange, onOverrideChan
                 : `Derived from IO list column "${conn.column}" — no matching tag for "${conn.prefix}${v.name}${conn.suffix}". Run Generate Connections after importing the IO list, or enter a custom value.`}
               style={{
                 display: "inline-block", fontSize: 10, fontWeight: 600,
-                color: derived?.status === "resolved" ? "#3730a3" : "#92400e",
-                background: derived?.status === "resolved" ? "#e0e7ff" : "#fef3c7",
+                color: derived?.status === "resolved" ? "var(--sx-petrol)" : "var(--sx-orange-strong)",
+                background: derived?.status === "resolved" ? "var(--sx-petrol-bg)" : "var(--sx-yellow-bg)",
                 padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap",
               }}>DERIVED</span>
           ) : staticValue && (
             <span title="Static value (hand-entered)"
               style={{
                 display: "inline-block", fontSize: 10, fontWeight: 600,
-                color: "#92400e", background: "#fef3c7", padding: "2px 6px",
+                color: "var(--sx-orange-strong)", background: "var(--sx-yellow-bg)", padding: "2px 6px",
                 borderRadius: 3, whiteSpace: "nowrap",
               }}>STATIC</span>
           )}
         </div>
       </td>
-      <td style={{ padding: "4px 8px", color: "#6b7280" }}>
+      <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>
         {v.dir === "VarOutput" ? "out" : v.dir === "VarInput" ? "in" : v.dir}
       </td>
-      <td style={{ padding: "4px 8px", color: "#6b7280" }}>{v.dtype}</td>
+      <td style={{ padding: "4px 8px", color: "var(--sx-text-secondary)" }}>{v.dtype}</td>
       <td style={{ padding: "4px 8px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           {isDerived && (
@@ -925,30 +925,30 @@ function ValueRow({ v, conn, derivedByVar, values, onValueChange, onOverrideChan
             placeholder={isDerived && !hasOverride ? derived?.status === "resolved" ? derived.value : "Auto-derived" : "Enter value"}
             style={{
               flex: 1, padding: "4px 6px", fontSize: 13,
-              border: "1px solid #d1d5db", borderRadius: 5,
-              background: isDerived && !hasOverride ? "#f3f4f6" : "#fff",
-              color: isDerived && !hasOverride ? "#9ca3af" : "inherit",
+              border: "1px solid var(--sx-border)", borderRadius: 4,
+              background: isDerived && !hasOverride ? "var(--sx-surface-2)" : "var(--sx-surface)",
+              color: isDerived && !hasOverride ? "var(--sx-text-disabled)" : "inherit",
               cursor: isDerived && !hasOverride ? "not-allowed" : "text",
             }}
           />
           {isDerived && derived?.status === "resolved" && !hasOverride && (
             <span title={`Auto-resolved from IO list column "${derived.column_name}" (symbol: ${derived.symbol_name}).`}
               style={{
-                fontSize: 10, fontWeight: 600, color: "#3730a3", background: "#e0e7ff",
+                fontSize: 10, fontWeight: 600, color: "var(--sx-petrol)", background: "var(--sx-petrol-bg)",
                 padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap", flexShrink: 0,
               }}>AUTO</span>
           )}
           {isDerived && hasOverride && (
             <span title="Manual override enabled — takes priority over the auto-resolved value. Uncheck the box to revert to auto."
               style={{
-                fontSize: 10, fontWeight: 600, color: "#166534", background: "#dcfce7",
+                fontSize: 10, fontWeight: 600, color: "var(--sx-green-strong)", background: "var(--sx-green-bg)",
                 padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap", flexShrink: 0,
               }}>OVERRIDE</span>
           )}
           {isDerived && !hasOverride && derived?.status !== "resolved" && (
             <span title={`Unresolved: No matching tag for "${conn.prefix}${v.name}${conn.suffix}". Check the box to enter a custom value.`}
               style={{
-                fontSize: 10, fontWeight: 600, color: "#92400e", background: "#fef3c7",
+                fontSize: 10, fontWeight: 600, color: "var(--sx-orange-strong)", background: "var(--sx-yellow-bg)",
                 padding: "2px 6px", borderRadius: 3, whiteSpace: "nowrap", flexShrink: 0,
               }}>UNRESOLVED</span>
           )}

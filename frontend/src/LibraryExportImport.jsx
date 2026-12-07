@@ -2,10 +2,10 @@ import React, { useState, useMemo, useRef } from "react";
 import { downloadLibraryExport, previewLibraryImport, commitLibraryImport } from "./api.js";
 
 const STATUS_CONFIG = {
-  NEW: { color: "#DCFCE7", textColor: "#166534", label: "New" },
-  UPDATED: { color: "#DBEAFE", textColor: "#1D4ED8", label: "Updated" },
-  UNCHANGED: { color: "#F3F4F6", textColor: "#6B7280", label: "Unchanged" },
-  REMOVED_FROM_FILE: { color: "#FEF3C7", textColor: "#92400E", label: "Removed from file" },
+  NEW: { color: "var(--sx-green-bg)", textColor: "var(--sx-green-strong)", label: "New" },
+  UPDATED: { color: "var(--sx-petrol-bg)", textColor: "var(--sx-petrol)", label: "Updated" },
+  UNCHANGED: { color: "var(--sx-surface-2)", textColor: "var(--sx-text-secondary)", label: "Unchanged" },
+  REMOVED_FROM_FILE: { color: "var(--sx-yellow-bg)", textColor: "var(--sx-orange-strong)", label: "Removed from file" },
 };
 
 function StatusBadge({ status }) {
@@ -47,12 +47,12 @@ function ChangeDetailModal({ item, kind, onClose }) {
   return (
     <div style={{
       position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-      background: "rgba(0, 0, 0, 0.6)", display: "flex", alignItems: "center", justifyContent: "center",
+      background: "rgba(0, 0, 40, 0.6)", display: "flex", alignItems: "center", justifyContent: "center",
       zIndex: 1000, padding: "20px"
     }} onClick={onClose}>
       <div style={{
-        background: "#fff", borderRadius: "var(--border-radius-lg)",
-        boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+        background: "var(--sx-surface)", borderRadius: "var(--border-radius-lg)",
+        boxShadow: "0 25px 50px -12px rgba(0, 0, 40, 0.25)",
         width: "100%", maxWidth: 700, maxHeight: "85vh",
         overflowY: "auto", padding: 0, display: "flex", flexDirection: "column"
       }} onClick={e => e.stopPropagation()}>
@@ -84,7 +84,7 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                       <div style={{ fontSize: 18 }}>✓</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#16A34A" }}>Block added</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-green-strong)" }}>Block added</div>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginLeft: 28 }}>{change.blockName}</div>
                     <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginLeft: 28, marginTop: 4 }}>
@@ -98,7 +98,7 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                       <div style={{ fontSize: 18 }}>✗</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#DC2626" }}>Block removed</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-red)" }}>Block removed</div>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginLeft: 28 }}>{change.blockName}</div>
                   </div>
@@ -109,24 +109,24 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                       <div style={{ fontSize: 18 }}>⚙</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B" }}>Block flags changed</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)" }}>Block flags changed</div>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginLeft: 28, marginBottom: 12 }}>{change.blockName}</div>
                     <div style={{ marginLeft: 28 }}>
                       {change.oldVal.optional !== change.newVal.optional && (
                         <div style={{ fontSize: 13, marginBottom: 8, display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontWeight: 600, minWidth: 100 }}>Optional:</span>
-                          <span style={{ color: "#DC2626", fontWeight: 600 }}>{String(change.oldVal.optional)}</span>
+                          <span style={{ color: "var(--sx-red)", fontWeight: 600 }}>{String(change.oldVal.optional)}</span>
                           <span style={{ color: "var(--color-text-secondary)" }}>→</span>
-                          <span style={{ color: "#16A34A", fontWeight: 600 }}>{String(change.newVal.optional)}</span>
+                          <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{String(change.newVal.optional)}</span>
                         </div>
                       )}
                       {change.oldVal.isConditional !== change.newVal.isConditional && (
                         <div style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontWeight: 600, minWidth: 100 }}>Conditional:</span>
-                          <span style={{ color: "#DC2626", fontWeight: 600 }}>{String(change.oldVal.isConditional)}</span>
+                          <span style={{ color: "var(--sx-red)", fontWeight: 600 }}>{String(change.oldVal.isConditional)}</span>
                           <span style={{ color: "var(--color-text-secondary)" }}>→</span>
-                          <span style={{ color: "#16A34A", fontWeight: 600 }}>{String(change.newVal.isConditional)}</span>
+                          <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{String(change.newVal.isConditional)}</span>
                         </div>
                       )}
                     </div>
@@ -139,10 +139,10 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
                       <div style={{ fontSize: 18 }}>🔘</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#2563EB" }}>Enabled blocks</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-petrol)" }}>Enabled blocks</div>
                     </div>
                     <div style={{ marginLeft: 28 }}>
-                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "#EFF6FF", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid #2563EB" }}>
+                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid var(--sx-petrol)" }}>
                         <strong>Currently:</strong> {change.oldCount} blocks<br />
                         <strong>After import:</strong> {change.newCount} blocks
                       </div>
@@ -150,14 +150,14 @@ function ChangeDetailModal({ item, kind, onClose }) {
                       {/* Summary of changes */}
                       <div style={{ fontSize: 12, marginBottom: 16, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
                         {change.added.length > 0 && (
-                          <div style={{ padding: "8px", background: "#F0FDF4", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
-                            <div style={{ fontWeight: 700, color: "#16A34A" }}>+{change.added.length}</div>
+                          <div style={{ padding: "8px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
+                            <div style={{ fontWeight: 700, color: "var(--sx-green-strong)" }}>+{change.added.length}</div>
                             <div style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>to enable</div>
                           </div>
                         )}
                         {change.removed.length > 0 && (
-                          <div style={{ padding: "8px", background: "#FEF2F2", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
-                            <div style={{ fontWeight: 700, color: "#DC2626" }}>−{change.removed.length}</div>
+                          <div style={{ padding: "8px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)", textAlign: "center" }}>
+                            <div style={{ fontWeight: 700, color: "var(--sx-red)" }}>−{change.removed.length}</div>
                             <div style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>to disable</div>
                           </div>
                         )}
@@ -165,13 +165,13 @@ function ChangeDetailModal({ item, kind, onClose }) {
 
                       {change.added.length > 0 && (
                         <div style={{ marginBottom: 14 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#16A34A", marginBottom: 8 }}>✓ Will be enabled:</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-green-strong)", marginBottom: 8 }}>✓ Will be enabled:</div>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8 }}>
                             {change.added.map((block, i) => (
                               <div key={i} style={{
-                                background: "#F0FDF4", border: "1px solid #BBEF63",
+                                background: "var(--sx-surface-2)", border: "1px solid var(--sx-green)",
                                 borderRadius: "var(--border-radius-md)", padding: "8px 12px",
-                                fontSize: 12, fontWeight: 500, color: "#16A34A"
+                                fontSize: 12, fontWeight: 500, color: "var(--sx-green-strong)"
                               }}>
                                 ✓ {block}
                               </div>
@@ -182,13 +182,13 @@ function ChangeDetailModal({ item, kind, onClose }) {
 
                       {change.removed.length > 0 && (
                         <div style={{ marginBottom: 14 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#DC2626", marginBottom: 8 }}>✗ Will be disabled:</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-red)", marginBottom: 8 }}>✗ Will be disabled:</div>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8 }}>
                             {change.removed.map((block, i) => (
                               <div key={i} style={{
-                                background: "#FEF2F2", border: "1px solid #FECACA",
+                                background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-bg)",
                                 borderRadius: "var(--border-radius-md)", padding: "8px 12px",
-                                fontSize: 12, fontWeight: 500, color: "#DC2626"
+                                fontSize: 12, fontWeight: 500, color: "var(--sx-red)"
                               }}>
                                 ✗ {block}
                               </div>
@@ -199,15 +199,15 @@ function ChangeDetailModal({ item, kind, onClose }) {
 
                       {unchanged.length > 0 && (
                         <details>
-                          <summary style={{ fontSize: 12, fontWeight: 700, color: "#6B7280", marginBottom: 8, cursor: "pointer" }}>
+                          <summary style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-text-secondary)", marginBottom: 8, cursor: "pointer" }}>
                             — Will remain enabled ({unchanged.length})
                           </summary>
                           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: 8, marginTop: 8 }}>
                             {unchanged.map((block, i) => (
                               <div key={i} style={{
-                                background: "#F9FAFB", border: "1px solid var(--color-border-secondary)",
+                                background: "var(--sx-surface-2)", border: "1px solid var(--color-border-secondary)",
                                 borderRadius: "var(--border-radius-md)", padding: "8px 12px",
-                                fontSize: 12, fontWeight: 500, color: "#6B7280"
+                                fontSize: 12, fontWeight: 500, color: "var(--sx-text-secondary)"
                               }}>
                                 {block}
                               </div>
@@ -224,30 +224,30 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
                       <div style={{ fontSize: 18 }}>📝</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B" }}>Variables changed</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)" }}>Variables changed</div>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginLeft: 28, marginBottom: 12 }}>{change.blockName}</div>
                     <div style={{ marginLeft: 28 }}>
                       {change.details?.map((v, i) => (
-                        <div key={i} style={{ marginBottom: 14, padding: "12px", background: "#F9FAFB", borderRadius: "var(--border-radius-md)" }}>
+                        <div key={i} style={{ marginBottom: 14, padding: "12px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)" }}>
                           <div style={{ fontWeight: 700, marginBottom: 6, fontSize: 13 }}>{v.name}</div>
-                          {v.change === 'ADDED' && <div style={{ color: "#16A34A", fontSize: 12 }}>✓ Added</div>}
-                          {v.change === 'REMOVED' && <div style={{ color: "#DC2626", fontSize: 12 }}>✗ Removed</div>}
+                          {v.change === 'ADDED' && <div style={{ color: "var(--sx-green-strong)", fontSize: 12 }}>✓ Added</div>}
+                          {v.change === 'REMOVED' && <div style={{ color: "var(--sx-red)", fontSize: 12 }}>✗ Removed</div>}
                           {v.change === 'CHANGED' && (
                             <div style={{ fontSize: 12, display: "grid", gap: 4 }}>
                               {v.oldVal.val !== v.newVal.val && (
                                 <div>
-                                  <span style={{ fontWeight: 600 }}>Value:</span> <span style={{ color: "#DC2626" }}>{v.oldVal.val}</span> → <span style={{ color: "#16A34A" }}>{v.newVal.val}</span>
+                                  <span style={{ fontWeight: 600 }}>Value:</span> <span style={{ color: "var(--sx-red)" }}>{v.oldVal.val}</span> → <span style={{ color: "var(--sx-green-strong)" }}>{v.newVal.val}</span>
                                 </div>
                               )}
                               {v.oldVal.isValid !== v.newVal.isValid && (
                                 <div>
-                                  <span style={{ fontWeight: 600 }}>Valid:</span> <span style={{ color: "#DC2626" }}>{String(v.oldVal.isValid)}</span> → <span style={{ color: "#16A34A" }}>{String(v.newVal.isValid)}</span>
+                                  <span style={{ fontWeight: 600 }}>Valid:</span> <span style={{ color: "var(--sx-red)" }}>{String(v.oldVal.isValid)}</span> → <span style={{ color: "var(--sx-green-strong)" }}>{String(v.newVal.isValid)}</span>
                                 </div>
                               )}
                               {v.oldVal.dtype !== v.newVal.dtype && (
                                 <div>
-                                  <span style={{ fontWeight: 600 }}>Type:</span> <span style={{ color: "#DC2626" }}>{v.oldVal.dtype}</span> → <span style={{ color: "#16A34A" }}>{v.newVal.dtype}</span>
+                                  <span style={{ fontWeight: 600 }}>Type:</span> <span style={{ color: "var(--sx-red)" }}>{v.oldVal.dtype}</span> → <span style={{ color: "var(--sx-green-strong)" }}>{v.newVal.dtype}</span>
                                 </div>
                               )}
                             </div>
@@ -263,11 +263,11 @@ function ChangeDetailModal({ item, kind, onClose }) {
               if (change.type === 'FIELD_CHANGED') {
                 return (
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B", marginBottom: 8 }}>{change.field}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)", marginBottom: 8 }}>{change.field}</div>
                     <div style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
-                      <span style={{ color: "#DC2626", fontWeight: 600 }}>{String(change.oldVal)}</span>
+                      <span style={{ color: "var(--sx-red)", fontWeight: 600 }}>{String(change.oldVal)}</span>
                       <span style={{ color: "var(--color-text-secondary)" }}> → </span>
-                      <span style={{ color: "#16A34A", fontWeight: 600 }}>{String(change.newVal)}</span>
+                      <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{String(change.newVal)}</span>
                     </div>
                   </div>
                 );
@@ -275,7 +275,7 @@ function ChangeDetailModal({ item, kind, onClose }) {
               if (change.type === 'MEMBERS_CHANGED') {
                 return (
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B" }}>{change.detail}</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)" }}>{change.detail}</div>
                   </div>
                 );
               }
@@ -286,17 +286,17 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
                       <div style={{ fontSize: 18 }}>🔢</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B" }}>Matrix modes</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)" }}>Matrix modes</div>
                     </div>
                     <div style={{ marginLeft: 28 }}>
-                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "#FFFBEB", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid #F59E0B" }}>
+                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid var(--sx-orange)" }}>
                         <strong>Currently:</strong> {change.oldCount} mode{change.oldCount !== 1 ? 's' : ''}<br />
                         <strong>After import:</strong> {change.newCount} mode{change.newCount !== 1 ? 's' : ''}
                       </div>
 
                       {change.changed.length > 0 && (
                         <div style={{ marginBottom: 14, overflowX: "auto" }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#F59E0B", marginBottom: 8 }}>Modified modes:</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-orange)", marginBottom: 8 }}>Modified modes:</div>
                           <table style={{ borderCollapse: "collapse", width: "100%", fontSize: 12 }}>
                             <thead>
                               <tr>
@@ -315,9 +315,9 @@ function ChangeDetailModal({ item, kind, onClose }) {
                                       #{m.modeNr}
                                       {m.nameChanged ? (
                                         <div style={{ fontSize: 11, marginTop: 2 }}>
-                                          <span style={{ color: "#DC2626", textDecoration: "line-through" }}>{m.oldName || '(unnamed)'}</span>
+                                          <span style={{ color: "var(--sx-red)", textDecoration: "line-through" }}>{m.oldName || '(unnamed)'}</span>
                                           {" → "}
-                                          <span style={{ color: "#16A34A" }}>{m.newName || '(unnamed)'}</span>
+                                          <span style={{ color: "var(--sx-green-strong)" }}>{m.newName || '(unnamed)'}</span>
                                         </div>
                                       ) : (m.newName && <div style={{ fontSize: 11, color: "var(--color-text-secondary)", marginTop: 2 }}>{m.newName}</div>)}
                                     </td>
@@ -327,9 +327,9 @@ function ChangeDetailModal({ item, kind, onClose }) {
                                         <td key={col} style={{ padding: "8px 10px", verticalAlign: "top" }}>
                                           {cd ? (
                                             <div>
-                                              <span style={{ color: "#DC2626", textDecoration: "line-through" }}>{cellVal(cd.oldVal)}</span>
+                                              <span style={{ color: "var(--sx-red)", textDecoration: "line-through" }}>{cellVal(cd.oldVal)}</span>
                                               {" "}
-                                              <span style={{ color: "#16A34A", fontWeight: 600 }}>{cellVal(cd.newVal)}</span>
+                                              <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{cellVal(cd.newVal)}</span>
                                             </div>
                                           ) : (
                                             <span style={{ color: "var(--color-text-secondary)" }}>—</span>
@@ -347,10 +347,10 @@ function ChangeDetailModal({ item, kind, onClose }) {
 
                       {change.added?.length > 0 && (
                         <div style={{ marginBottom: 14 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#16A34A", marginBottom: 8 }}>+ Modes to add ({change.added.length}):</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-green-strong)", marginBottom: 8 }}>+ Modes to add ({change.added.length}):</div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             {change.added.map((m, i) => (
-                              <div key={i} style={{ background: "#F0FDF4", border: "1px solid #BBEF63", borderRadius: "var(--border-radius-md)", padding: "8px 12px", fontSize: 12, color: "#166534" }}>
+                              <div key={i} style={{ background: "var(--sx-surface-2)", border: "1px solid var(--sx-green)", borderRadius: "var(--border-radius-md)", padding: "8px 12px", fontSize: 12, color: "var(--sx-green-strong)" }}>
                                 #{m.mode_nr}{m.mode_name ? ` — ${m.mode_name}` : ''}: {cols.map(c => `${c}=${cellVal(m.cells[c])}`).join(', ')}
                               </div>
                             ))}
@@ -360,10 +360,10 @@ function ChangeDetailModal({ item, kind, onClose }) {
 
                       {change.removed?.length > 0 && (
                         <div>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#DC2626", marginBottom: 8 }}>− Modes to remove ({change.removed.length}):</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-red)", marginBottom: 8 }}>− Modes to remove ({change.removed.length}):</div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             {change.removed.map((m, i) => (
-                              <div key={i} style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: "var(--border-radius-md)", padding: "8px 12px", fontSize: 12, color: "#991B1B" }}>
+                              <div key={i} style={{ background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-bg)", borderRadius: "var(--border-radius-md)", padding: "8px 12px", fontSize: 12, color: "var(--sx-red-strong)" }}>
                                 #{m.mode_nr}{m.mode_name ? ` — ${m.mode_name}` : ''}: {cols.map(c => `${c}=${cellVal(m.cells[c])}`).join(', ')}
                               </div>
                             ))}
@@ -391,7 +391,7 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
                       <div style={{ fontSize: 18 }}>👤</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B" }}>Member changed</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)" }}>Member changed</div>
                     </div>
                     <div style={{ fontSize: 15, fontWeight: 600, marginLeft: 28, marginBottom: 10 }}>
                       #{change.index + 1} — {change.newVal.cm_type_name}
@@ -400,9 +400,9 @@ function ChangeDetailModal({ item, kind, onClose }) {
                       {fieldDiffs.map((f, i) => (
                         <div key={i} style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 8 }}>
                           <span style={{ fontWeight: 600, minWidth: 90 }}>{FIELD_LABELS[f.key] || f.key}:</span>
-                          <span style={{ color: "#DC2626", fontWeight: 600 }}>{f.oldVal === '' ? '(empty)' : String(f.oldVal)}</span>
+                          <span style={{ color: "var(--sx-red)", fontWeight: 600 }}>{f.oldVal === '' ? '(empty)' : String(f.oldVal)}</span>
                           <span style={{ color: "var(--color-text-secondary)" }}>→</span>
-                          <span style={{ color: "#16A34A", fontWeight: 600 }}>{f.newVal === '' ? '(empty)' : String(f.newVal)}</span>
+                          <span style={{ color: "var(--sx-green-strong)", fontWeight: 600 }}>{f.newVal === '' ? '(empty)' : String(f.newVal)}</span>
                         </div>
                       ))}
                     </div>
@@ -418,22 +418,22 @@ function ChangeDetailModal({ item, kind, onClose }) {
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
                       <div style={{ fontSize: 18 }}>🔗</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#2563EB" }}>Connections</div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-petrol)" }}>Connections</div>
                     </div>
                     <div style={{ marginLeft: 28 }}>
-                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "#EFF6FF", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid #2563EB" }}>
+                      <div style={{ fontSize: 13, color: "var(--color-text-secondary)", marginBottom: 16, padding: "12px", background: "var(--sx-surface-2)", borderRadius: "var(--border-radius-md)", borderLeft: "3px solid var(--sx-petrol)" }}>
                         <strong>Currently:</strong> {change.oldCount} connection{change.oldCount !== 1 ? 's' : ''}<br />
                         <strong>After import:</strong> {change.newCount} connection{change.newCount !== 1 ? 's' : ''}
                       </div>
                       {change.added.length > 0 && (
                         <div style={{ marginBottom: 14 }}>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#16A34A", marginBottom: 8 }}>+ Will be added ({change.added.length}):</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-green-strong)", marginBottom: 8 }}>+ Will be added ({change.added.length}):</div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             {change.added.map((c, i) => (
                               <div key={i} style={{
-                                background: "#F0FDF4", border: "1px solid #BBEF63",
+                                background: "var(--sx-surface-2)", border: "1px solid var(--sx-green)",
                                 borderRadius: "var(--border-radius-md)", padding: "10px 12px",
-                                fontSize: 12, fontWeight: 500, color: "#166534", fontFamily: "monospace"
+                                fontSize: 12, fontWeight: 500, color: "var(--sx-green-strong)", fontFamily: "var(--font-mono)"
                               }}>
                                 {connLabel(c)}
                               </div>
@@ -443,13 +443,13 @@ function ChangeDetailModal({ item, kind, onClose }) {
                       )}
                       {change.removed.length > 0 && (
                         <div>
-                          <div style={{ fontSize: 12, fontWeight: 700, color: "#DC2626", marginBottom: 8 }}>− Will be removed ({change.removed.length}):</div>
+                          <div style={{ fontSize: 12, fontWeight: 700, color: "var(--sx-red)", marginBottom: 8 }}>− Will be removed ({change.removed.length}):</div>
                           <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                             {change.removed.map((c, i) => (
                               <div key={i} style={{
-                                background: "#FEF2F2", border: "1px solid #FECACA",
+                                background: "var(--sx-surface-2)", border: "1px solid var(--sx-red-bg)",
                                 borderRadius: "var(--border-radius-md)", padding: "10px 12px",
-                                fontSize: 12, fontWeight: 500, color: "#991B1B", fontFamily: "monospace"
+                                fontSize: 12, fontWeight: 500, color: "var(--sx-red-strong)", fontFamily: "var(--font-mono)"
                               }}>
                                 {connLabel(c)}
                               </div>
@@ -464,13 +464,13 @@ function ChangeDetailModal({ item, kind, onClose }) {
               if (change.type === 'MATRIX_COLUMNS_CHANGED') {
                 return (
                   <div key={idx} style={{ marginBottom: 20, paddingBottom: 20, borderBottom: "1px solid var(--color-border-secondary)" }}>
-                    <div style={{ fontSize: 14, fontWeight: 700, color: "#F59E0B", marginBottom: 10 }}>Matrix columns</div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "var(--sx-orange)", marginBottom: 10 }}>Matrix columns</div>
                     <div style={{ fontSize: 13, color: "var(--color-text-secondary)" }}>
                       <div style={{ marginBottom: 6 }}>
-                        <span style={{ fontWeight: 600 }}>Old:</span> <span style={{ fontFamily: "monospace" }}>[{change.oldVal.join(', ')}]</span>
+                        <span style={{ fontWeight: 600 }}>Old:</span> <span style={{ fontFamily: "var(--font-mono)" }}>[{change.oldVal.join(', ')}]</span>
                       </div>
                       <div>
-                        <span style={{ fontWeight: 600 }}>New:</span> <span style={{ fontFamily: "monospace" }}>[{change.newVal.join(', ')}]</span>
+                        <span style={{ fontWeight: 600 }}>New:</span> <span style={{ fontFamily: "var(--font-mono)" }}>[{change.newVal.join(', ')}]</span>
                       </div>
                     </div>
                   </div>
@@ -502,7 +502,7 @@ function ItemRow({ item, kind, selected, onToggle }) {
           <StatusBadge status={item.status} />
           {hasDetail && (
             <button onClick={() => setShowDetails(true)}
-              style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: 11, color: "#2563EB", fontWeight: 500 }}>
+              style={{ background: "transparent", border: "none", cursor: "pointer", fontSize: 11, color: "var(--sx-petrol)", fontWeight: 500 }}>
               <i className="ti ti-details" style={{ fontSize: 12, marginRight: 4 }} />
               {changes.length} change{changes.length !== 1 ? "s" : ""}
             </button>
@@ -649,7 +649,7 @@ function LibraryExportImportPanel({ onImported, projectId }) {
         </div>
         <button onClick={handleExport} disabled={!!busy}
           style={{ fontSize: 13, padding: "7px 16px", border: "none", borderRadius: "var(--border-radius-md)",
-            background: "var(--color-text-primary)", color: "#fff", cursor: busy ? "not-allowed" : "pointer",
+            background: "var(--color-text-primary)", color: "var(--sx-on-color)", cursor: busy ? "not-allowed" : "pointer",
             fontWeight: 500, opacity: busy ? 0.6 : 1 }}>
           <i className="ti ti-download" style={{ marginRight: 6 }} />
           Export Library
@@ -681,14 +681,14 @@ function LibraryExportImportPanel({ onImported, projectId }) {
           <div style={{ marginTop: 10, fontSize: 13, color: "var(--color-text-secondary)" }}>{busy}</div>
         )}
         {error && (
-          <div style={{ marginTop: 10, padding: "8px 12px", background: "#FEE2E2", border: "1px solid #FCA5A5",
-            borderRadius: "var(--border-radius-md)", color: "#991B1B", fontSize: 12 }}>
+          <div style={{ marginTop: 10, padding: "8px 12px", background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)",
+            borderRadius: "var(--border-radius-md)", color: "var(--sx-red-strong)", fontSize: 12 }}>
             {error}
           </div>
         )}
         {result && (
-          <div style={{ marginTop: 10, padding: "10px 14px", background: "#DCFCE7", border: "1px solid #86EFAC",
-            borderRadius: "var(--border-radius-md)", color: "#166534", fontSize: 12 }}>
+          <div style={{ marginTop: 10, padding: "10px 14px", background: "var(--sx-green-bg)", border: "1px solid var(--sx-green-border)",
+            borderRadius: "var(--border-radius-md)", color: "var(--sx-green-strong)", fontSize: 12 }}>
             Import complete — CM types: {result.cmNew} new, {result.cmUpdated} updated, {result.cmSkipped} skipped.
             {" "}Composites: {result.compNew} new, {result.compUpdated} updated, {result.compSkipped} skipped.
           </div>
@@ -713,7 +713,7 @@ function LibraryExportImportPanel({ onImported, projectId }) {
               </button>
               <button onClick={handleImport} disabled={totalSelected === 0 || !!busy}
                 style={{ fontSize: 13, padding: "6px 16px", border: "none", borderRadius: "var(--border-radius-md)",
-                  background: "var(--color-text-primary)", color: "#fff",
+                  background: "var(--color-text-primary)", color: "var(--sx-on-color)",
                   cursor: (totalSelected === 0 || busy) ? "not-allowed" : "pointer",
                   fontWeight: 500, opacity: (totalSelected === 0 || busy) ? 0.5 : 1 }}>
                 Import selected ({totalSelected})

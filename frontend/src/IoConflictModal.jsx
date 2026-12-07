@@ -76,7 +76,7 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
     <div
       style={{
         position: 'fixed', inset: 0,
-        backgroundColor: 'rgba(0,0,0,0.45)',
+        backgroundColor: 'rgba(0, 0, 40, 0.45)',
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         zIndex: 9999, padding: 24,
       }}
@@ -84,8 +84,8 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
     >
       <div style={{
         backgroundColor: 'var(--color-bg-primary, #fff)',
-        borderRadius: 8,
-        boxShadow: '0 20px 60px rgba(0,0,0,0.3)',
+        borderRadius: 4,
+        boxShadow: '0 20px 60px rgba(0, 0, 40, 0.3)',
         height: '100%', maxHeight: 720,
         width: '100%', maxWidth: 900,
         overflow: 'hidden',
@@ -94,7 +94,7 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
         {/* Header */}
         <div style={{
           padding: '18px 22px 14px',
-          borderBottom: '1px solid var(--color-border-tertiary, #e0e0e0)',
+          borderBottom: '1px solid var(--color-border-tertiary, var(--sx-border))',
           flexShrink: 0,
         }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
@@ -121,7 +121,7 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
             style={{
               width: '100%', padding: '7px 10px', fontSize: 13,
               border: '1px solid var(--color-border-secondary, #ccc)',
-              borderRadius: 5, boxSizing: 'border-box',
+              borderRadius: 4, boxSizing: 'border-box',
               background: 'var(--color-bg-primary, #fff)',
               color: 'var(--color-fg-primary, #333)',
             }}
@@ -132,8 +132,8 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
         <div style={{
           display: 'flex', alignItems: 'center', gap: 12,
           padding: '7px 22px', flexShrink: 0,
-          borderBottom: '1px solid var(--color-border-tertiary, #e0e0e0)',
-          background: 'var(--color-bg-secondary, #f7f7f7)',
+          borderBottom: '1px solid var(--color-border-tertiary, var(--sx-border))',
+          background: 'var(--color-bg-secondary, var(--sx-surface-2))',
           fontSize: 11, fontWeight: 500, color: 'var(--color-fg-tertiary, #999)',
         }}>
           <span style={{ width: '26%' }}>Instance</span>
@@ -185,7 +185,7 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
                     <span style={{ width: 18, textAlign: 'center', color: 'var(--color-fg-tertiary, #bbb)' }}>→</span>
                     <code style={{
                       flex: 1, fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-                      color: '#15803d', fontWeight: 600,
+                      color: 'var(--sx-green-strong)', fontWeight: 600,
                     }} title={r.newValue}>{r.newValue}</code>
                   </div>
                 ))}
@@ -197,7 +197,7 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
         {/* Footer */}
         <div style={{
           display: 'flex', alignItems: 'center', gap: 8, padding: '14px 22px',
-          borderTop: '1px solid var(--color-border-tertiary, #e0e0e0)', flexShrink: 0,
+          borderTop: '1px solid var(--color-border-tertiary, var(--sx-border))', flexShrink: 0,
         }}>
           <span style={{ flex: 1, fontSize: 12, color: 'var(--color-fg-tertiary, #999)' }}>
             {query
@@ -216,14 +216,14 @@ export default function IoConflictModal({ conflictData, onApply, onCancel, apply
 
 function Stat({ n, label, tone }) {
   const tones = {
-    green: { bg: '#dcfce7', fg: '#166534' },
-    amber: { bg: '#fef3c7', fg: '#92400e' },
-    plain: { bg: 'var(--color-bg-secondary, #f0f0f0)', fg: 'var(--color-fg-secondary, #666)' },
+    green: { bg: 'var(--sx-green-bg)', fg: 'var(--sx-green-strong)' },
+    amber: { bg: 'var(--sx-yellow-bg)', fg: 'var(--sx-orange-strong)' },
+    plain: { bg: 'var(--color-bg-secondary, var(--sx-surface-3))', fg: 'var(--color-fg-secondary, #666)' },
   };
   const t = tones[tone] || tones.plain;
   return (
     <span style={{
-      fontSize: 12, padding: '3px 9px', borderRadius: 11,
+      fontSize: 12, padding: '3px 9px', borderRadius: 4,
       background: t.bg, color: t.fg,
     }}>
       <strong>{n}</strong> {label}

@@ -12,6 +12,7 @@ import {
 } from "ag-grid-community";
 // @ts-ignore
 import "./SymbolTableGrid.css";
+import { SX_GRID_PARAMS } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -55,19 +56,19 @@ function DataTypeBadgeRenderer(props: { value: string }) {
   };
 
   const colors: Record<string, [string, string]> = {
-    BOOL: ["#DBEAFE", "#1D4ED8"],
-    DI: ["#DBEAFE", "#1D4ED8"],
-    DO: ["#FED7AA", "#EA580C"],
-    AI: ["#D1FAE5", "#065F46"],
-    AO: ["#FCA5A5", "#7F1D1D"],
-    IB: ["#D1FAE5", "#065F46"],
-    QB: ["#FCA5A5", "#7F1D1D"],
-    PA: ["#E9D5FF", "#6B21A8"],
-    INFRA: ["#F3F4F6", "#374151"],
-    MIXED: ["#FEF3C7", "#92400E"],
+    BOOL: ["var(--sx-petrol-bg)", "var(--sx-petrol)"],
+    DI: ["var(--sx-petrol-bg)", "var(--sx-petrol)"],
+    DO: ["var(--sx-orange-border)", "var(--sx-orange)"],
+    AI: ["var(--sx-green-bg)", "var(--sx-green-strong)"],
+    AO: ["var(--sx-red-border)", "var(--sx-red-strong)"],
+    IB: ["var(--sx-green-bg)", "var(--sx-green-strong)"],
+    QB: ["var(--sx-red-border)", "var(--sx-red-strong)"],
+    PA: ["var(--sx-purple-bg)", "var(--sx-purple-strong)"],
+    INFRA: ["var(--sx-surface-2)", "var(--sx-text-2)"],
+    MIXED: ["var(--sx-yellow-bg)", "var(--sx-orange-strong)"],
   };
 
-  const [bg, fg] = colors[props.value] || ["#F3F4F6", "#6B7280"];
+  const [bg, fg] = colors[props.value] || ["var(--sx-surface-2)", "var(--sx-text-secondary)"];
 
   return (
     <span style={{ ...badgeStyle, background: bg, color: fg }}>
@@ -87,9 +88,7 @@ export default function SymbolTableGrid({ data, loading = false }: SymbolTableGr
       themeQuartz.withParams({
         fontSize: 12,
         headerHeight: 36,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        accentColor: "#2255cc",
-        browserColorScheme: "light",
+        ...SX_GRID_PARAMS,
       }),
     []
   );
@@ -103,7 +102,7 @@ export default function SymbolTableGrid({ data, loading = false }: SymbolTableGr
       filter: false,
       suppressMenu: true,
       floatingFilter: false,
-      cellStyle: { textAlign: "center", color: "#999", fontSize: 12 },
+      cellStyle: { textAlign: "center", color: "var(--sx-text-disabled)", fontSize: 12 },
     },
     {
       field: "station",
@@ -122,7 +121,7 @@ export default function SymbolTableGrid({ data, loading = false }: SymbolTableGr
       filter: "agTextColumnFilter",
       suppressMenu: true,
       floatingFilter: true,
-      cellStyle: { fontFamily: "monospace", color: "#6b7280", fontSize: 11 },
+      cellStyle: { fontFamily: "var(--font-mono)", color: "var(--sx-text-secondary)", fontSize: 11 },
     },
     {
       field: "address",
@@ -132,7 +131,7 @@ export default function SymbolTableGrid({ data, loading = false }: SymbolTableGr
       filter: "agTextColumnFilter",
       suppressMenu: true,
       floatingFilter: true,
-      cellStyle: { fontFamily: "monospace", color: "#2255cc", fontWeight: 600, fontSize: 13 },
+      cellStyle: { fontFamily: "var(--font-mono)", color: "var(--sx-petrol)", fontWeight: 600, fontSize: 13 },
     },
     {
       field: "signalName",
@@ -143,7 +142,7 @@ export default function SymbolTableGrid({ data, loading = false }: SymbolTableGr
       filter: "agTextColumnFilter",
       suppressMenu: true,
       floatingFilter: true,
-      cellStyle: { fontFamily: "monospace", color: "#1a1a1a" },
+      cellStyle: { fontFamily: "var(--font-mono)", color: "var(--sx-text)" },
     },
     {
       field: "dataType",

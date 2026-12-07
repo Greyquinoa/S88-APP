@@ -10,7 +10,7 @@ import { validateSequence, hasSequenceData, fieldRef } from "./valveSequence.js"
 import { buildMatrixCsv, downloadCsv, parseMatrixCsv, readFileText } from "./matrixCsv.js";
 import SequenceView from "./SequenceView.jsx";
 
-const LEVEL_BORDER = { error: "#DC2626", warning: "#D97706" };
+const LEVEL_BORDER = { error: "var(--sx-red)", warning: "var(--sx-orange)" };
 
 export default function ValveSequenceEditor({ editing, setEditing, limits, Btn, SLabel }) {
   const [csvMsg, setCsvMsg] = useState("");
@@ -101,8 +101,8 @@ export default function ValveSequenceEditor({ editing, setEditing, limits, Btn, 
     <div style={{ marginBottom: "1.25rem" }}>
       {/* ── Opt-in toggle — off = no IEMT_SEQ output, exactly as before ── */}
       <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10, fontSize: 12,
-          padding: "8px 12px", background: enabled ? "#F0FDF4" : "var(--color-background-secondary)",
-          borderRadius: "var(--border-radius-md)", border: `0.5px solid ${enabled ? "#86EFAC" : "var(--color-border-tertiary)"}` }}>
+          padding: "8px 12px", background: enabled ? "var(--sx-surface-2)" : "var(--color-background-secondary)",
+          borderRadius: "var(--border-radius-md)", border: `0.5px solid ${enabled ? "var(--sx-green-border)" : "var(--color-border-tertiary)"}` }}>
         <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
           <input type="checkbox" checked={enabled} onChange={e => setFlag("seq_enabled", e.target.checked)} />
           <span style={{ fontWeight: 600 }}>Valve sequencing (IEMT_SEQ)</span>
@@ -247,7 +247,7 @@ export default function ValveSequenceEditor({ editing, setEditing, limits, Btn, 
           )}
 
           {(nErr > 0 || nWarn > 0) && (
-            <div style={{ fontSize: 11, marginTop: 6, color: nErr ? "#991B1B" : "#92400E" }}>
+            <div style={{ fontSize: 11, marginTop: 6, color: nErr ? "var(--sx-red-strong)" : "var(--sx-orange-strong)" }}>
               <i className="ti ti-alert-triangle" /> {nErr} error(s), {nWarn} warning(s)
               {nErr > 0 && " — errors must be fixed before saving"}
             </div>

@@ -6,7 +6,7 @@ const modalOverlayStyle = {
   left: 0,
   right: 0,
   bottom: 0,
-  background: 'rgba(0, 0, 0, 0.5)',
+  background: 'rgba(0, 0, 40, 0.5)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -14,9 +14,9 @@ const modalOverlayStyle = {
 };
 
 const modalContentStyle = {
-  background: '#FFFFFF',
-  borderRadius: 8,
-  boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+  background: 'var(--sx-surface)',
+  borderRadius: 4,
+  boxShadow: '0 20px 25px -5px rgba(0, 0, 40, 0.1)',
   width: '90%',
   maxWidth: 800,
   maxHeight: '90vh',
@@ -30,7 +30,7 @@ const modalHeaderStyle = {
   justifyContent: 'space-between',
   alignItems: 'center',
   padding: '16px 20px',
-  borderBottom: '1px solid rgba(28, 27, 25, 0.1)',
+  borderBottom: '1px solid rgb(var(--sx-ink) / 0.1)',
   flexShrink: 0,
 };
 
@@ -42,7 +42,7 @@ const modalBodyStyle = {
 
 const tabStyle = {
   padding: '6px 12px',
-  borderRadius: 6,
+  borderRadius: 4,
   fontSize: 13,
   fontWeight: 500,
   border: 'none',
@@ -55,7 +55,7 @@ const tabStyle = {
 const activeTabStyle = {
   ...tabStyle,
   background: 'var(--color-accent)',
-  color: 'white',
+  color: 'var(--sx-on-color)',
 };
 
 // Mirrors PCS7's "Actions (technological) - <name>" tree grid: Action / Data
@@ -66,10 +66,10 @@ const activeTabStyle = {
 function ActionTable({ action }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <div style={{ marginBottom: 8, border: '1px solid rgba(28,27,25,0.1)', borderRadius: 6, overflow: 'hidden' }}>
+    <div style={{ marginBottom: 8, border: '1px solid rgb(var(--sx-ink) / 0.1)', borderRadius: 4, overflow: 'hidden' }}>
       <button onClick={() => setExpanded(e => !e)} style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px',
-        fontSize: 12, fontWeight: 500, background: '#FBF8F0', border: 'none', cursor: 'pointer',
+        fontSize: 12, fontWeight: 500, background: 'var(--sx-surface-2)', border: 'none', cursor: 'pointer',
         textAlign: 'left', color: 'var(--color-text-primary)',
       }}>
         <span style={{
@@ -83,7 +83,7 @@ function ActionTable({ action }) {
           <div style={{
             display: 'grid', gridTemplateColumns: '1.4fr 1fr 1.2fr', fontSize: 10, fontWeight: 600,
             textTransform: 'uppercase', color: 'var(--color-text-secondary)', padding: '4px 8px',
-            borderTop: '1px solid rgba(28,27,25,0.06)',
+            borderTop: '1px solid rgb(var(--sx-ink) / 0.06)',
           }}>
             <span>Action</span><span>Data type</span><span>Interconnection</span>
           </div>
@@ -104,14 +104,14 @@ function ActionBlockRows({ block, depth }) {
     <>
       <div style={{
         padding: `2px 8px 2px ${indent}px`, fontSize: 11, color: 'var(--color-text-secondary)',
-        borderTop: '1px solid rgba(28,27,25,0.04)',
+        borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
       }}>
         {block.label}
       </div>
       {block.params.map((p, i) => (
         <div key={`p${i}`} style={{
           display: 'grid', gridTemplateColumns: '1.4fr 1fr 1.2fr', fontSize: 11,
-          padding: `3px 8px 3px ${indent + 8}px`, borderTop: '1px solid rgba(28,27,25,0.04)',
+          padding: `3px 8px 3px ${indent + 8}px`, borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
         }}>
           <span>{p.name}</span>
           <span style={{ color: 'var(--color-text-secondary)' }}>{p.dataType}</span>
@@ -122,7 +122,7 @@ function ActionBlockRows({ block, depth }) {
         <div key={`c${i}`}>
           <div style={{
             padding: `2px 8px 2px ${indent + 8}px`, fontSize: 11, fontStyle: 'italic',
-            color: 'var(--color-text-secondary)', borderTop: '1px solid rgba(28,27,25,0.04)',
+            color: 'var(--color-text-secondary)', borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
           }}>
             {c.role}
           </div>
@@ -142,7 +142,7 @@ export default function SequencerPropertiesModal({ chain, onClose }) {
     <div style={modalOverlayStyle}>
       <div style={modalContentStyle}>
         <div style={modalHeaderStyle}>
-          <div style={{ fontSize: 16, fontWeight: 600, color: '#1a1a1a' }}>
+          <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--sx-text)' }}>
             Sequencer properties — {chain.chainName}
           </div>
           <button
@@ -153,7 +153,7 @@ export default function SequencerPropertiesModal({ chain, onClose }) {
               border: 'none',
               cursor: 'pointer',
               fontSize: 24,
-              color: '#999',
+              color: 'var(--sx-text-disabled)',
               padding: '0 8px',
               display: 'flex',
               alignItems: 'center',
@@ -163,7 +163,7 @@ export default function SequencerPropertiesModal({ chain, onClose }) {
           </button>
         </div>
 
-        <div style={{ borderBottom: '1px solid rgba(28, 27, 25, 0.1)', padding: '0 20px', display: 'flex', gap: 4 }}>
+        <div style={{ borderBottom: '1px solid rgb(var(--sx-ink) / 0.1)', padding: '0 20px', display: 'flex', gap: 4 }}>
           <button
             onClick={() => setActiveTab('technological-pre-actions')}
             style={activeTab === 'technological-pre-actions' ? activeTabStyle : tabStyle}

@@ -2,10 +2,10 @@ import React, { useState, useMemo, useRef } from "react";
 import { downloadCatalogueExport, previewCatalogueImport, commitCatalogueImport } from "./api.js";
 
 const STATUS_CONFIG = {
-  NEW: { color: "#DCFCE7", textColor: "#166534", label: "New" },
-  UPDATED: { color: "#DBEAFE", textColor: "#1D4ED8", label: "Updated" },
-  UNCHANGED: { color: "#F3F4F6", textColor: "#6B7280", label: "Unchanged" },
-  REMOVED_FROM_FILE: { color: "#FEF3C7", textColor: "#92400E", label: "Removed from file" },
+  NEW: { color: "var(--sx-green-bg)", textColor: "var(--sx-green-strong)", label: "New" },
+  UPDATED: { color: "var(--sx-petrol-bg)", textColor: "var(--sx-petrol)", label: "Updated" },
+  UNCHANGED: { color: "var(--sx-surface-2)", textColor: "var(--sx-text-secondary)", label: "Unchanged" },
+  REMOVED_FROM_FILE: { color: "var(--sx-yellow-bg)", textColor: "var(--sx-orange-strong)", label: "Removed from file" },
 };
 
 function StatusBadge({ status }) {
@@ -197,7 +197,7 @@ function CatalogueExportImportPanel({ onImported }) {
         </div>
         <button onClick={handleExport} disabled={!!busy}
           style={{ fontSize: 13, padding: "7px 16px", border: "none", borderRadius: "var(--border-radius-md)",
-            background: "var(--color-text-primary)", color: "#fff", cursor: busy ? "not-allowed" : "pointer",
+            background: "var(--color-text-primary)", color: "var(--sx-on-color)", cursor: busy ? "not-allowed" : "pointer",
             fontWeight: 500, opacity: busy ? 0.6 : 1 }}>
           <i className="ti ti-download" style={{ marginRight: 6 }} />
           Export Catalogue
@@ -229,14 +229,14 @@ function CatalogueExportImportPanel({ onImported }) {
           <div style={{ marginTop: 10, fontSize: 13, color: "var(--color-text-secondary)" }}>{busy}</div>
         )}
         {error && (
-          <div style={{ marginTop: 10, padding: "8px 12px", background: "#FEE2E2", border: "1px solid #FCA5A5",
-            borderRadius: "var(--border-radius-md)", color: "#991B1B", fontSize: 12 }}>
+          <div style={{ marginTop: 10, padding: "8px 12px", background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)",
+            borderRadius: "var(--border-radius-md)", color: "var(--sx-red-strong)", fontSize: 12 }}>
             {error}
           </div>
         )}
         {result && (
-          <div style={{ marginTop: 10, padding: "10px 14px", background: "#DCFCE7", border: "1px solid #86EFAC",
-            borderRadius: "var(--border-radius-md)", color: "#166534", fontSize: 12 }}>
+          <div style={{ marginTop: 10, padding: "10px 14px", background: "var(--sx-green-bg)", border: "1px solid var(--sx-green-border)",
+            borderRadius: "var(--border-radius-md)", color: "var(--sx-green-strong)", fontSize: 12 }}>
             Import complete — Templates: {result.templatesNew} new, {result.templatesUpdated} updated, {result.templatesSkipped} skipped.
             {" "}Slot Compat: {result.slotCompatNew} new, {result.slotCompatSkipped} skipped.
             {" "}Signal Types: {result.signalTypesNew} new, {result.signalTypesSkipped} skipped.
@@ -263,7 +263,7 @@ function CatalogueExportImportPanel({ onImported }) {
               </button>
               <button onClick={handleImport} disabled={totalSelected === 0 || !!busy}
                 style={{ fontSize: 13, padding: "6px 16px", border: "none", borderRadius: "var(--border-radius-md)",
-                  background: "var(--color-text-primary)", color: "#fff",
+                  background: "var(--color-text-primary)", color: "var(--sx-on-color)",
                   cursor: (totalSelected === 0 || busy) ? "not-allowed" : "pointer",
                   fontWeight: 500, opacity: (totalSelected === 0 || busy) ? 0.5 : 1 }}>
                 Import selected ({totalSelected})

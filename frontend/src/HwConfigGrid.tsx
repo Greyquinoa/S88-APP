@@ -14,6 +14,7 @@ import {
 } from "ag-grid-community";
 // @ts-ignore
 import "./InstancesGrid.css";
+import { SX_GRID_PARAMS } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -102,17 +103,17 @@ function ApprovedCellRenderer(props: { value: boolean }) {
   return props.value ? (
     <span style={{
       display: "inline-flex", alignItems: "center", gap: 4,
-      background: "#D1FAE5", color: "#065F46",
-      fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 10,
+      background: "var(--sx-green-bg)", color: "var(--sx-green-strong)",
+      fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: 4,
     }}>
       ✔ Approved
     </span>
   ) : (
     <span style={{
       display: "inline-flex", alignItems: "center",
-      background: "var(--color-background-secondary, #f5f5f5)",
-      color: "var(--color-text-secondary, #6b7280)",
-      fontSize: 11, padding: "2px 8px", borderRadius: 10,
+      background: "var(--color-background-secondary, var(--sx-surface-2))",
+      color: "var(--color-text-secondary, var(--sx-text-secondary))",
+      fontSize: 11, padding: "2px 8px", borderRadius: 4,
     }}>
       Pending
     </span>
@@ -137,9 +138,7 @@ export default function HwConfigGrid({
         fontSize: 12,
         rowHeight: 36,
         headerHeight: 36,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        accentColor: "#2255cc",
-        browserColorScheme: "light",
+        ...SX_GRID_PARAMS,
       }),
     []
   );
@@ -177,7 +176,7 @@ export default function HwConfigGrid({
         pinned: "left" as const,
         suppressHeaderMenuButton: true,
         cellStyle: {
-          color: "var(--color-text-secondary, #6b7280)",
+          color: "var(--color-text-secondary, var(--sx-text-secondary))",
           fontSize: 11,
           fontFamily: "var(--font-mono, ui-monospace, monospace)",
           textAlign: "right",
@@ -196,7 +195,7 @@ export default function HwConfigGrid({
           fontWeight: 700,
           fontFamily: "var(--font-mono, ui-monospace, monospace)",
           textAlign: "center",
-          color: "#226",
+          color: "var(--sx-petrol-strong)",
         } as CellStyle,
       },
       {
@@ -209,7 +208,7 @@ export default function HwConfigGrid({
         flex: 2,
         minWidth: 160,
         valueFormatter: (p) => p.value || `Station_${p.data?.address ?? ""}`,
-        cellStyle: { fontWeight: 600, color: "#224" } as CellStyle,
+        cellStyle: { fontWeight: 600, color: "var(--sx-petrol-strong)" } as CellStyle,
       },
       {
         headerName: "Device Family",
@@ -231,13 +230,13 @@ export default function HwConfigGrid({
         cellRenderer: (p: { value: string }) =>
           p.value ? (
             <span style={{
-              background: "#eef0f8", color: "#446", borderRadius: 4,
+              background: "var(--sx-surface-3)", color: "var(--sx-text-2)", borderRadius: 4,
               padding: "2px 8px", fontSize: 11, fontWeight: 600,
             }}>
               {p.value}
             </span>
           ) : (
-            <span style={{ color: "var(--color-text-secondary, #6b7280)" }}>—</span>
+            <span style={{ color: "var(--color-text-secondary, var(--sx-text-secondary))" }}>—</span>
           ),
       },
       {
@@ -256,11 +255,11 @@ export default function HwConfigGrid({
         minWidth: 140,
         cellRenderer: (p: { value: string }) =>
           p.value ? (
-            <span style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: 11, color: "#556" }}>
+            <span style={{ fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: 11, color: "var(--sx-text-secondary)" }}>
               {p.value}
             </span>
           ) : (
-            <span style={{ color: "#DC2626", fontWeight: 600, fontSize: 11 }}>
+            <span style={{ color: "var(--sx-red)", fontWeight: 600, fontSize: 11 }}>
               ⚠ Missing Order No
             </span>
           ),
@@ -277,7 +276,7 @@ export default function HwConfigGrid({
         cellStyle: {
           fontFamily: "var(--font-mono, ui-monospace, monospace)",
           fontSize: 12,
-          color: "#447",
+          color: "var(--sx-petrol-strong)",
         } as CellStyle,
       },
       {
@@ -345,10 +344,10 @@ export default function HwConfigGrid({
       const imSlot = st.slots?.find((s) => s.slot === 0);
       const missingOrder = !st.orderNo && !imSlot?.orderNo;
       if (st.address === configureAddr) {
-        return { background: "#EEEDFE", borderLeft: "3px solid #2255cc" };
+        return { background: "var(--sx-surface-2)", borderLeft: "3px solid var(--sx-petrol)" };
       }
       if (missingOrder) {
-        return { background: "#FEF2F2", borderLeft: "3px solid #DC2626" };
+        return { background: "var(--sx-surface-2)", borderLeft: "3px solid var(--sx-red)" };
       }
       return undefined;
     },

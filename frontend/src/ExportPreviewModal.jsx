@@ -34,17 +34,17 @@ export default function ExportPreviewModal({ projectId, instanceName, cmTypeName
   return (
     <div style={{
       position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-      background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center",
+      background: "rgba(0, 0, 40, 0.5)", display: "flex", alignItems: "center", justifyContent: "center",
       zIndex: 9999
     }}>
       <div style={{
         background: "var(--color-background-primary)", borderRadius: "var(--border-radius-lg)",
         padding: 20, maxWidth: 600, maxHeight: "80vh", overflow: "auto",
-        boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)", border: "1px solid var(--color-border-secondary)"
+        boxShadow: "0 20px 25px -5px rgba(0, 0, 40, 0.1)", border: "1px solid var(--color-border-secondary)"
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-            Exported Blocks: <span style={{ color: "#0F766E", fontFamily: "var(--font-mono)" }}>{instanceName}</span>
+            Exported Blocks: <span style={{ color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)" }}>{instanceName}</span>
           </h3>
           <button onClick={onClose}
             style={{ border: "none", background: "transparent", cursor: "pointer", fontSize: 20, color: "var(--color-text-secondary)" }}>
@@ -65,7 +65,7 @@ export default function ExportPreviewModal({ projectId, instanceName, cmTypeName
         )}
 
         {error && (
-          <div style={{ padding: "12px", background: "#FEE2E2", border: "1px solid #FECACA", borderRadius: 6, color: "#991B1B", fontSize: 12, marginBottom: 16 }}>
+          <div style={{ padding: "12px", background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-bg)", borderRadius: 4, color: "var(--sx-red-strong)", fontSize: 12, marginBottom: 16 }}>
             {error}
           </div>
         )}
@@ -81,15 +81,15 @@ export default function ExportPreviewModal({ projectId, instanceName, cmTypeName
                 {blocks.map((block, idx) => (
                   <div key={idx} style={{
                     display: "flex", alignItems: "center", gap: 12, padding: "10px",
-                    background: "var(--color-background-secondary)", borderRadius: 6,
+                    background: "var(--color-background-secondary)", borderRadius: 4,
                     border: "0.5px solid var(--color-border-tertiary)"
                   }}>
-                    <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#0F766E", flex: 1 }}>
+                    <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-petrol-strong)", flex: 1 }}>
                       {block.block_name}
                     </span>
                     {block.optional && (
                       <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4,
-                        background: "#F3F4F6", color: "#6B7280", fontWeight: 500 }}>
+                        background: "var(--sx-surface-2)", color: "var(--sx-text-secondary)", fontWeight: 500 }}>
                         optional
                       </span>
                     )}

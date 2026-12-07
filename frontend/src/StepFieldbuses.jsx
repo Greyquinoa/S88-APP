@@ -14,7 +14,7 @@ const S = {
     boxSizing: 'border-box',
   },
   cellInput: {
-    width: '100%', border: '1px solid #93c5fd',
+    width: '100%', border: '1px solid var(--sx-petrol-border)',
     borderRadius: 4, padding: '2px 6px', fontSize: '0.8125rem',
     background: 'var(--color-background-primary)', color: 'var(--color-text-primary)',
     boxSizing: 'border-box',
@@ -100,8 +100,8 @@ export default function StepFieldbuses({ projectId }) {
   return (
     <div>
       {error && (
-        <div style={{ background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 'var(--border-radius-md)',
-            padding: '8px 12px', marginBottom: '1rem', fontSize: 13, color: '#991B1B' }}>
+        <div style={{ background: 'var(--sx-red-bg)', border: '1px solid var(--sx-red-border)', borderRadius: 'var(--border-radius-md)',
+            padding: '8px 12px', marginBottom: '1rem', fontSize: 13, color: 'var(--sx-red-strong)' }}>
           {error}
         </div>
       )}
@@ -139,12 +139,12 @@ export default function StepFieldbuses({ projectId }) {
           <span style={{ fontSize: 13, fontWeight: 500 }}>Fieldbuses</span>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => startNew('PROFIBUS')} disabled={!controllerId || controllers.length === 0}
-              style={{ fontSize: 12, color: '#DC2626', background: 'transparent', border: '1px solid #DC2626',
+              style={{ fontSize: 12, color: 'var(--sx-red)', background: 'transparent', border: '1px solid var(--sx-red)',
                   borderRadius: 4, padding: '4px 8px', cursor: controllerId ? 'pointer' : 'default', fontWeight: 500 }}>
               + PROFIBUS
             </button>
             <button onClick={() => startNew('PROFINET')} disabled={!controllerId || controllers.length === 0}
-              style={{ fontSize: 12, color: '#2563EB', background: 'transparent', border: '1px solid #2563EB',
+              style={{ fontSize: 12, color: 'var(--sx-petrol)', background: 'transparent', border: '1px solid var(--sx-petrol)',
                   borderRadius: 4, padding: '4px 8px', cursor: controllerId ? 'pointer' : 'default', fontWeight: 500 }}>
               + PROFINET
             </button>
@@ -174,7 +174,7 @@ function FieldbusesTable({ rows, editingId, draft, setDraft, onSave, onCancel, s
       <div style={{
         fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
         color: 'var(--color-text-secondary)', padding: '8px 12px', marginBottom: 8,
-        borderLeft: `3px solid ${isDp ? '#DC2626' : '#2563EB'}` }}>
+        borderLeft: `3px solid ${isDp ? 'var(--sx-red)' : 'var(--sx-petrol)'}` }}>
         {title}
       </div>
       <table style={{ width: '100%', borderCollapse: 'collapse', borderRadius: 'var(--border-radius-md)', overflow: 'hidden',
@@ -210,11 +210,11 @@ function FieldbusesTable({ rows, editingId, draft, setDraft, onSave, onCancel, s
                 {!isDp && <td style={S.td}>{row.T15_IP_Address || '—'}</td>}
                 <td style={{ ...S.td, textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <button onClick={() => startEdit(row)}
-                    style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 12 }}>
+                    style={{ fontSize: 12, color: 'var(--sx-petrol)', background: 'none', border: 'none', cursor: 'pointer', marginRight: 12 }}>
                     Edit
                   </button>
                   <button onClick={() => remove(row.id)}
-                    style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
+                    style={{ fontSize: 12, color: 'var(--sx-red)', background: 'none', border: 'none', cursor: 'pointer' }}>
                     Delete
                   </button>
                 </td>
@@ -251,12 +251,12 @@ function FieldbusesTable({ rows, editingId, draft, setDraft, onSave, onCancel, s
 
 function EditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
   const set = (field, value) => setDraft(d => ({ ...d, [field]: value }));
-  const ci = { width: '100%', border: '1px solid #93c5fd', borderRadius: 4,
+  const ci = { width: '100%', border: '1px solid var(--sx-petrol-border)', borderRadius: 4,
     padding: '2px 6px', fontSize: '0.8125rem',
     background: 'var(--color-background-primary)', color: 'var(--color-text-primary)', boxSizing: 'border-box' };
   const td = { padding: '5px 8px', borderBottom: '0.5px solid var(--color-border-tertiary)' };
   return (
-    <tr style={{ background: 'rgba(219, 234, 254, 0.3)' }}>
+    <tr style={{ background: 'color-mix(in srgb, var(--sx-petrol-bg) 30%, transparent)' }}>
       <td style={td}><input style={ci} type="number" value={draft.INT_DP_Subsystem ?? ''}
         onChange={e => set('INT_DP_Subsystem', e.target.value === '' ? '' : Number(e.target.value))} /></td>
       <td style={td}><input style={ci} value={draft.T50_Fieldbus_Name ?? ''}
@@ -264,7 +264,7 @@ function EditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
       {!isDp && <td style={{ ...td, textAlign: 'right' }}><input style={ci} value={draft.T15_IP_Address ?? ''}
         onChange={e => set('T15_IP_Address', e.target.value)} /></td>}
       <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-        <button onClick={onSave} style={{ fontSize: 12, color: '#16A34A', background: 'none', border: 'none',
+        <button onClick={onSave} style={{ fontSize: 12, color: 'var(--sx-green-strong)', background: 'none', border: 'none',
             cursor: 'pointer', fontWeight: 500, marginRight: 10 }}>Save</button>
         <button onClick={onCancel} style={{ fontSize: 12, color: 'var(--color-text-secondary)',
             background: 'none', border: 'none', cursor: 'pointer' }}>Cancel</button>

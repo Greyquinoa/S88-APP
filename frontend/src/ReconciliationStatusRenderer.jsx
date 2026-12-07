@@ -1,12 +1,12 @@
 import React from 'react';
 
 const statusConfig = {
-  OK: { label: 'OK', color: '#10B981', bg: '#D1FAE5', icon: 'ti-circle-check' },
-  IMPORTED_OK: { label: 'Imported', color: '#0EA5E9', bg: '#CFFAFE', icon: 'ti-circle-check' },
-  DUMMY: { label: 'Dummy', color: '#EF4444', bg: '#FEE2E2', icon: 'ti-alert-circle' },
-  DUMMY_ACCEPTED: { label: 'Accepted', color: '#F59E0B', bg: '#FEF3C7', icon: 'ti-circle-check' },
-  ERROR: { label: 'Error', color: '#8B5CF6', bg: '#F3E8FF', icon: 'ti-alert-triangle' },
-  PENDING: { label: 'Pending', color: '#6B7280', bg: '#F3F4F6', icon: 'ti-hourglass-2' },
+  OK: { label: 'OK', color: 'var(--sx-green-strong)', bg: 'var(--sx-green-bg)', icon: 'ti-circle-check' },
+  IMPORTED_OK: { label: 'Imported', color: 'var(--sx-petrol)', bg: 'var(--sx-petrol-bg)', icon: 'ti-circle-check' },
+  DUMMY: { label: 'Dummy', color: 'var(--sx-red)', bg: 'var(--sx-red-bg)', icon: 'ti-alert-circle' },
+  DUMMY_ACCEPTED: { label: 'Accepted', color: 'var(--sx-orange)', bg: 'var(--sx-yellow-bg)', icon: 'ti-circle-check' },
+  ERROR: { label: 'Error', color: 'var(--sx-purple)', bg: 'var(--sx-purple-bg)', icon: 'ti-alert-triangle' },
+  PENDING: { label: 'Pending', color: 'var(--sx-text-secondary)', bg: 'var(--sx-surface-2)', icon: 'ti-hourglass-2' },
 };
 
 export default function ReconciliationStatusRenderer({ reconData, instanceName }) {
@@ -15,7 +15,7 @@ export default function ReconciliationStatusRenderer({ reconData, instanceName }
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%',
-        color: '#9CA3AF', fontSize: 12
+        color: 'var(--sx-text-disabled)', fontSize: 12
       }}>
         —
       </div>
@@ -47,7 +47,7 @@ export default function ReconciliationStatusRenderer({ reconData, instanceName }
     >
       <span style={{
         display: 'inline-flex', alignItems: 'center', gap: 5,
-        padding: '2px 8px', borderRadius: 10, fontSize: 11, fontWeight: 600,
+        padding: '2px 8px', borderRadius: 4, fontSize: 11, fontWeight: 600,
         background: config.bg, color: config.color, whiteSpace: 'nowrap',
       }}>
         <i className={`ti ${config.icon}`} aria-hidden="true" style={{ fontSize: 13 }} />

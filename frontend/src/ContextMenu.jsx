@@ -31,7 +31,7 @@ export default function ContextMenu({ x, y, items, onClose }) {
         background: "var(--color-background-primary)",
         border: "0.5px solid var(--color-border-secondary)",
         borderRadius: "var(--border-radius-md)",
-        boxShadow: "0 8px 24px rgba(0,0,0,0.15)",
+        boxShadow: "0 8px 24px rgba(0, 0, 40, 0.15)",
         padding: "4px 0",
         fontSize: 13,
       }}>

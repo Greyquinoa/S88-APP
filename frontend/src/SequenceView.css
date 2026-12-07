@@ -1,41 +1,25 @@
 /* ── Sequence view (IEMT_SEQ) ────────────────────────────────────────────────
-   Built on the app's tokens (App.css). Light mode uses the app accent as-is.
-   The app keeps its dark-green accent in dark mode, which cannot glow, so the
-   view scopes a brighter teal to itself under prefers-color-scheme: dark —
-   no global tokens are touched. */
+   Built on the Siemens tokens (siemens-tokens.css); light/dark follows
+   html[data-ix-color-schema]. */
 
 .sqv {
-  --sqv-acc:    var(--color-accent);
-  --sqv-acc2:   #3f6fe0;
-  --sqv-glow:   rgba(6, 95, 70, 0.30);
-  --sqv-on-acc: #ffffff;
+  --sqv-acc:    var(--sx-petrol);
+  --sqv-acc2:   var(--sx-info);
+  --sqv-glow:   color-mix(in srgb, var(--sx-petrol) 30%, transparent);
+  --sqv-on-acc: var(--sx-canvas);
   --sqv-line:   var(--color-border-secondary);
   --sqv-mut:    var(--color-text-secondary);
   --sqv-tx:     var(--color-text-primary);
   --sqv-panel:  var(--color-background-primary);
-  --sqv-warn:   #b45309;
-  --sqv-warn-bg:#fffbeb;
-  --sqv-warn-bd:#fcd34d;
-  --sqv-err:    #b91c1c;
-  --sqv-err-bg: #fef2f2;
-  --sqv-err-bd: #fca5a5;
+  --sqv-warn:   var(--sx-orange-strong);
+  --sqv-warn-bg:var(--sx-orange-bg);
+  --sqv-warn-bd:var(--sx-orange-border);
+  --sqv-err:    var(--sx-red-strong);
+  --sqv-err-bg: var(--sx-red-bg);
+  --sqv-err-bd: var(--sx-red-border);
   --sqv-mono:   var(--font-mono);
   font-family: var(--font-sans);
   color: var(--sqv-tx);
-}
-@media (prefers-color-scheme: dark) {
-  .sqv {
-    --sqv-acc:    #25f0cf;
-    --sqv-acc2:   #6a95ff;
-    --sqv-glow:   rgba(37, 240, 207, 0.40);
-    --sqv-on-acc: #04120f;
-    --sqv-warn:   #fbbf24;
-    --sqv-warn-bg:rgba(251, 191, 36, 0.10);
-    --sqv-warn-bd:rgba(251, 191, 36, 0.45);
-    --sqv-err:    #f87171;
-    --sqv-err-bg: rgba(248, 113, 113, 0.10);
-    --sqv-err-bd: rgba(248, 113, 113, 0.45);
-  }
 }
 .sqv button { font: inherit; color: inherit; cursor: pointer; }
 .sqv :focus-visible { outline: 2px solid var(--sqv-acc2); outline-offset: 2px; }
@@ -68,18 +52,18 @@
 
 /* overview rows ----------------------------------------------------------- */
 .sqv-row { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; padding: 10px 8px; cursor: pointer;
-  border-bottom: 1px solid var(--sqv-line); border-radius: 8px; transition: .2s; }
+  border-bottom: 1px solid var(--sqv-line); border-radius: 4px; transition: .2s; }
 .sqv-row:last-child { border-bottom: 0; }
 .sqv-row:hover { background: rgba(106, 149, 255, .08); transform: translateX(4px); }
 .sqv-row-mode { width: 86px; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
 .sqv-row-tag { margin-left: auto; font-size: 11px; color: var(--sqv-mut); border: 1px solid var(--sqv-line);
-  border-radius: 6px; padding: 1px 8px; white-space: nowrap; }
+  border-radius: 4px; padding: 1px 8px; white-space: nowrap; }
 .sqv-chain { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .sqv-arr { color: var(--sqv-mut); transition: .3s; }
 .sqv-arr.on { color: var(--sqv-acc); text-shadow: 0 0 8px var(--sqv-glow); }
-.sqv-grp { display: flex; gap: 4px; padding: 3px; border-radius: 10px; }
+.sqv-grp { display: flex; gap: 4px; padding: 3px; border-radius: 4px; }
 .sqv-grp.par { border: 1px dashed var(--sqv-acc2); }
-.sqv-chip { min-width: 38px; padding: 3px 10px; text-align: center; white-space: nowrap; border-radius: 8px;
+.sqv-chip { min-width: 38px; padding: 3px 10px; text-align: center; white-space: nowrap; border-radius: 4px;
   border: 1px solid var(--sqv-line); color: var(--sqv-mut); font: 600 12px/1.4 var(--sqv-mono); transition: .35s; }
 .sqv-chip.act { color: var(--sqv-on-acc); background: var(--sqv-acc); border-color: var(--sqv-acc);
   box-shadow: 0 0 16px var(--sqv-glow); transform: scale(1.12); }
@@ -89,7 +73,7 @@
 
 /* detail: step rail ------------------------------------------------------- */
 .sqv-rail { display: flex; align-items: center; overflow-x: auto; padding: 8px 2px 16px; }
-.sqv-step { display: flex; flex-direction: column; gap: 8px; min-width: 150px; padding: 10px; border-radius: 14px;
+.sqv-step { display: flex; flex-direction: column; gap: 8px; min-width: 150px; padding: 10px; border-radius: 4px;
   border: 1px solid var(--sqv-line); transition: .4s; }
 .sqv-step.act { border-color: var(--sqv-acc); box-shadow: 0 0 26px var(--sqv-glow); }
 .sqv-sl { padding: 0; background: none; border: 0; text-align: center; font-size: 11px; letter-spacing: .14em;
@@ -104,7 +88,7 @@
 /* valve card -------------------------------------------------------------- */
 .sqv-vc { position: relative; display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center;
   text-align: left; padding: 8px 12px; background: transparent; color: var(--sqv-mut);
-  border: 1px solid var(--sqv-line); border-radius: 12px; transition: .35s; }
+  border: 1px solid var(--sqv-line); border-radius: 4px; transition: .35s; }
 .sqv-vc:hover { border-color: var(--sqv-acc2); }
 .sqv-vc svg { grid-row: span 2; width: 30px; height: 30px; }
 .sqv-gate { transform-box: fill-box; transform-origin: center; transition: transform .6s; }
@@ -113,7 +97,7 @@
 .sqv-vc em { grid-column: 1 / 3; margin-top: 6px; font: normal 600 10px/1 var(--font-sans); letter-spacing: .12em; }
 .sqv-vc.act { color: var(--sqv-acc); border-color: var(--sqv-acc); animation: sqv-breathe .8s infinite; }
 .sqv-vc.act .sqv-gate, .sqv-vc.done .sqv-gate { transform: rotate(90deg); }
-.sqv-vc.done { color: var(--sqv-acc); border-color: var(--sqv-acc); background: rgba(37, 240, 207, .06); }
+.sqv-vc.done { color: var(--sqv-acc); border-color: var(--sqv-acc); background: color-mix(in srgb, var(--sx-petrol) 6%, transparent); }
 .sqv-vc.warn { border-color: var(--sqv-warn-bd); }
 @keyframes sqv-breathe { 50% { box-shadow: 0 0 22px var(--sqv-glow); } }
 .sqv-badge { position: absolute; top: -7px; right: -7px; display: inline-flex; align-items: center; justify-content: center;
@@ -125,7 +109,7 @@
 .sqv-sum { margin: 2px 0 12px; font-size: 15px; }
 .sqv-note { margin: 6px 0 0; font-size: 12px; color: var(--sqv-mut); }
 .sqv-data { display: flex; flex-wrap: wrap; gap: 6px; font: 11px var(--sqv-mono); color: var(--sqv-mut); }
-.sqv-data span { padding: 2px 8px; border: 1px solid var(--sqv-line); border-radius: 6px; transition: .2s; }
+.sqv-data span { padding: 2px 8px; border: 1px solid var(--sqv-line); border-radius: 4px; transition: .2s; }
 .sqv-data span.hl { color: var(--sqv-tx); }
 .sqv-issue { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; padding: 4px 8px; font-size: 11px;
   color: var(--sqv-warn); background: var(--sqv-warn-bg); border: 1px solid var(--sqv-warn-bd); border-radius: var(--border-radius-md); }

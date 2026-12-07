@@ -31,7 +31,7 @@ function StepNode({ data }) {
   const isStart = kind === 'start';
   const isEnd = kind === 'end';
   const hasActions = raw?.actions && raw.actions.length > 0;
-  const bgColor = isEnd ? '#FFFFFF' : (hasActions ? '#D9D9D9' : '#FFFFFF');
+  const bgColor = isEnd ? 'var(--sx-surface)' : (hasActions ? 'var(--sx-border)' : 'var(--sx-surface)');
   // `highlighted` (jump-navigation target) and `selected` (currently open in
   // the side panel) share the same blue treatment — they're mutually
   // exclusive in practice, since opening the side panel clears any pending
@@ -42,9 +42,9 @@ function StepNode({ data }) {
     <div style={{
       width: STEP_W, height: STEP_H, display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: bgColor,
-      border: isStart ? '2.5px solid #1a1a1a' : (isMarked ? '2.5px solid #2563EB' : '1px solid #6b6b6b'),
-      boxShadow: isMarked ? '0 0 0 3px rgba(37,99,235,0.2)' : 'none',
-      borderRadius: 4, fontSize: 13, fontWeight: isStart ? 600 : 500, color: '#1a1a1a',
+      border: isStart ? '2.5px solid var(--sx-text)' : (isMarked ? '2.5px solid var(--sx-petrol)' : '1px solid var(--sx-text-secondary)'),
+      boxShadow: isMarked ? '0 0 0 3px color-mix(in srgb, var(--sx-petrol) 20%, transparent)' : 'none',
+      borderRadius: 4, fontSize: 13, fontWeight: isStart ? 600 : 500, color: 'var(--sx-text)',
       boxSizing: 'border-box', position: 'relative',
     }}>
       {/* Every handle carries an explicit id once a node has more than one of
@@ -68,16 +68,16 @@ function StepNode({ data }) {
 function TransitionNode({ data }) {
   const { raw, selected } = data;
   const hasCondition = raw?.condition;
-  const bgColor = hasCondition ? '#D9D9D9' : '#FFFFFF';
+  const bgColor = hasCondition ? 'var(--sx-border)' : 'var(--sx-surface)';
 
   return (
     <div style={{
       width: TRANS_W, height: TRANS_H, display: 'flex', alignItems: 'center', justifyContent: 'center',
       background: bgColor,
-      border: selected ? '2.5px solid #2563EB' : '1px solid #6b6b6b',
-      boxShadow: selected ? '0 0 0 3px rgba(37,99,235,0.2)' : 'none',
+      border: selected ? '2.5px solid var(--sx-petrol)' : '1px solid var(--sx-text-secondary)',
+      boxShadow: selected ? '0 0 0 3px color-mix(in srgb, var(--sx-petrol) 20%, transparent)' : 'none',
       borderRadius: 3,
-      fontSize: 11, fontWeight: 500, color: '#1a1a1a', boxSizing: 'border-box', position: 'relative',
+      fontSize: 11, fontWeight: 500, color: 'var(--sx-text)', boxSizing: 'border-box', position: 'relative',
     }}>
       <Handle type="target" position={Position.Top} id="top" style={{ visibility: 'hidden' }} />
       {data.name}
@@ -97,7 +97,7 @@ function TransitionNode({ data }) {
 function CommentNode({ data }) {
   return (
     <div style={{
-      fontSize: 12, color: '#2563EB', maxWidth: 220, whiteSpace: 'normal',
+      fontSize: 12, color: 'var(--sx-petrol)', maxWidth: 220, whiteSpace: 'normal',
       display: 'flex', alignItems: 'center', height: STEP_H,
     }}>
       {data.text}
@@ -116,8 +116,8 @@ function BarNode({ data }) {
   const { width, double, branchOffsets } = data;
   return (
     <div style={{ width, height: BAR_HEIGHT, position: 'relative' }}>
-      <div style={{ position: 'absolute', top: double ? 0 : 4, left: 0, right: 0, height: 2, background: '#1a1a1a' }} />
-      {double && <div style={{ position: 'absolute', top: 7, left: 0, right: 0, height: 2, background: '#1a1a1a' }} />}
+      <div style={{ position: 'absolute', top: double ? 0 : 4, left: 0, right: 0, height: 2, background: 'var(--sx-inverse-bg)' }} />
+      {double && <div style={{ position: 'absolute', top: 7, left: 0, right: 0, height: 2, background: 'var(--sx-inverse-bg)' }} />}
       <Handle type="target" position={Position.Top} id="main" style={{ left: width / 2, visibility: 'hidden' }} />
       <Handle type="source" position={Position.Bottom} id="main" style={{ left: width / 2, visibility: 'hidden' }} />
       {branchOffsets.map((x, i) => (
@@ -142,9 +142,9 @@ function JumpTargetNode({ data }) {
       title={reachable ? 'Jump to this step' : `Target not found in this phase's chains`}
       style={{
         padding: '5px 10px', borderRadius: 4, fontSize: 11, fontWeight: 500,
-        border: `1px solid ${reachable ? '#2563EB' : 'rgba(28,27,25,0.25)'}`,
-        color: reachable ? '#2563EB' : 'var(--color-text-secondary)',
-        background: '#FFFFFF', cursor: reachable ? 'pointer' : 'default',
+        border: `1px solid ${reachable ? 'var(--sx-petrol)' : 'rgb(var(--sx-ink) / 0.25)'}`,
+        color: reachable ? 'var(--sx-petrol)' : 'var(--color-text-secondary)',
+        background: 'var(--sx-surface)', cursor: reachable ? 'pointer' : 'default',
         display: 'flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
       }}
     >
@@ -159,7 +159,7 @@ function UnknownNode({ data }) {
   return (
     <div style={{
       padding: '6px 10px', borderRadius: 4, fontSize: 11, fontWeight: 500,
-      border: '1.5px dashed #B45309', color: '#B45309', background: '#FFFBEB',
+      border: '1.5px dashed var(--sx-orange-strong)', color: 'var(--sx-orange-strong)', background: 'var(--sx-surface-2)',
       display: 'flex', alignItems: 'center', gap: 6,
     }}>
       <span>⚠</span>Unsupported: {data.tagName}
@@ -209,7 +209,7 @@ function JumpTeeEdge({ id, sourceX, sourceY, targetX, targetY, data, markerEnd, 
 
 const EDGE_TYPES = { sfcLoopBack: LoopBackEdge, sfcSingleCorner: SingleCornerEdge, sfcJumpTee: JumpTeeEdge };
 
-const STRAIGHT_EDGE_STYLE = { stroke: '#6b6b6b', strokeWidth: 1.5 };
+const STRAIGHT_EDGE_STYLE = { stroke: 'var(--sx-text-secondary)', strokeWidth: 1.5 };
 
 function straightEdge(sourceId, targetId, sourceHandle, targetHandle) {
   return {
@@ -631,7 +631,7 @@ function layoutLoop(node, onJumpNavigate, highlightId) {
         target: bodyBlock.entryId,
         targetHandle: 'right',
         type: 'sfcLoopBack',
-        markerEnd: { type: MarkerType.ArrowClosed, color: '#6b6b6b' },
+        markerEnd: { type: MarkerType.ArrowClosed, color: 'var(--sx-text-secondary)' },
         style: STRAIGHT_EDGE_STYLE,
       });
     }
@@ -697,7 +697,7 @@ function ChainCanvas({ chain, allChainNames, onSelectNode, onJumpNavigate, highl
       }}
       proOptions={{ hideAttribution: true }}
     >
-      <Background gap={16} size={1} color="#eee" />
+      <Background gap={16} size={1} color="var(--sx-on-color-muted)" />
       <Controls showInteractive={false} />
     </ReactFlow>
   );
@@ -737,8 +737,8 @@ function SidePanel({ node, onClose, width, onResize, containerWidth }) {
   return (
     <div ref={panelRef} style={{
       position: 'absolute', top: 0, right: 0, bottom: 0, width,
-      background: '#FFFFFF', borderLeft: '1px solid rgba(28,27,25,0.1)',
-      boxShadow: '-8px 0 24px -12px rgba(0,0,0,0.15)', padding: 16, overflowY: 'auto', zIndex: 10,
+      background: 'var(--sx-surface)', borderLeft: '1px solid rgb(var(--sx-ink) / 0.1)',
+      boxShadow: '-8px 0 24px -12px rgba(0, 0, 40, 0.15)', padding: 16, overflowY: 'auto', zIndex: 10,
     }}>
       <div
         onMouseDown={handleResizeStart}
@@ -746,7 +746,7 @@ function SidePanel({ node, onClose, width, onResize, containerWidth }) {
           position: 'absolute', left: '-3px', top: 0, bottom: 0, width: 6,
           cursor: 'col-resize', background: 'transparent', zIndex: 20,
         }}
-        onMouseEnter={(e) => e.target.style.background = 'rgba(37, 99, 235, 0.3)'}
+        onMouseEnter={(e) => e.target.style.background = 'color-mix(in srgb, var(--sx-petrol) 30%, transparent)'}
         onMouseLeave={(e) => e.target.style.background = 'transparent'}
       />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
@@ -754,7 +754,7 @@ function SidePanel({ node, onClose, width, onResize, containerWidth }) {
         <button onClick={onClose} style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 16 }}>×</button>
       </div>
       {node.comment && (
-        <div style={{ fontSize: 12, color: '#2563EB', marginBottom: 12 }}>{node.comment}</div>
+        <div style={{ fontSize: 12, color: 'var(--sx-petrol)', marginBottom: 12 }}>{node.comment}</div>
       )}
 
       {node.type === 'step' && (
@@ -807,10 +807,10 @@ function SidePanel({ node, onClose, width, onResize, containerWidth }) {
 function ActionTable({ action, columnLabel = 'Action', defaultExpanded = false }) {
   const [expanded, setExpanded] = useState(defaultExpanded);
   return (
-    <div style={{ marginBottom: 8, border: '1px solid rgba(28,27,25,0.1)', borderRadius: 6, overflow: 'hidden' }}>
+    <div style={{ marginBottom: 8, border: '1px solid rgb(var(--sx-ink) / 0.1)', borderRadius: 4, overflow: 'hidden' }}>
       <button onClick={() => setExpanded(e => !e)} style={{
         width: '100%', display: 'flex', alignItems: 'center', gap: 6, padding: '6px 8px',
-        fontSize: 12, fontWeight: 500, background: '#FBF8F0', border: 'none', cursor: 'pointer',
+        fontSize: 12, fontWeight: 500, background: 'var(--sx-surface-2)', border: 'none', cursor: 'pointer',
         textAlign: 'left', color: 'var(--color-text-primary)',
       }}>
         <span style={{
@@ -824,7 +824,7 @@ function ActionTable({ action, columnLabel = 'Action', defaultExpanded = false }
           <div style={{
             display: 'grid', gridTemplateColumns: '1.4fr 1fr 1.2fr', fontSize: 10, fontWeight: 600,
             textTransform: 'uppercase', color: 'var(--color-text-secondary)', padding: '4px 8px',
-            borderTop: '1px solid rgba(28,27,25,0.06)',
+            borderTop: '1px solid rgb(var(--sx-ink) / 0.06)',
           }}>
             <span>{columnLabel}</span><span>Data type</span><span>Interconnection</span>
           </div>
@@ -845,14 +845,14 @@ function ActionBlockRows({ block, depth }) {
     <>
       <div style={{
         padding: `2px 8px 2px ${indent}px`, fontSize: 11, color: 'var(--color-text-secondary)',
-        borderTop: '1px solid rgba(28,27,25,0.04)',
+        borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
       }}>
         {block.label}
       </div>
       {block.params.map((p, i) => (
         <div key={`p${i}`} style={{
           display: 'grid', gridTemplateColumns: '1.4fr 1fr 1.2fr', fontSize: 11,
-          padding: `3px 8px 3px ${indent + 8}px`, borderTop: '1px solid rgba(28,27,25,0.04)',
+          padding: `3px 8px 3px ${indent + 8}px`, borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
         }}>
           <span>{p.name}</span>
           <span style={{ color: 'var(--color-text-secondary)' }}>{p.dataType}</span>
@@ -863,7 +863,7 @@ function ActionBlockRows({ block, depth }) {
         <div key={`c${i}`}>
           <div style={{
             padding: `2px 8px 2px ${indent + 8}px`, fontSize: 11, fontStyle: 'italic',
-            color: 'var(--color-text-secondary)', borderTop: '1px solid rgba(28,27,25,0.04)',
+            color: 'var(--color-text-secondary)', borderTop: '1px solid rgb(var(--sx-ink) / 0.04)',
           }}>
             {c.role}
           </div>
@@ -918,12 +918,12 @@ export default function SfcCanvas({ chains }) {
 
   return (
     <div ref={containerRef} style={{ position: 'relative', height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ display: 'flex', gap: 6, padding: '8px 12px', borderBottom: '1px solid rgba(28,27,25,0.08)', flexShrink: 0, alignItems: 'center' }}>
+      <div style={{ display: 'flex', gap: 6, padding: '8px 12px', borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)', flexShrink: 0, alignItems: 'center' }}>
         {chains.map((c, i) => (
           <button key={i} onClick={() => { setChainIdx(i); setSelectedNode(null); setHighlightId(null); }}
             style={{
-              padding: '5px 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer',
-              border: i === chainIdx ? 'none' : '1px solid rgba(28,27,25,0.15)',
+              padding: '5px 12px', borderRadius: 4, fontSize: 12, cursor: 'pointer',
+              border: i === chainIdx ? 'none' : '1px solid rgb(var(--sx-ink) / 0.15)',
               background: i === chainIdx ? 'var(--color-accent)' : 'transparent',
               color: i === chainIdx ? 'white' : 'var(--color-text-primary)',
             }}>
@@ -933,8 +933,8 @@ export default function SfcCanvas({ chains }) {
         {chain?.actions?.length > 0 && (
           <button onClick={() => setShowSequencerModal(true)}
             style={{
-              marginLeft: 'auto', padding: '5px 12px', borderRadius: 6, fontSize: 12, cursor: 'pointer',
-              border: '1px solid rgba(28,27,25,0.15)', background: 'transparent', color: 'var(--color-text-primary)',
+              marginLeft: 'auto', padding: '5px 12px', borderRadius: 4, fontSize: 12, cursor: 'pointer',
+              border: '1px solid rgb(var(--sx-ink) / 0.15)', background: 'transparent', color: 'var(--color-text-primary)',
             }}>
             Sequencer properties ({chain.actions.length})
           </button>

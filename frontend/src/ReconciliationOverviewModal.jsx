@@ -154,7 +154,7 @@ export default function ReconciliationOverviewModal({ projectId, instances: init
       left: 0,
       right: 0,
       bottom: 0,
-      background: 'rgba(0, 0, 0, 0.5)',
+      background: 'rgba(0, 0, 40, 0.5)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -162,9 +162,9 @@ export default function ReconciliationOverviewModal({ projectId, instances: init
       padding: '20px',
     }}>
       <div style={{
-        background: 'white',
-        borderRadius: '8px',
-        boxShadow: '0 10px 40px rgba(0, 0, 0, 0.2)',
+        background: 'var(--sx-surface)',
+        borderRadius: '4px',
+        boxShadow: '0 10px 40px rgba(0, 0, 40, 0.2)',
         width: '100%',
         maxWidth: '1200px',
         maxHeight: '90vh',

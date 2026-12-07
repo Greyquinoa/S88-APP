@@ -34,7 +34,7 @@ export default function InstanceConflictModal({ conflicts, onResolve, onCancel }
     <div style={{
       position: 'fixed',
       inset: 0,
-      backgroundColor: 'rgba(0, 0, 0, 0.4)',
+      backgroundColor: 'rgba(0, 0, 40, 0.4)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
@@ -42,8 +42,8 @@ export default function InstanceConflictModal({ conflicts, onResolve, onCancel }
     }}>
       <div style={{
         backgroundColor: 'var(--color-bg-primary, #fff)',
-        borderRadius: '8px',
-        boxShadow: '0 20px 60px rgba(0, 0, 0, 0.3)',
+        borderRadius: '4px',
+        boxShadow: '0 20px 60px rgba(0, 0, 40, 0.3)',
         maxHeight: '80vh',
         width: '100%',
         maxWidth: '600px',
@@ -53,7 +53,7 @@ export default function InstanceConflictModal({ conflicts, onResolve, onCancel }
       }}>
         <div style={{
           padding: '24px',
-          borderBottom: '1px solid var(--color-border-tertiary, #e0e0e0)',
+          borderBottom: '1px solid var(--color-border-tertiary, var(--sx-border))',
           flexShrink: 0,
         }}>
           <h2 style={{ margin: '0 0 8px', fontSize: '18px', fontWeight: 600 }}>
@@ -91,7 +91,7 @@ export default function InstanceConflictModal({ conflicts, onResolve, onCancel }
           display: 'flex',
           gap: '8px',
           padding: '16px',
-          borderTop: '1px solid var(--color-border-tertiary, #e0e0e0)',
+          borderTop: '1px solid var(--color-border-tertiary, var(--sx-border))',
           flexShrink: 0,
           justifyContent: 'flex-end',
         }}>
@@ -112,8 +112,8 @@ function ConflictRow({ conflict, selected, onChange }) {
     <div style={{
       padding: '12px',
       marginBottom: '8px',
-      backgroundColor: 'var(--color-bg-secondary, #f5f5f5)',
-      borderRadius: '6px',
+      backgroundColor: 'var(--color-bg-secondary, var(--sx-surface-2))',
+      borderRadius: '4px',
       border: '1px solid var(--color-border-secondary, #ddd)',
     }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -146,8 +146,8 @@ function ConflictRow({ conflict, selected, onChange }) {
             cursor: 'pointer',
             userSelect: 'none',
             borderRadius: '4px',
-            backgroundColor: selected === option.value ? 'var(--color-bg-selected, #e3f2fd)' : 'transparent',
-            border: `1px solid ${selected === option.value ? 'var(--color-border-focus, #2196f3)' : 'transparent'}`,
+            backgroundColor: selected === option.value ? 'var(--color-bg-selected, var(--sx-petrol-bg))' : 'transparent',
+            border: `1px solid ${selected === option.value ? 'var(--color-border-focus, var(--sx-petrol))' : 'transparent'}`,
           }} title={option.title}>
             <input
               type="radio"

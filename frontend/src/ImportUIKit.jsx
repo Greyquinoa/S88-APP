@@ -14,7 +14,6 @@ const glassRadioCss = `
   background: rgba(255, 255, 255, 0);
   padding: 0;
   border: 0px solid rgb(255, 255, 255, 0);
-  backdrop-filter: blur(16px);
   overflow-x: hidden;
   gap: 0;
 }
@@ -23,18 +22,22 @@ const glassRadioCss = `
   display: none;
 }
 
+/* Rows mirror .sidebar-nav-item in App.css (main sidebar) so every list in the
+   app reads the same: same font, weight, colours and selection band. */
 .glass-radio-group-vertical label {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.5rem 1rem;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-sans);
   font-weight: 500;
-  font-size: 0.9rem;
-  color: #1a1a1a;
+  font-size: 12px;
+  color: var(--sx-text-2);
   cursor: pointer;
   z-index: 2;
-  transition: color 0.4s ease-in-out;
+  transition: background-color 0.12s ease, color 0.12s ease;
   overflow: hidden;
   box-sizing: border-box;
   /* Rows must never shrink: in a column flex container an overflowing list
@@ -50,14 +53,14 @@ const glassRadioCss = `
   justify-content: center;
   overflow: hidden;
   min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* Rendered before the rows so it paints beneath them; the rows are transparent
    and sit at a higher z-index. Only 'transform' animates, so the slide is
    compositor-driven and stays smooth. */
-/* Spans the sidebar edge to edge with a shiny glass effect. The layered
-   shadows create depth (inset highlight at top, shadow at bottom), and the
-   gradient overlay simulates refracted light. */
+/* Flat Siemens selection band: petrol tint with a 2px petrol indicator. */
 .glass-glider-vertical {
   position: absolute;
   left: 0;
@@ -67,48 +70,34 @@ const glassRadioCss = `
   pointer-events: none;
   flex: none;
   border-radius: 0;
-  transition: transform 0.4s cubic-bezier(0.5, 1.6, 0.4, 1);
-  background: linear-gradient(135deg, #3a3a3a, #555555);
-  box-shadow:
-    inset 0 0.2rem 0.6rem rgba(255, 255, 255, 0.25),
-    inset 0 -0.1rem 0.3rem rgba(0, 0, 0, 0.5),
-    inset 0 -0.3rem 0.6rem rgba(255, 255, 255, 0.3),
-    0 2rem 2rem rgba(0, 0, 0, 0.2);
+  /* No slide: selection jumps instantly, like the main sidebar. */
+  transition: none;
+  background: var(--sx-petrol-bg);
+  box-shadow: inset 2px 0 0 var(--sx-petrol);
   overflow: hidden;
 }
 
-/* Pseudo-element for the glossy highlight overlay. */
-.glass-glider-vertical::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 50%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.2) 0%,
-    rgba(255, 255, 255, 0.05) 40%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-/* Selected row sits on the dark band, so its text inverts to white. */
+/* Selected row sits on the petrol tint. */
 .glass-radio-group-vertical input:checked + label {
-  color: #FFFFFF;
-  font-weight: 600;
+  color: var(--sx-petrol-strong);
+  font-weight: 500;   /* selection shown by colour + band, not bold */
 }
 .glass-radio-group-vertical input:checked + label .io-import-icon-delete {
-  color: #FFFFFF !important;
+  color: var(--sx-petrol-strong) !important;
 }
 .glass-radio-group-vertical input:checked + label .io-import-icon-delete:hover {
-  color: #FF4444 !important;
+  color: var(--sx-red) !important;
 }
 
 /* Unselected rows stay dark-on-light and lift slightly on hover. */
+.glass-radio-group-vertical input:checked + label .glass-sub-text {
+  color: var(--sx-petrol-strong) !important;
+  opacity: 0.8;
+}
+
 .glass-radio-group-vertical input:not(:checked) + label:hover {
-  background: rgba(28, 27, 25, 0.05);
+  background: var(--sx-surface-3);
+  color: var(--sx-text);
 }
 `;
 
@@ -144,10 +133,10 @@ export function Btn({ onClick, primary, danger, disabled, children, style, green
         borderRadius: 'var(--border-radius-md)',
         fontSize: 13,
         fontWeight: filled ? 500 : 400,
-        border: danger ? '0.5px solid #FCA5A5' : filled ? 'none' : '0.5px solid var(--color-border-secondary)',
+        border: danger ? '0.5px solid var(--sx-red-border)' : filled ? 'none' : '0.5px solid var(--color-border-secondary)',
         cursor: disabled ? 'not-allowed' : 'pointer',
-        background: danger ? '#FEE2E2' : filled ? 'var(--color-accent)' : 'transparent',
-        color: danger ? '#991B1B' : filled ? 'white' : 'var(--color-text-primary)',
+        background: danger ? 'var(--sx-red-bg)' : filled ? 'var(--color-accent)' : 'transparent',
+        color: danger ? 'var(--sx-red-strong)' : filled ? 'white' : 'var(--color-text-primary)',
         opacity: disabled ? 0.45 : 1,
         display: 'inline-flex',
         alignItems: 'center',
@@ -189,47 +178,47 @@ export function PanelHeading({ title, subtitle }) {
 
 // Bordered card that hosts a list or an editor — matches Projects panel style.
 export const panelSx = {
-  border: '1px solid rgba(28,27,25,0.08)',
-  borderRadius: '22px',
+  border: '1px solid rgb(var(--sx-ink) / 0.08)',
+  borderRadius: '4px',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
   minHeight: 0,
-  background: '#FFFFFF',
-  boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)',
+  background: 'var(--sx-surface)',
+  boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)',
 };
 
-// Glass morphism panels for sidebar lists (Imports, Column Map configs)
+// Sidebar-list panel (Imports, Column Map configs). Same flat surface and
+// hairline border as the main app sidebar (.sidebar-panel-expanded).
+// Name kept for existing call sites.
 export const glassPanelSx = {
-  border: '1px solid rgba(255,255,255,0.3)',
-  borderRadius: '16px',
+  border: '1px solid var(--sx-border)',
+  borderRadius: '4px',
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
   minHeight: 0,
-  background: 'rgba(255,255,255,0.18)',
-  backdropFilter: 'blur(16px)',
-  boxShadow: '0 8px 32px 0 rgba(0,0,0,0.1)',
+  background: 'var(--sx-surface)',
 };
 
 // Header strip inside a panel (list toolbars, table heads).
 export const panelHeaderSx = {
   padding: '12px 16px',
-  borderBottom: '1px solid rgba(28,27,25,0.08)',
-  background: '#FBF8F0',
+  borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+  background: 'var(--sx-surface-2)',
   flexShrink: 0,
 };
 
-// Glass panel header
+// Toolbar strip at the top of a sidebar-list panel.
 export const glassPanelHeaderSx = {
-  padding: '12px 16px',
-  borderBottom: '1px solid rgba(255,255,255,0.25)',
-  background: 'rgba(255,255,255,0.12)',
+  padding: '12px',
+  borderBottom: '1px solid var(--sx-border)',
+  background: 'var(--sx-surface)',
   flexShrink: 0,
 };
 
 // Selected row tint used across every Library list.
-export const ROW_SELECTED_BG = '#EEEDFE';
+export const ROW_SELECTED_BG = 'var(--sx-surface-2)';
 
 // Empty-state box — dashed outline, centred muted text.
 export function EmptyState({ children, dashed = true, style }) {
@@ -249,10 +238,10 @@ export function EmptyState({ children, dashed = true, style }) {
 // Tinted status callout, matching the Library's "Library loaded ✓" banner
 // (solid tint + hairline border of the same hue, not a heavy left rule).
 export const CALLOUT_TONES = {
-  info:    { bg: '#E6F1FB', border: '#B9D4EE', fg: '#0C447C' },
-  success: { bg: '#DCFCE7', border: '#86EFAC', fg: '#166534' },
-  warning: { bg: '#FEF3C7', border: '#FCD34D', fg: '#92400E' },
-  danger:  { bg: '#FEE2E2', border: '#FCA5A5', fg: '#991B1B' },
+  info:    { bg: 'var(--sx-petrol-bg)', border: 'var(--sx-petrol-border)', fg: 'var(--sx-petrol-strong)' },
+  success: { bg: 'var(--sx-green-bg)', border: 'var(--sx-green-border)', fg: 'var(--sx-green-strong)' },
+  warning: { bg: 'var(--sx-yellow-bg)', border: 'var(--sx-yellow)', fg: 'var(--sx-orange-strong)' },
+  danger:  { bg: 'var(--sx-red-bg)', border: 'var(--sx-red-border)', fg: 'var(--sx-red-strong)' },
 };
 
 export function Callout({ tone = 'info', children, style }) {
@@ -285,16 +274,16 @@ export function StatTile({ label, value }) {
 
 export function Tag({ text, color }) {
   const colors = {
-    green:  { bg: '#ECFDF5', fg: '#065F46' },
-    red:    { bg: '#FEE2E2', fg: '#991B1B' },
-    yellow: { bg: '#FEF3C7', fg: '#92400E' },
-    blue:   { bg: '#E6F1FB', fg: '#0C447C' },
+    green:  { bg: 'var(--sx-surface-2)', fg: 'var(--sx-green-strong)' },
+    red:    { bg: 'var(--sx-red-bg)', fg: 'var(--sx-red-strong)' },
+    yellow: { bg: 'var(--sx-yellow-bg)', fg: 'var(--sx-orange-strong)' },
+    blue:   { bg: 'var(--sx-petrol-bg)', fg: 'var(--sx-petrol-strong)' },
     gray:   { bg: 'var(--color-background-secondary)', fg: 'var(--color-text-secondary)' },
-    purple: { bg: '#F3E8FF', fg: '#6B21A8' },
+    purple: { bg: 'var(--sx-purple-bg)', fg: 'var(--sx-purple-strong)' },
   };
   const c = colors[color] || colors.gray;
   return (
-    <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 8, fontWeight: 600,
+    <span style={{ fontSize: 10, padding: '1px 7px', borderRadius: 4, fontWeight: 600,
       background: c.bg, color: c.fg, whiteSpace: 'nowrap' }}>{text}</span>
   );
 }
@@ -322,19 +311,19 @@ export const textInputSx = { ...inputSx, fontFamily: 'var(--font-sans)', fontSiz
 export const eyebrowLabelSx = {
   display: 'block', marginBottom: 4,
   fontFamily: "'Inter', sans-serif", fontWeight: 600, fontSize: 11.5,
-  letterSpacing: '0.02em', textTransform: 'uppercase', color: '#6B6862',
+  letterSpacing: '0.02em', textTransform: 'uppercase', color: 'var(--sx-text-secondary)',
 };
 
 // Toggle switch — same geometry and colour as BlockRow's switch in App.jsx.
 export function Switch({ checked, onChange }) {
   return (
     <div onClick={() => onChange(!checked)}
-      style={{ width: 34, height: 18, borderRadius: 9, cursor: 'pointer', flexShrink: 0,
-        background: checked ? '#10B981' : 'var(--color-border-secondary)',
+      style={{ width: 34, height: 18, borderRadius: 4, cursor: 'pointer', flexShrink: 0,
+        background: checked ? 'var(--sx-green-fill)' : 'var(--color-border-secondary)',
         position: 'relative', transition: 'background 0.15s' }}>
       <div style={{
         position: 'absolute', top: 2, left: checked ? 18 : 2,
-        width: 14, height: 14, borderRadius: '50%', background: 'white',
+        width: 14, height: 14, borderRadius: '50%', background: 'var(--sx-surface)',
         transition: 'left 0.15s',
       }} />
     </div>

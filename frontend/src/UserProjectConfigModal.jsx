@@ -87,25 +87,25 @@ export default function UserProjectConfigModal({
       left: 0,
       right: 0,
       bottom: 0,
-      background: "rgba(0,0,0,0.5)",
+      background: "rgba(0, 0, 40, 0.5)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
       zIndex: 1000,
     }}>
       <div style={{
-        background: "white",
-        borderRadius: "12px",
+        background: "var(--sx-surface)",
+        borderRadius: "4px",
         padding: "24px",
         maxWidth: "600px",
         width: "90%",
         maxHeight: "90vh",
         overflow: "auto",
-        boxShadow: "0 20px 60px rgba(0,0,0,0.3)",
+        boxShadow: "0 20px 60px rgba(0, 0, 40, 0.3)",
       }}>
         {!showWarning ? (
           <>
-            <h2 style={{ margin: "0 0 16px 0", fontSize: 18, fontWeight: 600, color: "#1C1B19" }}>
+            <h2 style={{ margin: "0 0 16px 0", fontSize: 18, fontWeight: 600, color: "var(--sx-text)" }}>
               Upload PCS7 Config for {userProjectName}
             </h2>
 
@@ -128,15 +128,15 @@ export default function UserProjectConfigModal({
                   padding: "8px 16px",
                   fontSize: 13,
                   fontWeight: 500,
-                  background: parsing || saving ? "#E5E3E0" : "#1C1B19",
-                  color: parsing || saving ? "#999" : "white",
+                  background: parsing || saving ? "var(--sx-border)" : "var(--sx-inverse-bg)",
+                  color: parsing || saving ? "var(--sx-text-disabled)" : "white",
                   border: "none",
-                  borderRadius: "6px",
+                  borderRadius: "4px",
                   cursor: parsing || saving ? "default" : "pointer",
                   transition: "background 0.2s ease",
                 }}
                 onMouseEnter={e => !parsing && !saving && (e.target.style.background = "#333")}
-                onMouseLeave={e => !parsing && !saving && (e.target.style.background = "#1C1B19")}
+                onMouseLeave={e => !parsing && !saving && (e.target.style.background = "var(--sx-text)")}
               >
                 <i className="ti ti-upload" style={{ marginRight: 6 }} />
                 {parsing ? "Parsing…" : saving ? "Saving…" : "Select File"}
@@ -146,11 +146,11 @@ export default function UserProjectConfigModal({
             {parseError && (
               <div style={{
                 padding: "12px",
-                background: "#FEE2E2",
-                border: "1px solid #FECACA",
-                borderRadius: "6px",
+                background: "var(--sx-red-bg)",
+                border: "1px solid var(--sx-red-bg)",
+                borderRadius: "4px",
                 fontSize: 12,
-                color: "#991B1B",
+                color: "var(--sx-red-strong)",
                 marginBottom: 16,
               }}>
                 {parseError}
@@ -160,7 +160,7 @@ export default function UserProjectConfigModal({
             {config && (
               <div style={{
                 border: "0.5px solid var(--color-border-secondary)",
-                borderRadius: "8px",
+                borderRadius: "4px",
                 overflow: "hidden",
                 marginBottom: 16,
               }}>
@@ -207,7 +207,7 @@ export default function UserProjectConfigModal({
                   fontSize: 13,
                   background: "var(--color-background-secondary)",
                   border: "1px solid var(--color-border-secondary)",
-                  borderRadius: "6px",
+                  borderRadius: "4px",
                   cursor: "pointer",
                   transition: "background 0.2s ease",
                 }}
@@ -220,11 +220,11 @@ export default function UserProjectConfigModal({
           </>
         ) : (
           <>
-            <h2 style={{ margin: "0 0 16px 0", fontSize: 18, fontWeight: 600, color: "#DC2626" }}>
+            <h2 style={{ margin: "0 0 16px 0", fontSize: 18, fontWeight: 600, color: "var(--sx-red)" }}>
               Project Name Mismatch
             </h2>
 
-            <div style={{ marginBottom: 20, fontSize: 13, color: "#333" }}>
+            <div style={{ marginBottom: 20, fontSize: 13, color: "var(--sx-text-2)" }}>
               <p style={{ margin: "0 0 8px 0" }}>
                 The XML file contains <strong>Project Name: {extractedName}</strong>
               </p>
@@ -245,7 +245,7 @@ export default function UserProjectConfigModal({
                   fontSize: 13,
                   background: "var(--color-background-secondary)",
                   border: "1px solid var(--color-border-secondary)",
-                  borderRadius: "6px",
+                  borderRadius: "4px",
                   cursor: saving ? "default" : "pointer",
                   opacity: saving ? 0.6 : 1,
                   transition: "background 0.2s ease",
@@ -262,15 +262,15 @@ export default function UserProjectConfigModal({
                   padding: "6px 14px",
                   fontSize: 13,
                   fontWeight: 500,
-                  background: saving ? "#E5E3E0" : "#DC2626",
-                  color: saving ? "#999" : "white",
+                  background: saving ? "var(--sx-border)" : "var(--sx-red-fill)",
+                  color: saving ? "var(--sx-text-disabled)" : "white",
                   border: "none",
-                  borderRadius: "6px",
+                  borderRadius: "4px",
                   cursor: saving ? "default" : "pointer",
                   transition: "background 0.2s ease",
                 }}
-                onMouseEnter={e => !saving && (e.target.style.background = "#B91C1C")}
-                onMouseLeave={e => !saving && (e.target.style.background = "#DC2626")}
+                onMouseEnter={e => !saving && (e.target.style.background = "var(--sx-red)")}
+                onMouseLeave={e => !saving && (e.target.style.background = "var(--sx-red)")}
               >
                 {saving ? "Saving…" : "Add & Save"}
               </button>

@@ -46,6 +46,7 @@ import UnitTypeSpirograph from "./UnitTypeSpirograph.jsx";
 import Spinner from "./Spinner.jsx";
 import ProgressBar from "./ProgressBar.jsx";
 import Sidebar from "./Sidebar.jsx";
+import TitleBar from "./TitleBar.jsx";
 import OwnerBanner from "./auth/OwnerBanner.jsx";
 import { GlobalLoadingProvider } from "./LoadingContext.jsx";
 import Nimbus from "./components/Nimbus/Nimbus";
@@ -54,6 +55,7 @@ import ValveSequenceEditor from "./ValveSequenceEditor.jsx";
 import { validateSequence, parseStep } from "./valveSequence.js";
 import { buildMatrixCsv, downloadCsv, parseMatrixCsv, readFileText } from "./matrixCsv.js";
 import { ROUTE_TO_STEP, STEP_TO_ROUTE } from './routes.js';
+import { SX_GRID_PARAMS } from './gridTheme';
 
 const STEPS = ["Projects", "IO Import", "EPH/EM Import", "Library", "Unit Types", "Hierarchy", "Instances", "HW Config", "Generate", "SFC"];
 const DEFAULT_ON_OPTIONAL = ["MV_Rate"];
@@ -70,6 +72,7 @@ export default function App() {
     // Get initial step from URL path, default to 0 if not found
     return ROUTE_TO_STEP[location.pathname] ?? 0;
   });
+  const [sidebarExpanded, setSidebarExpanded] = useState(true); // UI only
   const [libStatus, setLibStatus]     = useState(null);   // { cm_count, last_loaded }
   const [cmTypes, setCmTypes]         = useState([]);      // from DB
   const [cmtProfiles, setProfiles]    = useState([]);      // { id, cmType, enabledBlocks }
@@ -802,9 +805,17 @@ export default function App() {
 
   return (
     <GlobalLoadingProvider uiLoading={uiLoading} setUiLoading={setUiLoading}>
-      <div className="app-main" style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--color-text-primary)" }}>
+      <div className="app-shell" style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--color-text-primary)" }}>
+      <TitleBar
+        sidebarExpanded={sidebarExpanded}
+        onToggleSidebar={() => setSidebarExpanded(v => !v)}
+        projectName={savedProjectName}
+      />
+      <div className="app-main">
         {/* Sidebar Navigation */}
         <Sidebar
+          expanded={sidebarExpanded}
+          onExpandedChange={setSidebarExpanded}
           activeStep={step}
           onStepChange={goTo}
           libStatus={libStatus}
@@ -820,13 +831,13 @@ export default function App() {
           <OwnerBanner projectId={savedProjectId} />
 
           {error && (
-            <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: "var(--border-radius-md)",
-                padding: "8px 12px", marginBottom: "1rem", fontSize: 13, color: "#991B1B" }}>
+            <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: "var(--border-radius-md)",
+                padding: "8px 12px", marginBottom: "1rem", fontSize: 13, color: "var(--sx-red-strong)" }}>
               <div>{error}</div>
               {errorConflictRows && errorConflictRows.length > 0 && (
                 <table style={{ marginTop: 8, borderCollapse: "collapse", fontSize: 12, width: "100%" }}>
                   <thead>
-                    <tr style={{ borderBottom: "1px solid #FCA5A5" }}>
+                    <tr style={{ borderBottom: "1px solid var(--sx-red-border)" }}>
                       <th style={{ textAlign: "left", padding: "4px 8px" }}>Address</th>
                       <th style={{ textAlign: "left", padding: "4px 8px" }}>Name</th>
                       <th style={{ textAlign: "left", padding: "4px 8px" }}>IP</th>
@@ -835,7 +846,7 @@ export default function App() {
                   </thead>
                   <tbody>
                     {errorConflictRows.map((r, i) => (
-                      <tr key={i} style={{ borderBottom: "1px solid #FEE2E2" }}>
+                      <tr key={i} style={{ borderBottom: "1px solid var(--sx-red-bg)" }}>
                         <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.address}</td>
                         <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.name || "—"}</td>
                         <td style={{ padding: "4px 8px", fontFamily: "var(--font-mono)" }}>{r.ip || "—"}</td>
@@ -1077,9 +1088,9 @@ export default function App() {
 
         {/* Toast notification */}
         {toast && (
-          <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "#166534", color: "#fff",
+          <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "var(--sx-green-fill)", color: "var(--sx-on-color)",
               padding: "10px 20px", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500,
-              boxShadow: "0 4px 12px rgba(0,0,0,0.25)", zIndex: 1000 }}>
+              boxShadow: "0 4px 12px rgba(0, 0, 40, 0.25)", zIndex: 1000 }}>
             <i className="ti ti-circle-check" style={{ marginRight: 6 }} />{toast}
           </div>
         )}
@@ -1093,6 +1104,7 @@ export default function App() {
             onCancel={() => setUnitInstanceConflictData(null)}
           />
         )}
+      </div>
       </div>
     </GlobalLoadingProvider>
   );
@@ -1187,14 +1199,14 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
 
   return (
     <div>
-        <div className="projects-header" style={{ background: "linear-gradient(135deg, #1F7A54 0%, #155C3F 100%)", borderRadius: "var(--border-radius-lg)", padding: "12px 28px", marginBottom: "24px", boxShadow: "0 1px 0 rgba(0,0,0,0.03), 0 8px 24px -12px rgba(0,0,0,0.15)" }}>
+        <div className="projects-header" style={{ background: "linear-gradient(110deg, #000028 0%, #000028 55%, #009999 100%)", borderRadius: "var(--border-radius-lg)", padding: "16px 24px", marginBottom: "24px" }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", position: "relative", zIndex: 1, gap: "16px" }}>
             <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: 0 }}>
-              <h2 style={{ fontFamily: "'Fraunces', serif", fontWeight: 500, fontSize: "28px", lineHeight: 1.1, letterSpacing: "-0.01em", margin: "0", color: "#fff" }}>Projects</h2>
-              <p style={{ color: "rgba(255,255,255,0.85)", fontSize: "14px", lineHeight: 1.5, margin: "0" }}>Resume a saved project or create a new one. Changes save automatically.</p>
+              <h2 style={{ fontFamily: "var(--font-sans)", fontWeight: 600, fontSize: "24px", lineHeight: 1.2, margin: "0", color: "var(--sx-on-color)" }}>Projects</h2>
+              <p style={{ color: "#CCCCD4", fontSize: "14px", lineHeight: 1.5, margin: "0" }}>Resume a saved project or create a new one. Changes save automatically.</p>
             </div>
             {!creating && (
-              <Btn primary onClick={() => setCreating(true)} disabled={busy} style={{ background: "#fff", color: "#1F7A54", padding: "10px 20px", fontWeight: 600, fontSize: "13.5px", borderRadius: "999px", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap", flexShrink: 0, marginTop: "2px", boxShadow: "0 2px 8px rgba(0,0,0,0.12)" }}>
+              <Btn primary onClick={() => setCreating(true)} disabled={busy} style={{ background: "#00CCCC", color: "#000028", padding: "8px 16px", fontWeight: 600, fontSize: "13.5px", borderRadius: "2px", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap", flexShrink: 0, marginTop: "2px", boxShadow: "0 2px 8px rgba(0, 0, 40, 0.12)" }}>
                 <i className="ti ti-plus" /> New project
               </Btn>
             )}
@@ -1225,19 +1237,19 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
             No saved projects yet — create a new one above.
           </div>
         ) : (
-          <div style={{ border: "1px solid rgba(28,27,25,0.08)", borderRadius: "22px",
-              overflow: "hidden", marginBottom: "1.5rem", background: "#FFFFFF",
-              boxShadow: "0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)" }}>
+          <div style={{ border: "1px solid rgb(var(--sx-ink) / 0.08)", borderRadius: "4px",
+              overflow: "hidden", marginBottom: "1.5rem", background: "var(--sx-surface)",
+              boxShadow: "0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)" }}>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 52px 52px 52px 180px 80px",
-                padding: "12px 16px", borderBottom: "1px solid rgba(28,27,25,0.08)",
-                background: "#FBF8F0" }}>
+                padding: "12px 16px", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)",
+                background: "var(--sx-surface-2)" }}>
               {["Name", "CM", "EM", "EPH", "Updated", ""].map((h, i) => {
                 const key = h === "Name" ? "name" : h === "Updated" ? "updated_at" : null;
                 const sortable = key != null;
                 const active = sortable && sortKey === key;
                 return (
                   <div key={i} onClick={sortable ? () => toggleSort(key) : undefined}
-                    style={{ fontSize: 11, color: active ? "#1C1B19" : "#6B6862",
+                    style={{ fontSize: 11, color: active ? "var(--sx-text)" : "var(--sx-text-secondary)",
                       fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em",
                       cursor: sortable ? "pointer" : "default", userSelect: "none",
                       display: "flex", alignItems: "center", gap: 4 }}>
@@ -1254,28 +1266,28 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
                   style={{ display: "grid", gridTemplateColumns: "1fr 52px 52px 52px 180px 80px",
                     padding: "12px 16px", alignItems: "center",
                     cursor: active ? "default" : (busy ? "wait" : "pointer"),
-                    background: active ? "#FBFAF7" : "transparent",
-                    borderBottom: idx < sortedProjects.length - 1 ? "1px solid rgba(28,27,25,0.08)" : "none",
+                    background: active ? "var(--sx-surface-2)" : "transparent",
+                    borderBottom: idx < sortedProjects.length - 1 ? "1px solid rgb(var(--sx-ink) / 0.08)" : "none",
                     transition: "background 0.2s ease" }}>
                   <div>
-                    <div style={{ fontSize: 13, fontFamily: "var(--font-sans)", fontWeight: 500, color: "#1C1B19" }}>
+                    <div style={{ fontSize: 13, fontFamily: "var(--font-sans)", fontWeight: 500, color: "var(--sx-text)" }}>
                       {p.name}
-                      {active && <span style={{ marginLeft: 8, fontSize: 10, padding: "2px 8px", borderRadius: 6,
-                        background: "#1F7A54", color: "white", fontWeight: 500, fontFamily: "var(--font-sans)" }}>active</span>}
+                      {active && <span style={{ marginLeft: 8, fontSize: 10, padding: "2px 8px", borderRadius: 4,
+                        background: "var(--sx-green-fill)", color: "var(--sx-on-color)", fontWeight: 500, fontFamily: "var(--font-sans)" }}>active</span>}
                     </div>
-                    {p.comment && <div style={{ fontSize: 11, color: "#6B6862", marginTop: 2 }}>{p.comment}</div>}
+                    {p.comment && <div style={{ fontSize: 11, color: "var(--sx-text-secondary)", marginTop: 2 }}>{p.comment}</div>}
                   </div>
-                  <div style={{ fontSize: 12, color: "#1C1B19" }}>{p.cm_count || 0}</div>
-                  <div style={{ fontSize: 12, color: "#1C1B19" }}>{p.em_count || 0}</div>
-                  <div style={{ fontSize: 12, color: "#1C1B19" }}>{p.eph_count || 0}</div>
-                  <div style={{ fontSize: 11, color: "#6B6862" }}>
+                  <div style={{ fontSize: 12, color: "var(--sx-text)" }}>{p.cm_count || 0}</div>
+                  <div style={{ fontSize: 12, color: "var(--sx-text)" }}>{p.em_count || 0}</div>
+                  <div style={{ fontSize: 12, color: "var(--sx-text)" }}>{p.eph_count || 0}</div>
+                  <div style={{ fontSize: 11, color: "var(--sx-text-secondary)" }}>
                     {p.updated_at ? new Date(p.updated_at).toLocaleString() : "No updates"}
                   </div>
                   <button onClick={e => { e.stopPropagation(); handleDelete(p); }}
                     style={{ background: "transparent", border: "none", cursor: "pointer",
-                      color: "#6B6862", fontSize: 16, padding: 0, justifySelf: "end", transition: "color 0.2s ease" }}
-                    onMouseEnter={e => e.target.style.color = "#DC2626"}
-                    onMouseLeave={e => e.target.style.color = "#6B6862"}>
+                      color: "var(--sx-text-secondary)", fontSize: 16, padding: 0, justifySelf: "end", transition: "color 0.2s ease" }}
+                    onMouseEnter={e => e.target.style.color = "var(--sx-red)"}
+                    onMouseLeave={e => e.target.style.color = "var(--sx-text-secondary)"}>
                     <i className="ti ti-trash" />
                   </button>
                 </div>
@@ -1297,26 +1309,26 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
                 No user projects yet — add one below
               </div>
             ) : (
-              <div style={{ border: "1px solid rgba(28,27,25,0.08)", borderRadius: "22px",
-                  overflow: "hidden", marginBottom: "1rem", background: "#FFFFFF",
-                  boxShadow: "0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)" }}>
+              <div style={{ border: "1px solid rgb(var(--sx-ink) / 0.08)", borderRadius: "4px",
+                  overflow: "hidden", marginBottom: "1rem", background: "var(--sx-surface)",
+                  boxShadow: "0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)" }}>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 32px 32px",
-                    padding: "12px 16px", borderBottom: "1px solid rgba(28,27,25,0.08)",
-                    background: "#FBF8F0" }}>
-                  <div style={{ fontSize: 12, color: "#6B6862", fontWeight: 600,
+                    padding: "12px 16px", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)",
+                    background: "var(--sx-surface-2)" }}>
+                  <div style={{ fontSize: 12, color: "var(--sx-text-secondary)", fontWeight: 600,
                     textTransform: "uppercase", letterSpacing: "0.04em" }}>User project name</div>
                   <div />
                   <div />
                 </div>
                 {userProjects.map((name, idx) => (
                   <div key={idx}
-                      style={{ borderBottom: idx < userProjects.length - 1 ? "1px solid rgba(28,27,25,0.08)" : "none" }}>
+                      style={{ borderBottom: idx < userProjects.length - 1 ? "1px solid rgb(var(--sx-ink) / 0.08)" : "none" }}>
                     <div style={{ display: "grid", gridTemplateColumns: "1fr 32px 32px",
                         padding: "12px 16px", alignItems: "center" }}>
                       <input value={name} onChange={e => updateUserProject(idx, e.target.value)}
-                        style={{ width: "100%", padding: "6px 10px", border: "1px solid rgba(28,27,25,0.08)",
-                          borderRadius: "8px", fontSize: 12, fontFamily: "var(--font-mono)",
-                          background: "#FFFFFF", color: "#1C1B19" }} />
+                        style={{ width: "100%", padding: "6px 10px", border: "1px solid rgb(var(--sx-ink) / 0.08)",
+                          borderRadius: "4px", fontSize: 12, fontFamily: "var(--font-mono)",
+                          background: "var(--sx-surface)", color: "var(--sx-text)" }} />
                       <button onClick={() => {
                           if (savedProjectId == null) {
                             setError('Project is still saving — please wait a moment and try again.');
@@ -1327,17 +1339,17 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
                         style={{ background: "transparent", border: "none",
                           cursor: savedProjectId == null ? "default" : "pointer",
                           opacity: savedProjectId == null ? 0.4 : 1,
-                          color: "#6B6862", fontSize: 16, padding: 0, marginLeft: 6, transition: "color 0.2s ease" }}
-                        onMouseEnter={e => savedProjectId != null && (e.target.style.color = "#0891B2")}
-                        onMouseLeave={e => e.target.style.color = "#6B6862"}
+                          color: "var(--sx-text-secondary)", fontSize: 16, padding: 0, marginLeft: 6, transition: "color 0.2s ease" }}
+                        onMouseEnter={e => savedProjectId != null && (e.target.style.color = "var(--sx-petrol-strong)")}
+                        onMouseLeave={e => e.target.style.color = "var(--sx-text-secondary)"}
                         title={savedProjectId == null ? "Project is still saving…" : "Upload PCS7 Config"}>
                         <i className="ti ti-upload" />
                       </button>
                       <button onClick={() => removeUserProject(idx)}
                         style={{ background: "transparent", border: "none", cursor: "pointer",
-                          color: "#6B6862", fontSize: 16, padding: 0, marginLeft: 6, transition: "color 0.2s ease" }}
-                        onMouseEnter={e => e.target.style.color = "#DC2626"}
-                        onMouseLeave={e => e.target.style.color = "#6B6862"}>
+                          color: "var(--sx-text-secondary)", fontSize: 16, padding: 0, marginLeft: 6, transition: "color 0.2s ease" }}
+                        onMouseEnter={e => e.target.style.color = "var(--sx-red)"}
+                        onMouseLeave={e => e.target.style.color = "var(--sx-text-secondary)"}>
                         <i className="ti ti-trash" />
                       </button>
                     </div>
@@ -1528,7 +1540,7 @@ function Pcs7ConfigPanel({ projectId, userProjectName, refreshToken, setError })
               </span>
             )}
             {loaded && !hasConfig && !expanded && (
-              <span style={{ fontSize: 11, marginLeft: 4, color: "#D97706", fontWeight: 400 }}>
+              <span style={{ fontSize: 11, marginLeft: 4, color: "var(--sx-orange)", fontWeight: 400 }}>
                 — using default IDs
               </span>
             )}
@@ -1551,7 +1563,7 @@ function Pcs7ConfigPanel({ projectId, userProjectName, refreshToken, setError })
                 <i className="ti ti-upload" /> Upload PCS7 XML
               </Btn>
               {parseMsg && (
-                <span style={{ fontSize: 12, color: parseMsg.includes("Not found") || parseMsg.includes("does not match") ? "#D97706" : "#166534" }}>
+                <span style={{ fontSize: 12, color: parseMsg.includes("Not found") || parseMsg.includes("does not match") ? "var(--sx-orange)" : "var(--sx-green-strong)" }}>
                   {parseMsg}
                 </span>
               )}
@@ -1625,13 +1637,13 @@ function Pcs7ConfigPanel({ projectId, userProjectName, refreshToken, setError })
                             <>
                               <button onClick={() => handleUpdateDevice(d.id)} disabled={deviceSaving}
                                 style={{ background: "transparent", border: "none", cursor: deviceSaving ? "default" : "pointer",
-                                  color: deviceSaving ? "#999" : "#166534", fontSize: 14, padding: 0 }}
+                                  color: deviceSaving ? "var(--sx-text-disabled)" : "var(--sx-green-strong)", fontSize: 14, padding: 0 }}
                                 title="Save">
                                 <i className="ti ti-check" />
                               </button>
                               <button onClick={() => setDeviceDraft(null)} disabled={deviceSaving}
                                 style={{ background: "transparent", border: "none", cursor: deviceSaving ? "default" : "pointer",
-                                  color: deviceSaving ? "#999" : "#6B6862", fontSize: 14, padding: 0 }}
+                                  color: deviceSaving ? "var(--sx-text-disabled)" : "var(--sx-text-secondary)", fontSize: 14, padding: 0 }}
                                 title="Cancel">
                                 <i className="ti ti-x" />
                               </button>
@@ -1640,17 +1652,17 @@ function Pcs7ConfigPanel({ projectId, userProjectName, refreshToken, setError })
                             <>
                               <button onClick={() => setDeviceDraft({ id: d.id, device_name: d.device_name || "", device_id: d.device_id || "", cpu_id: d.cpu_id || "" })}
                                 style={{ background: "transparent", border: "none", cursor: "pointer",
-                                  color: "#0891B2", fontSize: 14, padding: 0, transition: "color 0.2s" }}
-                                onMouseEnter={e => e.target.style.color = "#0369A1"}
-                                onMouseLeave={e => e.target.style.color = "#0891B2"}
+                                  color: "var(--sx-petrol-strong)", fontSize: 14, padding: 0, transition: "color 0.2s" }}
+                                onMouseEnter={e => e.target.style.color = "var(--sx-petrol-strong)"}
+                                onMouseLeave={e => e.target.style.color = "var(--sx-petrol-strong)"}
                                 title="Edit">
                                 <i className="ti ti-pencil" />
                               </button>
                               <button onClick={() => handleDeleteDevice(d.id)}
                                 style={{ background: "transparent", border: "none", cursor: "pointer",
-                                  color: "#6B6862", fontSize: 14, padding: 0, transition: "color 0.2s" }}
-                                onMouseEnter={e => e.target.style.color = "#DC2626"}
-                                onMouseLeave={e => e.target.style.color = "#6B6862"}
+                                  color: "var(--sx-text-secondary)", fontSize: 14, padding: 0, transition: "color 0.2s" }}
+                                onMouseEnter={e => e.target.style.color = "var(--sx-red)"}
+                                onMouseLeave={e => e.target.style.color = "var(--sx-text-secondary)"}
                                 title="Delete">
                                 <i className="ti ti-trash" />
                               </button>
@@ -1772,6 +1784,16 @@ const LIBRARY_SUBTABS = [
   { key: "audit",     label: "Audit Log"            },
 ];
 
+// UI-only: remember the last selected row of each Library sub-tab, per project,
+// so returning to a tab restores (and scrolls to) the previous selection.
+const libSelKey = (projectId, tab) => `s88x_lib_sel_${projectId ?? "none"}_${tab}`;
+function readLibSel(projectId, tab) {
+  try { return localStorage.getItem(libSelKey(projectId, tab)); } catch { return null; }
+}
+function writeLibSel(projectId, tab, value) {
+  try { if (value != null && value !== "") localStorage.setItem(libSelKey(projectId, tab), String(value)); } catch { /* storage unavailable */ }
+}
+
 function StepLibrary({ libStatus, loading, onUpload, cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefaultChange, onVarValidChange, onCompositesChange, onToggleConditional, valveCommands, onValveCommandsChange, onLibraryImported, projectId }) {
   const [libSubTab, setLibSubTab] = useState("upload");
 
@@ -1831,12 +1853,12 @@ function LibraryUploadPanel({ libStatus, loading, onUpload }) {
   return (
     <div>
         {loaded && (
-          <div style={{ background: "#DCFCE7", border: "1px solid #86EFAC", borderRadius: "var(--border-radius-md)",
+          <div style={{ background: "var(--sx-green-bg)", border: "1px solid var(--sx-green-border)", borderRadius: "var(--border-radius-md)",
               padding: "10px 14px", marginBottom: "1rem" }}>
-            <span style={{ fontWeight: 500, color: "#166534" }}>
+            <span style={{ fontWeight: 500, color: "var(--sx-green-strong)" }}>
               ✓ Library loaded — {libStatus.cm_count} CM/EM/EPH types
             </span>
-            <span style={{ fontSize: 12, color: "#15803D", marginLeft: 10 }}>
+            <span style={{ fontSize: 12, color: "var(--sx-green-strong)", marginLeft: 10 }}>
               Last updated: {new Date(libStatus.last_loaded).toLocaleString()}
             </span>
           </div>
@@ -1880,7 +1902,10 @@ const DETAIL_TABS = [
 function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefaultChange, onVarValidChange, onToggleConditional, projectId }) {
   const [search, setSearch]         = useState("");
   const [libTab, setLibTab]         = useState("all");
-  const [selected, setSelected]     = useState(cmtProfiles[0]?.id || "");
+  const [selected, setSelected]     = useState(() => {
+    const saved = readLibSel(projectId, "config");
+    return cmtProfiles.some(p => p.id === saved) ? saved : (cmtProfiles[0]?.id || "");
+  });
   const [loadingBlocks, setLoading] = useState(false);
   const [detailTab, setDetailTab]   = useState("blocks");
 
@@ -1896,9 +1921,15 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
   const rowRef = useRef(null);
   const [glider, setGlider] = useState({ top: 0, height: 44 });
   const selectedIdx = filtered.findIndex(p => p.id === selected);
+  const scrolledToSelRef = useRef(false);
   useLayoutEffect(() => {
     const el = rowRef.current;
     if (!el) return;
+    // First time the selected row exists, bring the restored selection into view.
+    if (!scrolledToSelRef.current) {
+      scrolledToSelRef.current = true;
+      el.scrollIntoView({ block: "nearest" });
+    }
     setGlider(prev =>
       prev.top === el.offsetTop && prev.height === el.offsetHeight
         ? prev
@@ -1918,6 +1949,15 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
   useEffect(() => {
     if (selected) selectCM(selected);
   }, []);
+
+  // Profiles may arrive after mount: fall back to the remembered (or first) type.
+  useEffect(() => {
+    if (selected || !cmtProfiles.length) return;
+    const saved = readLibSel(projectId, "config");
+    selectCM(cmtProfiles.some(p => p.id === saved) ? saved : cmtProfiles[0].id);
+  }, [cmtProfiles.length]);
+
+  useEffect(() => { writeLibSel(projectId, "config", selected); }, [selected, projectId]);
 
   const reqBlocks = profile?.subBlocks?.filter(b => !b.optional) || [];
   const optBlocks = profile?.subBlocks?.filter(b => b.optional)  || [];
@@ -1945,10 +1985,10 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
             Toggle optional blocks per CM type. Data is loaded from the database.
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "25% 1fr", gap: 12, height: "calc(100vh - 200px)" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "25% 1fr", gridTemplateRows: "minmax(0, 1fr)", gap: 12, height: "calc(100vh - 248px)" }}>
           {/* CM list */}
-          <div style={{ border: "1px solid rgba(28,27,25,0.08)", borderRadius: "12px", overflow: "hidden", display: "flex", flexDirection: "column", background: "#FBFAF7", boxShadow: "0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)" }}>
-            <div style={{ display: "flex", borderBottom: "1px solid rgba(28,27,25,0.08)", background: "#FBF8F0", flexShrink: 0 }}>
+          <div style={{ border: "1px solid rgb(var(--sx-ink) / 0.08)", borderRadius: "4px", overflow: "hidden", display: "flex", flexDirection: "column", background: "var(--sx-surface-2)", boxShadow: "0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)" }}>
+            <div style={{ display: "flex", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)", background: "var(--sx-surface-2)", flexShrink: 0 }}>
               {LIB_TABS.map(t => {
                 const count = t.key === "all"
                   ? cmtProfiles.length
@@ -1958,8 +1998,8 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
                   <button key={t.key} onClick={() => setLibTab(t.key)}
                     style={{ flex: 1, padding: "8px 12px", border: "none", background: "transparent",
                       cursor: "pointer", fontSize: 12, fontWeight: active ? 600 : 400,
-                      color: active ? "#1C1B19" : "#6B6862",
-                      borderBottom: active ? "2px solid #065F46" : "2px solid transparent",
+                      color: active ? "var(--sx-text)" : "var(--sx-text-secondary)",
+                      borderBottom: active ? "2px solid var(--sx-petrol)" : "2px solid transparent",
                       marginBottom: -1 }}>
                     {t.label}
                     <span style={{ marginLeft: 3, fontSize: 10, opacity: 0.7 }}>({count})</span>
@@ -1967,18 +2007,18 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
                 );
               })}
             </div>
-            <div style={{ padding: "8px 12px", borderBottom: "1px solid rgba(28,27,25,0.08)", flexShrink: 0 }}>
+            <div style={{ padding: "8px 12px", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)", flexShrink: 0 }}>
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Filter CMs…"
-                style={{ width: "100%", padding: "6px 10px", border: "1px solid rgba(28,27,25,0.08)",
-                  borderRadius: "6px", fontSize: 12,
-                  background: "#FFFFFF", color: "#1C1B19" }} />
+                style={{ width: "100%", padding: "6px 10px", border: "1px solid rgb(var(--sx-ink) / 0.08)",
+                  borderRadius: "4px", fontSize: 12,
+                  background: "var(--sx-surface)", color: "var(--sx-text)" }} />
             </div>
             {/* The scroll lives on the outer div; the glass group inside it is the
                 positioning context, so the absolutely-positioned glider scrolls
                 with the rows instead of staying pinned to the viewport. */}
             <div style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
               {filtered.length === 0 ? (
-                <div style={{ padding: "1rem", fontSize: 12, color: "#888", textAlign: "center" }}>
+                <div style={{ padding: "1rem", fontSize: 12, color: "var(--sx-text-secondary)", textAlign: "center" }}>
                   No CM types found
                 </div>
               ) : (
@@ -2012,10 +2052,10 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
                             <span onClick={e => { e.preventDefault(); e.stopPropagation(); onDelete(p.cmType); }}
                               className="io-import-icon-delete" title="Remove from library"
                               style={{ cursor: "pointer", padding: "2px 4px",
-                                color: "#6b7280", fontSize: 13, lineHeight: 1, flexShrink: 0,
+                                color: "var(--sx-text-secondary)", fontSize: 13, lineHeight: 1, flexShrink: 0,
                                 transition: "color 0.15s ease" }}
-                              onMouseEnter={e => e.currentTarget.style.color = "#DC2626"}
-                              onMouseLeave={e => e.currentTarget.style.color = "#6b7280"}>
+                              onMouseEnter={e => e.currentTarget.style.color = "var(--sx-red)"}
+                              onMouseLeave={e => e.currentTarget.style.color = "var(--sx-text-secondary)"}>
                               <i className="ti ti-trash" />
                             </span>
                           )}
@@ -2029,10 +2069,10 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
           </div>
 
           {/* Detail panel with sub-tabs */}
-          <div style={{ border: "1px solid rgba(28,27,25,0.08)", borderRadius: "12px",
-              display: "flex", flexDirection: "column", background: "#FBFAF7", boxShadow: "0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)" }}>
-            <div style={{ display: "flex", borderBottom: "1px solid rgba(28,27,25,0.08)",
-                background: "#FBF8F0", borderRadius: "12px 12px 0 0",
+          <div style={{ border: "1px solid rgb(var(--sx-ink) / 0.08)", borderRadius: "4px",
+              display: "flex", flexDirection: "column", background: "var(--sx-surface-2)", boxShadow: "0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)" }}>
+            <div style={{ display: "flex", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)",
+                background: "var(--sx-surface-2)", borderRadius: "4px 4px 0 0",
                 flexShrink: 0 }}>
               {DETAIL_TABS.map(t => {
                 const count = t.key === "blocks"
@@ -2043,9 +2083,9 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
                   <button key={t.key} onClick={() => setDetailTab(t.key)}
                     style={{ padding: "10px 16px", border: "none", background: "transparent",
                       cursor: "pointer", fontSize: 12, fontWeight: active ? 600 : 400,
-                      color: active ? "#1C1B19" : "#6B6862",
+                      color: active ? "var(--sx-text)" : "var(--sx-text-secondary)",
                       textTransform: "uppercase", letterSpacing: "0.04em",
-                      borderBottom: active ? "2px solid #065F46" : "2px solid transparent",
+                      borderBottom: active ? "2px solid var(--sx-petrol)" : "2px solid transparent",
                       marginBottom: -1 }}>
                     {t.label}
                     {profile?.subBlocks && (
@@ -2079,7 +2119,7 @@ function CmtPanel({ cmtProfiles, ensureLoaded, toggleBlock, onDelete, onVarDefau
                   )}
                   {(detailTab === "inputs" || detailTab === "outputs") && (
                     <div style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
-                      <div style={{ padding: "10px 0", borderBottom: "1px solid rgba(28,27,25,0.08)", fontSize: 12, fontWeight: 600, flexShrink: 0, color: "#6B6862", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                      <div style={{ padding: "10px 0", borderBottom: "1px solid rgb(var(--sx-ink) / 0.08)", fontSize: 12, fontWeight: 600, flexShrink: 0, color: "var(--sx-text-secondary)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                         {detailTab === "inputs" ? "Input Parameters" : "Output Parameters"}
                       </div>
                       <div style={{ flex: 1, minHeight: 0 }}>
@@ -2112,7 +2152,7 @@ class VarTableErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       return (
-        <div style={{ padding: "1rem 1.25rem", color: "#DC2626", fontSize: 12, fontFamily: "var(--font-mono)", whiteSpace: "pre-wrap" }}>
+        <div style={{ padding: "1rem 1.25rem", color: "var(--sx-red)", fontSize: 12, fontFamily: "var(--font-mono)", whiteSpace: "pre-wrap" }}>
           Error rendering parameters:{"\n"}{String(this.state.error?.message || this.state.error)}
         </div>
       );
@@ -2192,8 +2232,7 @@ function VarTable({ vars: varsProp, cmTypeName, projectId, editable, showValid, 
 
   const theme = useMemo(() => themeQuartz.withParams({
     fontSize: 12, rowHeight: 36, headerHeight: 36,
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    accentColor: '#0C447C', browserColorScheme: 'light',
+    ...SX_GRID_PARAMS,
   }), []);
 
   const defaultColDef = useMemo(() => ({
@@ -2224,8 +2263,8 @@ function VarTable({ vars: varsProp, cmTypeName, projectId, editable, showValid, 
         cellRenderer: p => (
           <span style={{
             padding: '1px 5px', borderRadius: 4, fontSize: 10, fontWeight: 500,
-            background: isInput ? '#DBEAFE' : '#DCFCE7',
-            color: isInput ? '#1D4ED8' : '#166534',
+            background: isInput ? 'var(--sx-petrol-bg)' : 'var(--sx-green-bg)',
+            color: isInput ? 'var(--sx-petrol)' : 'var(--sx-green-strong)',
           }}>
             {p.value || '—'}
           </span>
@@ -2283,7 +2322,7 @@ function VarTable({ vars: varsProp, cmTypeName, projectId, editable, showValid, 
                   border: 'none', background: 'transparent', cursor: v.id ? 'pointer' : 'default',
                   padding: '2px 4px', fontSize: 14, lineHeight: 1,
                   opacity: isVSaving ? 0.4 : 1,
-                  color: v.isValid ? (isInputVar ? '#1D4ED8' : '#166534') : 'var(--color-text-secondary)',
+                  color: v.isValid ? (isInputVar ? 'var(--sx-petrol)' : 'var(--sx-green-strong)') : 'var(--color-text-secondary)',
                 }}
               >
                 {v.isValid
@@ -2311,7 +2350,7 @@ function VarTable({ vars: varsProp, cmTypeName, projectId, editable, showValid, 
   }, []);
 
   return (
-    <div className="ig-root" style={{ width: '100%', height: '100%', overflowY: 'auto', background: '#FFFFFF' }}>
+    <div className="ig-root" style={{ width: '100%', height: '100%', overflowY: 'auto', background: 'var(--sx-surface)' }}>
       <AgGridReact
         ref={gridRef}
         theme={theme}
@@ -2387,7 +2426,7 @@ function ModeCommandsPanel({ valveCommands, onValveCommandsChange }) {
             {draft ? (
               <>
                 <Btn onClick={addRow} style={{ fontSize: 11 }}><i className="ti ti-plus" /> Add row</Btn>
-                <Btn onClick={handleSave} disabled={busy} style={{ fontSize: 11, background: "var(--color-primary)", color: "#fff" }}>
+                <Btn onClick={handleSave} disabled={busy} style={{ fontSize: 11, background: "var(--color-primary)", color: "var(--sx-on-color)" }}>
                   {busy ? "Saving…" : "Save"}
                 </Btn>
                 <Btn onClick={cancelEdit} style={{ fontSize: 11 }}>Cancel</Btn>
@@ -2398,7 +2437,7 @@ function ModeCommandsPanel({ valveCommands, onValveCommandsChange }) {
           </div>
         </div>
 
-        {err && <div style={{ color: "#DC2626", fontSize: 12, marginBottom: 8 }}>{err}</div>}
+        {err && <div style={{ color: "var(--sx-red)", fontSize: 12, marginBottom: 8 }}>{err}</div>}
 
         <div style={{ overflowX: "auto" }}>
           <table style={{ borderCollapse: "collapse", fontSize: 12, width: "100%", maxWidth: 480 }}>
@@ -2432,7 +2471,7 @@ function ModeCommandsPanel({ valveCommands, onValveCommandsChange }) {
                   {draft && (
                     <td style={{ padding: "3px 4px", textAlign: "center" }}>
                       <button onClick={() => removeRow(i)}
-                        style={{ border: "none", background: "transparent", cursor: "pointer", color: "#DC2626", fontSize: 13 }}>
+                        style={{ border: "none", background: "transparent", cursor: "pointer", color: "var(--sx-red)", fontSize: 13 }}>
                         <i className="ti ti-x" />
                       </button>
                     </td>
@@ -2558,14 +2597,32 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
   // highlight drift the way `index * rowHeight` would.
   const rowRef = useRef(null);
   const [glider, setGlider] = useState({ top: 0, height: 44 });
+  const scrolledToSelRef = useRef(false);
   useLayoutEffect(() => {
     const el = rowRef.current;
     if (!el) return;
+    if (!scrolledToSelRef.current) {
+      scrolledToSelRef.current = true;
+      el.scrollIntoView({ block: "nearest" });
+    }
     setGlider(prev =>
       prev.top === el.offsetTop && prev.height === el.offsetHeight
         ? prev
         : { top: el.offsetTop, height: el.offsetHeight });
   });
+
+  // Restore the last selected composite (or the first) once the list arrives.
+  const restoredSelRef = useRef(false);
+  useEffect(() => {
+    if (restoredSelRef.current || !composites.length) return;
+    restoredSelRef.current = true;
+    if (selectedId != null || editing) return;
+    const saved = readLibSel(projectId, "composite");
+    const match = composites.find(c => String(c.id) === saved) || composites[0];
+    selectComposite(match.id);
+  }, [composites]);
+
+  useEffect(() => { if (selectedId != null) writeLibSel(projectId, "composite", selectedId); }, [selectedId, projectId]);
 
   async function load() {
     try { setComposites(await listCompositeCmTypes(projectId)); } catch (e) { setLocalErr(e.message); }
@@ -2829,8 +2886,8 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
         </div>
 
         {localErr && (
-          <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: "var(--border-radius-md)",
-              padding: "8px 12px", marginBottom: "1rem", fontSize: 13, color: "#991B1B" }}>
+          <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: "var(--border-radius-md)",
+              padding: "8px 12px", marginBottom: "1rem", fontSize: 13, color: "var(--sx-red-strong)" }}>
             {localErr}
           </div>
         )}
@@ -2890,7 +2947,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                           <span onClick={e => { e.preventDefault(); e.stopPropagation(); handleDelete(c.id); }}
                             className="io-import-icon-delete" title="Delete composite"
                             style={{ cursor: "pointer", padding: "2px 4px",
-                              color: "#6b7280", fontSize: 13, lineHeight: 1, flexShrink: 0,
+                              color: "var(--sx-text-secondary)", fontSize: 13, lineHeight: 1, flexShrink: 0,
                               transition: "color 0.15s ease" }}>
                             <i className="ti ti-trash" />
                           </span>
@@ -3023,7 +3080,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                             title="Unit: one instance per unit. Project: a single shared instance per User Project."
                             style={{ width: "100%", padding: "4px 6px", border: "0.5px solid var(--color-border-secondary)",
                               borderRadius: "var(--border-radius-md)", fontSize: 11, boxSizing: "border-box",
-                              background: m.scope === "project" ? "#FEF3C7" : "var(--color-background-primary)",
+                              background: m.scope === "project" ? "var(--sx-yellow-bg)" : "var(--color-background-primary)",
                               color: "var(--color-text-primary)" }}>
                             <option value="unit">Unit</option>
                             <option value="project">Project</option>
@@ -3032,7 +3089,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                           {/* Remove */}
                           <button onClick={() => removeMember(idx)}
                             style={{ border: "none", background: "transparent", cursor: "pointer",
-                              color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                              color: "var(--sx-red)", fontSize: 14, padding: "2px 4px" }}>
                             <i className="ti ti-x" />
                           </button>
                         </div>
@@ -3061,7 +3118,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                             <span style={{ color: "var(--color-text-secondary)", fontSize: 11 }}>
                               in <em>{m.hierarchy_folder || "(unit root — no subfolder)"}</em>
                               {m.scope === "project" && <span style={{ marginLeft: 6, padding: "1px 5px", borderRadius: 4,
-                                  background: "#FEF3C7", color: "#92400E", fontSize: 10, fontWeight: 600,
+                                  background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)", fontSize: 10, fontWeight: 600,
                                   fontFamily: "var(--font-sans)" }}>project · shared</span>}
                             </span>
                           </div>
@@ -3090,8 +3147,8 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                           <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: "0.04em",
                               color: "var(--color-text-secondary)" }}>
                             Roles: {m.cm_type_name}
-                            <span style={{ marginLeft: 6, fontSize: 9, padding: "1px 5px", borderRadius: 6,
-                                background: "#E6F1FB", color: "#0C447C", fontFamily: "var(--font-mono)" }}>
+                            <span style={{ marginLeft: 6, fontSize: 9, padding: "1px 5px", borderRadius: 4,
+                                background: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)" }}>
                               {libType === "EquipmentPhase" ? "EPH" : "EM"}
                             </span>
                           </div>
@@ -3126,9 +3183,9 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                     <span style={{ fontFamily: "var(--font-mono)", fontWeight: 500, fontSize: 12, color: "var(--color-text-primary)" }}>
                                       {role}
                                     </span>
-                                    <span style={{ fontSize: 9, padding: "0 4px", borderRadius: 5,
-                                        background: roleKind === "em" ? "#E6F1FB" : "var(--color-background-secondary)",
-                                        color: roleKind === "em" ? "#0C447C" : "var(--color-text-secondary)" }}>
+                                    <span style={{ fontSize: 9, padding: "0 4px", borderRadius: 4,
+                                        background: roleKind === "em" ? "var(--sx-petrol-bg)" : "var(--color-background-secondary)",
+                                        color: roleKind === "em" ? "var(--sx-petrol-strong)" : "var(--color-text-secondary)" }}>
                                       {roleKind === "em" ? "EM" : "CM"}
                                     </span>
                                   </div>
@@ -3200,8 +3257,8 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
 
                 {/* Matrix toggle — shown after members are defined */}
                 <div style={{ marginBottom: "1rem", display: "flex", alignItems: "center", gap: 10,
-                    padding: "8px 12px", background: editing.is_matrix ? "#F0FDF4" : "var(--color-background-secondary)",
-                    borderRadius: "var(--border-radius-md)", border: `0.5px solid ${editing.is_matrix ? "#86EFAC" : "var(--color-border-tertiary)"}` }}>
+                    padding: "8px 12px", background: editing.is_matrix ? "var(--sx-surface-2)" : "var(--color-background-secondary)",
+                    borderRadius: "var(--border-radius-md)", border: `0.5px solid ${editing.is_matrix ? "var(--sx-green-border)" : "var(--color-border-tertiary)"}` }}>
                   <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer", fontSize: 13 }}>
                     <input type="checkbox" checked={!!editing.is_matrix}
                       onChange={e => setEditing(p => ({ ...p, is_matrix: e.target.checked }))} />
@@ -3399,7 +3456,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                       {/* X: delete this mode column */}
                                       <button onClick={() => removeMode(mi)}
                                         style={{ border: "none", background: "transparent", cursor: "pointer",
-                                          color: "#DC2626", fontSize: 13, padding: "0 2px", marginLeft: "auto" }}>
+                                          color: "var(--sx-red)", fontSize: 13, padding: "0 2px", marginLeft: "auto" }}>
                                         <i className="ti ti-x" />
                                       </button>
                                     </div>
@@ -3431,7 +3488,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                   <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
                                     <button onClick={() => removeColumn(ci)}
                                       style={{ border: "none", background: "transparent", cursor: "pointer",
-                                        color: "#DC2626", fontSize: 13, padding: "0 2px", flexShrink: 0 }}>
+                                        color: "var(--sx-red)", fontSize: 13, padding: "0 2px", flexShrink: 0 }}>
                                       <i className="ti ti-x" />
                                     </button>
                                     <input value={colName} onChange={e => updateColumn(ci, e.target.value)}
@@ -3579,19 +3636,19 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                   // Badge helpers
                   const TagOUT = () => (
                     <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        background: "#DCFCE7", color: "#166534", fontFamily: "var(--font-mono)", flexShrink: 0 }}>OUT</span>
+                        background: "var(--sx-green-bg)", color: "var(--sx-green-strong)", fontFamily: "var(--font-mono)", flexShrink: 0 }}>OUT</span>
                   );
                   const TagIN = () => (
                     <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        background: "#DBEAFE", color: "#1D4ED8", fontFamily: "var(--font-mono)", flexShrink: 0 }}>IN</span>
+                        background: "var(--sx-petrol-bg)", color: "var(--sx-petrol)", fontFamily: "var(--font-mono)", flexShrink: 0 }}>IN</span>
                   );
                   const TagVAL = () => (
                     <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        background: "#FEF9C3", color: "#854D0E", fontFamily: "var(--font-mono)", flexShrink: 0 }}>VAL</span>
+                        background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)", fontFamily: "var(--font-mono)", flexShrink: 0 }}>VAL</span>
                   );
                   const TagIO = () => (
                     <span style={{ padding: "1px 6px", borderRadius: 4, fontSize: 10, fontWeight: 700,
-                        background: "#CCFBF1", color: "#0F766E", fontFamily: "var(--font-mono)", flexShrink: 0 }}>IO</span>
+                        background: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)", flexShrink: 0 }}>IO</span>
                   );
 
                   const selStyle = (borderColor) => ({
@@ -3608,16 +3665,16 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
                         <SLabel text="Connections" />
                         {!hasAnyValid && !isIo && (
-                          <span style={{ fontSize: 11, color: "#B45309", background: "#FEF3C7",
-                              padding: "2px 8px", borderRadius: 4, border: "0.5px solid #FDE68A" }}>
+                          <span style={{ fontSize: 11, color: "var(--sx-orange-strong)", background: "var(--sx-yellow-bg)",
+                              padding: "2px 8px", borderRadius: 4, border: "0.5px solid var(--sx-yellow-border)" }}>
                             Mark input/output variables as "Valid" in Type Configuration first
                           </span>
                         )}
                       </div>
 
                       {ioErr && (
-                        <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: "var(--border-radius-md)",
-                            padding: "5px 10px", marginBottom: 8, fontSize: 12, color: "#991B1B" }}>
+                        <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: "var(--border-radius-md)",
+                            padding: "5px 10px", marginBottom: 8, fontSize: 12, color: "var(--sx-red-strong)" }}>
                           {ioErr}
                         </div>
                       )}
@@ -3651,13 +3708,13 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                       if (!toM) return null;
                                       return (
                                         <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
-                                            padding: "5px 10px", background: "#F0FDFA",
-                                            border: "0.5px solid #99F6E4", borderRadius: "var(--border-radius-md)" }}>
+                                            padding: "5px 10px", background: "var(--sx-surface-2)",
+                                            border: "0.5px solid var(--sx-petrol-border)", borderRadius: "var(--border-radius-md)" }}>
                                           <TagIO />
                                           <button onClick={() => setEditingIoRuleIdx(origIdx)}
                                             title="Edit child blocks"
                                             style={{ border: "none", background: "transparent", cursor: "pointer",
-                                              color: "#7C3AED", fontSize: 14, padding: "2px 4px", flexShrink: 0 }}>
+                                              color: "var(--sx-purple)", fontSize: 14, padding: "2px 4px", flexShrink: 0 }}>
                                             <i className="ti ti-edit" />
                                           </button>
                                           <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", color: "var(--color-text-secondary)", flexShrink: 0 }}>
@@ -3667,29 +3724,29 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                             {c.block_name}·{c.to_var_name}
                                           </span>
                                           <i className="ti ti-arrow-right" style={{ color: "var(--color-text-secondary)", fontSize: 13 }} />
-                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#0F766E" }}>
-                                            {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
+                                          <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-petrol-strong)" }}>
+                                            {c.prefix || ""}<span style={{ color: "var(--sx-text-disabled)" }}>&lt;tag&gt;</span>{c.suffix || ""}
                                           </span>
                                           {c.dtype && (
                                             <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
-                                                background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
+                                                background: "var(--sx-petrol-bg)", color: "var(--sx-petrol)", fontFamily: "var(--font-mono)" }}>
                                               {c.dtype}
                                             </span>
                                           )}
                                           {!c.required && (
                                             <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10,
-                                                background: "#F3F4F6", color: "#6B7280" }}>optional</span>
+                                                background: "var(--sx-surface-2)", color: "var(--sx-text-secondary)" }}>optional</span>
                                           )}
                                           {c.childBlocks && c.childBlocks.length > 0 && (
                                             <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 600,
-                                                background: "#DCFCE7", color: "#166534", fontFamily: "var(--font-mono)" }}>
+                                                background: "var(--sx-green-bg)", color: "var(--sx-green-strong)", fontFamily: "var(--font-mono)" }}>
                                               +{c.childBlocks.length}
                                             </span>
                                           )}
                                           <div style={{ flex: 1 }} />
                                           <button onClick={() => handleDeleteIoRule(origIdx)}
                                             style={{ border: "none", background: "transparent", cursor: "pointer",
-                                              color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                              color: "var(--sx-red)", fontSize: 14, padding: "2px 4px" }}>
                                             <i className="ti ti-x" />
                                           </button>
                                         </div>
@@ -3705,21 +3762,21 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                       const derived = c.value_mode === "derived";
                                       return (
                                         <div key={ci} style={{ display: "flex", alignItems: "center", gap: 6,
-                                            padding: "5px 10px", background: "#FEFCE8",
-                                            border: "0.5px solid #FDE68A", borderRadius: "var(--border-radius-md)" }}>
+                                            padding: "5px 10px", background: "var(--sx-yellow-bg)",
+                                            border: "0.5px solid var(--sx-yellow-border)", borderRadius: "var(--border-radius-md)" }}>
                                           <TagVAL />
                                           {derived ? (
                                             <>
-                                              <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
-                                                {c.prefix || ""}<span style={{ color: "#9CA3AF" }}>&lt;tag&gt;</span>{c.suffix || ""}
+                                              <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-orange-strong)" }}>
+                                                {c.prefix || ""}<span style={{ color: "var(--sx-text-disabled)" }}>&lt;tag&gt;</span>{c.suffix || ""}
                                               </span>
                                               <span style={{ padding: "0 5px", borderRadius: 3, fontSize: 10, fontWeight: 700,
-                                                  background: "#E0E7FF", color: "#3730A3", fontFamily: "var(--font-mono)" }}>
+                                                  background: "var(--sx-petrol-bg)", color: "var(--sx-petrol)", fontFamily: "var(--font-mono)" }}>
                                                 {c.column}
                                               </span>
                                             </>
                                           ) : (
-                                            <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "#854D0E" }}>
+                                            <span style={{ fontSize: 12, fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-orange-strong)" }}>
                                               {c.static_value}
                                             </span>
                                           )}
@@ -3729,7 +3786,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                           <div style={{ flex: 1 }} />
                                           <button onClick={() => removeConnection(origIdx)}
                                             style={{ border: "none", background: "transparent", cursor: "pointer",
-                                              color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                              color: "var(--sx-red)", fontSize: 14, padding: "2px 4px" }}>
                                             <i className="ti ti-x" />
                                           </button>
                                         </div>
@@ -3752,7 +3809,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                         <div style={{ flex: 1 }} />
                                         <button onClick={() => removeConnection(origIdx)}
                                           style={{ border: "none", background: "transparent", cursor: "pointer",
-                                            color: "#DC2626", fontSize: 14, padding: "2px 4px" }}>
+                                            color: "var(--sx-red)", fontSize: 14, padding: "2px 4px" }}>
                                           <i className="ti ti-x" />
                                         </button>
                                       </div>
@@ -3783,17 +3840,17 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                           return (
                             <div style={{
                               position: "fixed", top: 0, left: 0, right: 0, bottom: 0,
-                              background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center",
+                              background: "rgba(0, 0, 40, 0.5)", display: "flex", alignItems: "center", justifyContent: "center",
                               zIndex: 9999
                             }}>
                               <div style={{
                                 background: "var(--color-background-primary)", borderRadius: "var(--border-radius-lg)",
                                 padding: 20, maxWidth: 500, maxHeight: "80vh", overflow: "auto",
-                                boxShadow: "0 20px 25px -5px rgba(0,0,0,0.1)", border: "1px solid var(--color-border-secondary)"
+                                boxShadow: "0 20px 25px -5px rgba(0, 0, 40, 0.1)", border: "1px solid var(--color-border-secondary)"
                               }}>
                                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
                                   <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                                    Edit Child Blocks: <span style={{ color: "#0F766E", fontFamily: "var(--font-mono)" }}>{ioRule.block_name}</span>
+                                    Edit Child Blocks: <span style={{ color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)" }}>{ioRule.block_name}</span>
                                   </h3>
                                   <button onClick={() => setEditingIoRuleIdx(null)}
                                     style={{ border: "none", background: "transparent", cursor: "pointer", fontSize: 20, color: "var(--color-text-secondary)" }}>
@@ -3802,7 +3859,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                 </div>
 
                                 <p style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 16 }}>
-                                  When <span style={{ fontWeight: 600, color: "#0F766E", fontFamily: "var(--font-mono)" }}>
+                                  When <span style={{ fontWeight: 600, color: "var(--sx-petrol-strong)", fontFamily: "var(--font-mono)" }}>
                                     {ioRule.prefix || ""}&lt;tag&gt;{ioRule.suffix || ""}
                                   </span> is matched in hardware, these child blocks will also be populated.
                                   If the signal is not matched, all these blocks will be omitted.
@@ -3842,7 +3899,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                           }}
                                           style={{ cursor: "pointer" }}
                                         />
-                                        <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "#0F766E" }}>
+                                        <span style={{ fontFamily: "var(--font-mono)", fontWeight: 600, color: "var(--sx-petrol-strong)" }}>
                                           {block.name}
                                         </span>
                                         {block.comment && (
@@ -3881,9 +3938,9 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               letterSpacing: "0.04em", color: "var(--color-text-secondary)",
                               alignSelf: "center", marginRight: 4 }}>Type:</div>
                           {[
-                            { val: "interconnection", icon: "ti-arrows-exchange", label: "Interconnection", desc: "Output → Input", on: "#6366F1", bg: "#EEF2FF", fg: "#4338CA" },
-                            { val: "value",           icon: "ti-letter-v",        label: "Value",           desc: "Static → Input", on: "#D97706", bg: "#FEF3C7", fg: "#92400E" },
-                            { val: "io",              icon: "ti-plug-connected",   label: "IO Connection",   desc: "Signal → Pin",   on: "#0D9488", bg: "#CCFBF1", fg: "#0F766E" },
+                            { val: "interconnection", icon: "ti-arrows-exchange", label: "Interconnection", desc: "Output → Input", on: "var(--sx-petrol)", bg: "var(--sx-surface-2)", fg: "var(--sx-petrol)" },
+                            { val: "value",           icon: "ti-letter-v",        label: "Value",           desc: "Static → Input", on: "var(--sx-orange)", bg: "var(--sx-yellow-bg)", fg: "var(--sx-orange-strong)" },
+                            { val: "io",              icon: "ti-plug-connected",   label: "IO Connection",   desc: "Signal → Pin",   on: "var(--sx-petrol-strong)", bg: "var(--sx-petrol-bg)", fg: "var(--sx-petrol-strong)" },
                           ].map(opt => (
                             <button key={opt.val} onClick={() => setWire(w => ({ ...w, type: opt.val, fromIdx: "", fromVar: "", toIdx: "", toVar: "", staticValue: "", valueMode: "static", column: "", prefix: "", suffix: "" }))}
                               style={{ display: "flex", alignItems: "center", gap: 5, padding: "4px 10px",
@@ -3906,10 +3963,10 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               {/* Member */}
                               <div style={{ flex: "0 0 180px" }}>
                                 <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                    letterSpacing: "0.04em", color: "#0F766E", marginBottom: 3 }}>Member</div>
+                                    letterSpacing: "0.04em", color: "var(--sx-petrol-strong)", marginBottom: 3 }}>Member</div>
                                 <select value={ioWire.memberIdx}
                                   onChange={e => setIoWire(w => ({ ...w, memberIdx: e.target.value, paramKey: "" }))}
-                                  style={selStyle("#5EEAD4")}>
+                                  style={selStyle("var(--sx-petrol)")}>
                                   <option value="">— member —</option>
                                   {editing.members.map((m, mi) => m.cm_type_name ? (
                                     <option key={mi} value={mi}>[{mi}] {m.cm_type_name}</option>
@@ -3920,11 +3977,11 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               {/* Parameter (block derived automatically) */}
                               <div style={{ flex: 1 }}>
                                 <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                    letterSpacing: "0.04em", color: "#0F766E", marginBottom: 3 }}>Parameter</div>
+                                    letterSpacing: "0.04em", color: "var(--sx-petrol-strong)", marginBottom: 3 }}>Parameter</div>
                                 <select value={ioWire.paramKey}
                                   onChange={e => setIoWire(w => ({ ...w, paramKey: e.target.value }))}
                                   disabled={!ioParams.length}
-                                  style={selStyle("#5EEAD4")}>
+                                  style={selStyle("var(--sx-petrol)")}>
                                   <option value="">— parameter (input/output) —</option>
                                   {ioParams.map(v => {
                                     const dir = /output/i.test(v.dir || "") ? "OUT" : /input/i.test(v.dir || "") ? "IN" : "";
@@ -3987,8 +4044,8 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                             {ioSelParam && (
                               <div style={{ marginTop: 8, fontSize: 11, fontFamily: "var(--font-mono)",
                                   color: "var(--color-text-secondary)" }}>
-                                Signal name: <span style={{ fontWeight: 600, color: "#0F766E" }}>
-                                  {ioWire.prefix || ""}<span style={{ color: "#9CA3AF" }}>XV001</span>{ioWire.suffix || ""}
+                                Signal name: <span style={{ fontWeight: 600, color: "var(--sx-petrol-strong)" }}>
+                                  {ioWire.prefix || ""}<span style={{ color: "var(--sx-text-disabled)" }}>XV001</span>{ioWire.suffix || ""}
                                 </span> → {ioSelParam.block_name}·{ioSelParam.name}
                               </div>
                             )}
@@ -4016,8 +4073,8 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                       onClick={() => setWire(w => ({ ...w, valueMode: opt.val }))}
                                       style={{ padding: "3px 12px", borderRadius: 999, border: "none", cursor: "pointer",
                                         fontSize: 11, fontWeight: 600,
-                                        background: wire.valueMode === opt.val ? "#D97706" : "transparent",
-                                        color: wire.valueMode === opt.val ? "#fff" : "var(--color-text-secondary)" }}>
+                                        background: wire.valueMode === opt.val ? "var(--sx-orange-fill)" : "transparent",
+                                        color: wire.valueMode === opt.val ? "var(--sx-on-color)" : "var(--color-text-secondary)" }}>
                                       {opt.label}
                                     </button>
                                   ))}
@@ -4032,11 +4089,11 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               <>
                                 <div style={{ flex: 1 }}>
                                   <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                      letterSpacing: "0.04em", color: "#166534", marginBottom: 3 }}>Output from member</div>
+                                      letterSpacing: "0.04em", color: "var(--sx-green-strong)", marginBottom: 3 }}>Output from member</div>
                                   <div style={{ display: "flex", gap: 4 }}>
                                     <select value={wire.fromIdx}
                                       onChange={e => setWire(w => ({ ...w, fromIdx: e.target.value, fromVar: "" }))}
-                                      style={{ ...selStyle("#86EFAC"), flex: "0 0 52%" }}>
+                                      style={{ ...selStyle("var(--sx-green-border)"), flex: "0 0 52%" }}>
                                       <option value="">— member —</option>
                                       {editing.members.map((m, mi) => !m.cm_type_name ? null : (
                                         <option key={mi} value={mi}
@@ -4048,7 +4105,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                     <select value={wire.fromVar}
                                       onChange={e => setWire(w => ({ ...w, fromVar: e.target.value }))}
                                       disabled={!fromOutputs.length}
-                                      style={{ ...selStyle("#86EFAC"), flex: 1 }}>
+                                      style={{ ...selStyle("var(--sx-green-border)"), flex: 1 }}>
                                       <option value="">— output var —</option>
                                       {fromOutputs.map(v => <option key={v.name} value={v.name}>{v.name}</option>)}
                                     </select>
@@ -4063,11 +4120,11 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               <>
                                 <div style={{ flex: "0 0 160px" }}>
                                   <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                      letterSpacing: "0.04em", color: "#854D0E", marginBottom: 3 }}>Static value</div>
+                                      letterSpacing: "0.04em", color: "var(--sx-orange-strong)", marginBottom: 3 }}>Static value</div>
                                   <input value={wire.staticValue}
                                     onChange={e => setWire(w => ({ ...w, staticValue: e.target.value }))}
                                     placeholder='e.g. 1, true, "text"'
-                                    style={{ width: "100%", padding: "5px 6px", border: "0.5px solid #FCD34D",
+                                    style={{ width: "100%", padding: "5px 6px", border: "0.5px solid var(--sx-yellow)",
                                       borderRadius: "var(--border-radius-md)", fontSize: 11, boxSizing: "border-box",
                                       background: "var(--color-background-primary)", color: "var(--color-text-primary)",
                                       fontFamily: "var(--font-mono)" }} />
@@ -4081,25 +4138,25 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                               <>
                                 <div style={{ flex: "0 0 90px" }}>
                                   <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                      letterSpacing: "0.04em", color: "#854D0E", marginBottom: 3 }}>Prefix</div>
+                                      letterSpacing: "0.04em", color: "var(--sx-orange-strong)", marginBottom: 3 }}>Prefix</div>
                                   <input value={wire.prefix}
                                     onChange={e => setWire(w => ({ ...w, prefix: e.target.value }))}
-                                    placeholder="" style={selStyle("#FCD34D")} />
+                                    placeholder="" style={selStyle("var(--sx-yellow)")} />
                                 </div>
                                 <div style={{ flex: "0 0 90px" }}>
                                   <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                      letterSpacing: "0.04em", color: "#854D0E", marginBottom: 3 }}>Suffix</div>
+                                      letterSpacing: "0.04em", color: "var(--sx-orange-strong)", marginBottom: 3 }}>Suffix</div>
                                   <input value={wire.suffix}
                                     onChange={e => setWire(w => ({ ...w, suffix: e.target.value }))}
-                                    placeholder="_PV" style={selStyle("#FCD34D")} />
+                                    placeholder="_PV" style={selStyle("var(--sx-yellow)")} />
                                 </div>
                                 <div style={{ flex: 1 }}>
                                   <div style={{ fontSize: 12, fontWeight: 600, textTransform: "uppercase",
-                                      letterSpacing: "0.04em", color: "#854D0E", marginBottom: 3 }}>Column</div>
+                                      letterSpacing: "0.04em", color: "var(--sx-orange-strong)", marginBottom: 3 }}>Column</div>
                                   <select value={wire.column}
                                     onChange={e => setWire(w => ({ ...w, column: e.target.value }))}
                                     disabled={!ioColumns.length}
-                                    style={selStyle("#FCD34D")}>
+                                    style={selStyle("var(--sx-yellow)")}>
                                     <option value="">— IO list column —</option>
                                     {ioColumns.map(h => <option key={h} value={h}>{h}</option>)}
                                   </select>
@@ -4111,11 +4168,11 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                             {/* Destination — always shown for interconnection/value */}
                             <div style={{ flex: 1 }}>
                               <div style={{ fontSize: 10, fontWeight: 600, textTransform: "uppercase",
-                                  letterSpacing: "0.04em", color: "#1D4ED8", marginBottom: 3 }}>Input to member</div>
+                                  letterSpacing: "0.04em", color: "var(--sx-petrol)", marginBottom: 3 }}>Input to member</div>
                               <div style={{ display: "flex", gap: 4 }}>
                                 <select value={wire.toIdx}
                                   onChange={e => setWire(w => ({ ...w, toIdx: e.target.value, toVar: "" }))}
-                                  style={{ ...selStyle("#93C5FD"), flex: "0 0 52%" }}>
+                                  style={{ ...selStyle("var(--sx-petrol-border)"), flex: "0 0 52%" }}>
                                   <option value="">— member —</option>
                                   {editing.members.map((m, mi) => !m.cm_type_name ? null : (
                                     <option key={mi} value={mi}
@@ -4127,7 +4184,7 @@ function CompositeCmPanel({ cmtProfiles, ensureLoaded, onCompositesChange, valve
                                 <select value={wire.toVar}
                                   onChange={e => setWire(w => ({ ...w, toVar: e.target.value }))}
                                   disabled={!toInputs.length}
-                                  style={{ ...selStyle("#93C5FD"), flex: 1 }}>
+                                  style={{ ...selStyle("var(--sx-petrol-border)"), flex: 1 }}>
                                   <option value="">— input var —</option>
                                   {toInputs.map(v => <option key={v.name} value={v.name}>{v.name}</option>)}
                                 </select>
@@ -4287,7 +4344,7 @@ function StepHierarchy({ hierarchy, setHierarchy, instances, setInstances, saved
               <div key={u.id} style={{
                 padding: "10px",
                 background: "var(--color-background-secondary)",
-                borderRadius: "6px",
+                borderRadius: "4px",
                 border: "0.5px solid var(--color-border-secondary)",
                 color: "var(--color-text-primary)"
               }}>
@@ -4402,11 +4459,11 @@ function CompositeInstanceModal({ compositeCmTypes, folderOptions, userProjects,
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex",
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0, 0, 40, 0.4)", display: "flex",
           alignItems: "center", justifyContent: "center", zIndex: 999 }}>
         <div style={{ background: "var(--color-background-primary)", borderRadius: "var(--border-radius-lg)",
             padding: 20, width: 560, display: "flex", flexDirection: "column", gap: 12,
-            boxShadow: "0 8px 32px rgba(0,0,0,0.18)", maxHeight: "90vh", overflowY: "auto" }}>
+            boxShadow: "0 8px 32px rgba(0, 0, 40, 0.18)", maxHeight: "90vh", overflowY: "auto" }}>
           <div style={{ fontWeight: 600, fontSize: 14 }}>Add Composite CM Instances</div>
 
           <div>
@@ -4499,7 +4556,7 @@ function InstanceRow({
           padding: "5px 10px", alignItems: "center", gap: 4,
           borderBottom: idx < total - 1 ? "0.5px solid var(--color-border-tertiary)" : "none",
           cursor: isEM ? "pointer" : "default",
-          background: isSelected ? "#EEEDFE" : "transparent",
+          background: isSelected ? "var(--sx-surface-2)" : "transparent",
         }}>
         {/* # */}
         <div style={{ fontSize: 11, color: "var(--color-text-secondary)", textAlign: "right", paddingRight: 4, fontFamily: "var(--font-mono)" }}>
@@ -4527,9 +4584,9 @@ function InstanceRow({
           onChange={e => updateInstance(inst.id, "instanceName", e.target.value)}
           title={isDuplicateName ? "Duplicate name — must be unique" : undefined}
           style={{ width: "100%", padding: "3px 7px",
-            border: `0.5px solid ${isDuplicateName ? "#DC2626" : "var(--color-border-secondary)"}`,
+            border: `0.5px solid ${isDuplicateName ? "var(--sx-red)" : "var(--color-border-secondary)"}`,
             borderRadius: "var(--border-radius-md)", fontSize: 11, fontFamily: "var(--font-mono)",
-            background: isDuplicateName ? "#FEF2F2" : "var(--color-background-primary)",
+            background: isDuplicateName ? "var(--sx-surface-2)" : "var(--color-background-primary)",
             color: "var(--color-text-primary)" }} />
         {/* Sampling time */}
         <input value={inst.samplingTime} onClick={e => e.stopPropagation()}
@@ -4542,7 +4599,7 @@ function InstanceRow({
           onChange={e => updateInstance(inst.id, "userProject", e.target.value)}
           style={{ width: "100%", padding: "3px 5px", border: "0.5px solid var(--color-border-secondary)",
             borderRadius: "var(--border-radius-md)", fontSize: 11, fontFamily: "var(--font-mono)",
-            background: inst.userProject ? "var(--color-background-primary)" : "#FEF3C7",
+            background: inst.userProject ? "var(--color-background-primary)" : "var(--sx-yellow-bg)",
             color: "var(--color-text-primary)" }}>
           <option value="">— pick —</option>
           {userProjects.map(n => <option key={n} value={n}>{n}</option>)}
@@ -4554,7 +4611,7 @@ function InstanceRow({
           style={{ width: "100%", padding: "3px 5px", border: "0.5px solid var(--color-border-secondary)",
             borderRadius: "var(--border-radius-md)", fontSize: 11, fontFamily: "var(--font-mono)",
             background: !hasHierarchy ? "var(--color-background-secondary)"
-              : (inst.folderId ? "var(--color-background-primary)" : "#FEF3C7"),
+              : (inst.folderId ? "var(--color-background-primary)" : "var(--sx-yellow-bg)"),
             color: "var(--color-text-primary)" }}>
           <option value="">{hasHierarchy ? "— pick —" : "(default)"}</option>
           {folderOptions.map(l => <option key={l.id} value={l.id}>{l.label}</option>)}
@@ -4614,9 +4671,9 @@ function RolePanel({ inst, profile, instances, cmtProfiles, updateInstanceRole }
                 <div key={role}>
                   <div style={{ fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--color-text-secondary)", marginBottom: 3 }}>
                     {role}
-                    <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 5px", borderRadius: 6,
-                      background: roleKind === 'em' ? "#E6F1FB" : "var(--color-background-secondary)",
-                      color: roleKind === 'em' ? "#0C447C" : "var(--color-text-secondary)" }}>
+                    <span style={{ marginLeft: 6, fontSize: 10, padding: "1px 5px", borderRadius: 4,
+                      background: roleKind === 'em' ? "var(--sx-petrol-bg)" : "var(--color-background-secondary)",
+                      color: roleKind === 'em' ? "var(--sx-petrol-strong)" : "var(--color-text-secondary)" }}>
                       {roleKind === 'em' ? 'EM' : 'CM'}
                     </span>
                   </div>
@@ -4624,7 +4681,7 @@ function RolePanel({ inst, profile, instances, cmtProfiles, updateInstanceRole }
                     onChange={e => updateInstanceRole(inst.id, role, e.target.value)}
                     style={{ width: "100%", padding: "4px 7px", border: "0.5px solid var(--color-border-secondary)",
                       borderRadius: "var(--border-radius-md)", fontSize: 12, fontFamily: "var(--font-mono)",
-                      background: assigned ? "var(--color-background-primary)" : "#FEF3C7",
+                      background: assigned ? "var(--color-background-primary)" : "var(--sx-yellow-bg)",
                       color: "var(--color-text-primary)" }}>
                     <option value="">— unassigned —</option>
                     {options.map(i => <option key={i.id} value={i.instanceName}>{i.instanceName} ({i.profileId})</option>)}
@@ -4719,11 +4776,11 @@ function InstanceTab({ libType, label, instances, cmtProfiles, userProjects, hwC
             borderRight: showRolePane ? "0.5px solid var(--color-border-tertiary)" : "none", overflow: "hidden" }}>
           {connResult && (
             <div style={{
-              margin: "8px 12px 0", padding: "8px 12px", borderRadius: 6, fontSize: 13,
+              margin: "8px 12px 0", padding: "8px 12px", borderRadius: 4, fontSize: 13,
               display: "flex", alignItems: "center", gap: 8,
-              background: connResult.ok ? "#eef9f0" : "#ffeaea",
-              border: `1px solid ${connResult.ok ? "#9bd5a8" : "#e88"}`,
-              color: connResult.ok ? "#1c6b2e" : "#b00",
+              background: connResult.ok ? "var(--sx-surface-3)" : "var(--sx-red-bg)",
+              border: `1px solid ${connResult.ok ? "var(--sx-green-border)" : "#e88"}`,
+              color: connResult.ok ? "var(--sx-green-strong)" : "var(--sx-red-strong)",
             }}>
               <span style={{ flex: 1 }}>
                 {connResult.ok ? (
@@ -4900,12 +4957,12 @@ function StepInstances({ instances, cmtProfiles, userProjects, savedProjectName,
   // Sub-tab state: CM | EM | EPH
   const [instTab, setInstTab] = useState("ControlModule");
   const INST_TABS = [
-    { key: "ControlModule",   label: "CM",  color: "#0C447C", bg: "#E6F1FB" },
-    { key: "EquipmentModule", label: "EM",  color: "#065F46", bg: "#D1FAE5" },
-    { key: "EquipmentPhase",  label: "EPH", color: "#6B21A8", bg: "#F3E8FF" },
+    { key: "ControlModule",   label: "CM",  color: "var(--sx-petrol-strong)", bg: "var(--sx-petrol-bg)" },
+    { key: "EquipmentModule", label: "EM",  color: "var(--sx-green-strong)", bg: "var(--sx-green-bg)" },
+    { key: "EquipmentPhase",  label: "EPH", color: "var(--sx-purple-strong)", bg: "var(--sx-purple-bg)" },
     // Not an instance type — no count badge, and it renders the audit feed rather
     // than an InstanceTab.
-    { key: "__audit", label: "Audit Log", color: "#7C2D12", bg: "#FEF3C7", noCount: true },
+    { key: "__audit", label: "Audit Log", color: "var(--sx-orange-strong)", bg: "var(--sx-yellow-bg)", noCount: true },
   ];
 
   const countOf = libType => instances.filter(i => cmtProfiles.find(p => p.id === i.profileId)?.libType === libType).length;
@@ -5051,7 +5108,7 @@ function StepInstances({ instances, cmtProfiles, userProjects, savedProjectName,
               setError(e.message);
             }
           }} disabled={!instances.length}
-            style={{ background: "#b7410e", color: "white", border: "none", fontWeight: 500 }}>
+            style={{ background: "var(--sx-orange-fill)", color: "var(--sx-on-color)", border: "none", fontWeight: 500 }}>
             <i className="ti ti-file-spreadsheet" /> SIMIT Export
           </Btn>
         )}
@@ -5082,8 +5139,8 @@ function StepInstances({ instances, cmtProfiles, userProjects, savedProjectName,
       )}
 
       {controllerMissing && (
-        <div style={{ background: "#FEE2E2", border: "1px solid #FCA5A5", borderRadius: "var(--border-radius-md)",
-            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "#991B1B", flexShrink: 0 }}>
+        <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: "var(--border-radius-md)",
+            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "var(--sx-red-strong)", flexShrink: 0 }}>
           <b>{unassignedInstances.length} instance{unassignedInstances.length === 1 ? "" : "s"} without a controller.</b>{" "}
           Assign one in the <b>Controller</b> column before generating:{" "}
           {unassignedInstances.slice(0, 8).join(", ")}
@@ -5092,15 +5149,15 @@ function StepInstances({ instances, cmtProfiles, userProjects, savedProjectName,
       )}
 
       {noUserProjects && (
-        <div style={{ background: "#FEF3C7", border: "1px solid #FCD34D", borderRadius: "var(--border-radius-md)",
-            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "#92400E", flexShrink: 0 }}>
+        <div style={{ background: "var(--sx-yellow-bg)", border: "1px solid var(--sx-yellow)", borderRadius: "var(--border-radius-md)",
+            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "var(--sx-orange-strong)", flexShrink: 0 }}>
           Define at least one user project on the Projects step before adding instances.
         </div>
       )}
 
       {orphanNames.length > 0 && (
-        <div style={{ background: "#FEF3C7", border: "1px solid #FCD34D", borderRadius: "var(--border-radius-md)",
-            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "#92400E", flexShrink: 0,
+        <div style={{ background: "var(--sx-yellow-bg)", border: "1px solid var(--sx-yellow)", borderRadius: "var(--border-radius-md)",
+            padding: "7px 12px", marginBottom: "0.5rem", fontSize: 12, color: "var(--sx-orange-strong)", flexShrink: 0,
             display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ flex: 1 }}>
             <b>{orphanNames.length} instance{orphanNames.length === 1 ? "" : "s"} in the database {orphanNames.length === 1 ? "is" : "are"} not shown in this grid.</b>{" "}
@@ -5131,7 +5188,7 @@ function StepInstances({ instances, cmtProfiles, userProjects, savedProjectName,
                 marginBottom: -1, display: "flex", alignItems: "center", gap: 6 }}>
               {t.label}
               {!t.noCount && (
-                <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 10,
+                <span style={{ fontSize: 10, padding: "1px 7px", borderRadius: 4,
                   background: active ? t.bg : "var(--color-background-secondary)",
                   color: active ? t.color : "var(--color-text-secondary)", fontWeight: 600 }}>
                   {count}
@@ -5212,7 +5269,7 @@ function MemberRoleConfig({ m, memberIdx, members, compDetails, cmtProfiles, set
           <div key={subIdx}>
             <div style={{ fontSize: 11, fontWeight: 600, fontFamily: "var(--font-mono)", marginBottom: 5 }}>
               {cm.cm_type_name}
-              <span style={{ marginLeft: 6, fontSize: 9, padding: "1px 5px", borderRadius: 6, background: "#E6F1FB", color: "#0C447C" }}>{kindBadge}</span>
+              <span style={{ marginLeft: 6, fontSize: 9, padding: "1px 5px", borderRadius: 4, background: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)" }}>{kindBadge}</span>
             </div>
             {roles == null ? (
               <div style={{ fontSize: 11, color: "var(--color-text-secondary)" }}>Loading roles…</div>
@@ -5232,12 +5289,12 @@ function MemberRoleConfig({ m, memberIdx, members, compDetails, cmtProfiles, set
                     <div key={role} style={{ display: "flex", alignItems: "center", gap: 8 }}>
                       <div style={{ width: 150, fontSize: 11, fontFamily: "var(--font-mono)", color: "var(--color-text-secondary)" }}>
                         {role}
-                        <span style={{ marginLeft: 5, fontSize: 9, padding: "0 4px", borderRadius: 5, background: roleKind === "em" ? "#E6F1FB" : "var(--color-background-secondary)", color: roleKind === "em" ? "#0C447C" : "var(--color-text-secondary)" }}>
+                        <span style={{ marginLeft: 5, fontSize: 9, padding: "0 4px", borderRadius: 4, background: roleKind === "em" ? "var(--sx-petrol-bg)" : "var(--color-background-secondary)", color: roleKind === "em" ? "var(--sx-petrol-strong)" : "var(--color-text-secondary)" }}>
                           {roleKind === "em" ? "EM" : "CM"}
                         </span>
                       </div>
                       <select value={curRef} onChange={e => setRoleAssignment(memberIdx, subIdx, role, e.target.value)}
-                        style={{ ...selSx, flex: 1, background: curRef ? "var(--color-background-primary)" : "#FEF3C7" }}>
+                        style={{ ...selSx, flex: 1, background: curRef ? "var(--color-background-primary)" : "var(--sx-yellow-bg)" }}>
                         <option value="">— unassigned —</option>
                         {candidates.map(t => <option key={t.ref} value={t.ref}>{t.label}</option>)}
                       </select>
@@ -5276,16 +5333,16 @@ function MemberRolePreview({ m, members, compDetails, cmtProfiles }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 5, overflow: "hidden", whiteSpace: "nowrap" }}>
       {assigned === 0 ? (
-        <span style={{ fontSize: 10, color: "#B45309" }}>{total} role{total > 1 ? "s" : ""} · none assigned</span>
+        <span style={{ fontSize: 10, color: "var(--sx-orange-strong)" }}>{total} role{total > 1 ? "s" : ""} · none assigned</span>
       ) : (
         <>
           {items.map(a => (
-            <span key={a.role} style={{ fontSize: 10, fontFamily: "var(--font-mono)", padding: "1px 6px", borderRadius: 10,
+            <span key={a.role} style={{ fontSize: 10, fontFamily: "var(--font-mono)", padding: "1px 6px", borderRadius: 4,
               background: "var(--color-background-secondary)", color: "var(--color-text-secondary)" }}>
               {a.role} → {a.label}
             </span>
           ))}
-          {assigned < total && <span style={{ fontSize: 10, color: "#B45309" }}>+{total - assigned} unassigned</span>}
+          {assigned < total && <span style={{ fontSize: 10, color: "var(--sx-orange-strong)" }}>+{total - assigned} unassigned</span>}
         </>
       )}
     </div>
@@ -5642,15 +5699,17 @@ function StepUnitTypes({
             )}
             {unitTypes.map(ut => (
               <div key={ut.id} onClick={() => selectType(ut.id)}
-                style={{ display: "flex", alignItems: "center", padding: "6px 10px", cursor: "pointer", gap: 6,
-                  background: selectedTypeId === ut.id ? "var(--color-background-secondary)" : "transparent",
-                  borderBottom: "0.5px solid var(--color-border-tertiary)" }}>
-                <span style={{ flex: 1, fontSize: 12, fontFamily: "var(--font-sans)" }}>{ut.name}</span>
-                <span style={{ fontSize: 10, color: "var(--color-text-secondary)" }}>{ut.member_count}m</span>
-                <button onClick={e => { e.stopPropagation(); handleDeleteType(ut.id); }}
-                  style={{ background: "none", border: "none", cursor: "pointer", color: "var(--color-text-secondary)", padding: 0, fontSize: 13 }}>
-                  <i className="ti ti-trash" />
-                </button>
+                className={`sx-list-row ${selectedTypeId === ut.id ? "active" : ""}`}>
+                <div className="sx-list-row-text" title={ut.name}>
+                  <div className="sx-list-row-title">{ut.name}</div>
+                  <div className="sx-list-row-sub">{ut.member_count} member{ut.member_count !== 1 ? "s" : ""}</div>
+                </div>
+                {selectedTypeId === ut.id && (
+                  <button onClick={e => { e.stopPropagation(); handleDeleteType(ut.id); }}
+                    className="sx-list-row-icon" title="Delete unit type">
+                    <i className="ti ti-trash" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
@@ -5726,7 +5785,7 @@ function StepUnitTypes({
                                   <MemberRolePreview m={m} members={editDraft.members} compDetails={compDetails} cmtProfiles={cmtProfiles} />
                                 </div>
                               ) : (
-                                <div style={{ fontSize: 10, color: "#7F77DD", marginTop: 1 }}>
+                                <div style={{ fontSize: 10, color: "var(--sx-petrol)", marginTop: 1 }}>
                                   Folder paths from composite definition
                                 </div>
                               )
@@ -5875,16 +5934,16 @@ function StepUnitTypes({
 
       {/* Toast notification */}
       {toast && (
-        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "#166534", color: "#fff",
+        <div style={{ position: "fixed", bottom: 24, left: "50%", transform: "translateX(-50%)", background: "var(--sx-green-fill)", color: "var(--sx-on-color)",
             padding: "10px 20px", borderRadius: "var(--border-radius-md)", fontSize: 13, fontWeight: 500,
-            boxShadow: "0 4px 12px rgba(0,0,0,0.25)", zIndex: 1000 }}>
+            boxShadow: "0 4px 12px rgba(0, 0, 40, 0.25)", zIndex: 1000 }}>
           <i className="ti ti-circle-check" style={{ marginRight: 6 }} />{toast}
         </div>
       )}
 
       {/* Add unit instance modal */}
       {addModal && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0, 0, 40, 0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999 }}>
           <div style={{ background: "var(--color-background-primary)", borderRadius: "var(--border-radius-lg)", padding: 20, width: 380, display: "flex", flexDirection: "column", gap: 12 }}>
             <div style={{ fontWeight: 600, fontSize: 14 }}>Add Unit Instance</div>
             <div>
@@ -6026,7 +6085,7 @@ function OutputRow({ out, open, onToggle, onDownload, isLast }) {
 
 // ── Shared components ────────────────────────────────────────────────────────
 function SLabel({ text, top }) {
-  return <div style={{ fontSize: 12, color: "#6B6862", fontFamily: "var(--font-sans)", fontWeight: 600,
+  return <div style={{ fontSize: 12, color: "var(--sx-text-secondary)", fontFamily: "var(--font-sans)", fontWeight: 600,
     textTransform: "uppercase", letterSpacing: "0.14em", margin: `${top ? "1.5rem" : 0} 0 12px` }}>{text}</div>;
 }
 
@@ -6050,8 +6109,8 @@ function BlockRow({ block, on, required, onToggle, onToggleConditional }) {
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0",
-        borderBottom: isConditional ? "2px solid #FF9800" : "1px solid rgba(28,27,25,0.08)",
-        background: "#FFFFFF" }}>
+        borderBottom: isConditional ? "2px solid var(--sx-orange)" : "1px solid rgb(var(--sx-ink) / 0.08)",
+        background: "var(--sx-surface)" }}>
       {!required && (
         <div className="conditional-checkbox-container" title={isConditional ? "Block is conditional (child block)" : "Mark as conditional (child block)"} style={{ flexShrink: 0 }}>
           <input
@@ -6075,20 +6134,20 @@ function BlockRow({ block, on, required, onToggle, onToggleConditional }) {
       <div style={{ flex: 1, minWidth: 0, opacity: isConditional || on ? 1 : 0.55, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <div style={{ minWidth: 0 }}>
           <span style={{ fontSize: 12, fontFamily: "var(--font-sans)", fontWeight: 500,
-              color: isConditional || on ? "#1C1B19" : "var(--color-text-secondary)" }}>{block.name}</span>
-          {block.comment && <span style={{ fontSize: 11, color: "#6B6862", marginLeft: 6 }}>{block.comment}</span>}
+              color: isConditional || on ? "var(--sx-text)" : "var(--color-text-secondary)" }}>{block.name}</span>
+          {block.comment && <span style={{ fontSize: 11, color: "var(--sx-text-secondary)", marginLeft: 6 }}>{block.comment}</span>}
         </div>
         <span style={{ fontSize: 11, color: "var(--color-text-secondary)", whiteSpace: "nowrap", marginLeft: 12 }}>
           {block.vars?.length || 0}v
         </span>
       </div>
       <div style={{ display: "flex", gap: 6, opacity: isConditional || on ? 1 : 0.55, flexShrink: 0 }}>
-        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 6,
-            background: required ? "#DBEAFE" : "#F3F4F6",
-            color: required ? "#1D4ED8" : "#6B7280", fontWeight: 500 }}>
+        <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4,
+            background: required ? "var(--sx-petrol-bg)" : "var(--sx-surface-2)",
+            color: required ? "var(--sx-petrol)" : "var(--sx-text-secondary)", fontWeight: 500 }}>
           {required ? "req" : "opt"}
         </span>
-        {block.msgs?.length > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 6, background: "#FEF3C7", color: "#92400E", fontWeight: 500 }}>{block.msgs.length}msg</span>}
+        {block.msgs?.length > 0 && <span style={{ fontSize: 10, padding: "2px 8px", borderRadius: 4, background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)", fontWeight: 500 }}>{block.msgs.length}msg</span>}
       </div>
     </div>
   );

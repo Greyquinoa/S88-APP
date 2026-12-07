@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback, useMemo, memo, useLayoutEffec
 import { detectIOConflicts, applyIOPromotion } from './api.js';
 import IoConflictModal from './IoConflictModal.jsx';
 import { AgGridReact } from 'ag-grid-react';
+import { SX_GRID_PARAMS } from './gridTheme';
 
 // Register crystal-loader web component immediately.
 //
@@ -24,7 +25,7 @@ const CRYSTAL_LOADER_MARKUP = `
         justify-content: center;
         width: var(--crystal-loader-size, 200px);
         height: var(--crystal-loader-size, 200px);
-        background: var(--crystal-loader-bg, #17afbd);
+        background: var(--crystal-loader-bg, var(--sx-petrol));
         border-radius: var(--crystal-loader-radius, 16px);
       }
       svg { width: 100%; height: 100%; }
@@ -33,7 +34,7 @@ const CRYSTAL_LOADER_MARKUP = `
       @keyframes bounce2 { 0%, 100% { translate: 0px 46px; } 50% { translate: 0px 56px; } }
       @keyframes umbral {
         0% { stop-color: #10bcd32e; }
-        50% { stop-color: #2fcad8; }
+        50% { stop-color: var(--sx-petrol); }
         100% { stop-color: #10d3982e; }
       }
       @keyframes partciles { 0%, 100% { translate: 0px 16px; } 50% { translate: 0px 6px; } }
@@ -50,17 +51,17 @@ const CRYSTAL_LOADER_MARKUP = `
 
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
       <g>
-        <polygon transform="rotate(45 100 100)" stroke-width="1" stroke="#17afbd" fill="none" points="70,70 148,50 130,130 50,150" id="bounce"></polygon>
+        <polygon transform="rotate(45 100 100)" stroke-width="1" stroke="var(--sx-petrol)" fill="none" points="70,70 148,50 130,130 50,150" id="bounce"></polygon>
         <polygon transform="rotate(45 100 100)" stroke-width="1" stroke="#07e7fca4" fill="none" points="70,70 148,50 130,130 50,150" id="bounce2"></polygon>
-        <polygon transform="rotate(45 100 100)" stroke-width="2" fill="#414750" points="70,70 150,50 130,130 50,150"></polygon>
+        <polygon transform="rotate(45 100 100)" stroke-width="2" fill="var(--sx-text-2)" points="70,70 150,50 130,130 50,150"></polygon>
         <polygon stroke-width="2" fill="url(#gradiente)" points="100,70 150,100 100,130 50,100"></polygon>
         <defs>
           <linearGradient y2="100%" x2="10%" y1="0%" x1="0%" id="gradiente">
-            <stop style="stop-color:#1e2026;stop-opacity:1" offset="20%"></stop>
-            <stop style="stop-color:#414750;stop-opacity:1" offset="60%"></stop>
+            <stop style="stop-color:var(--sx-text);stop-opacity:1" offset="20%"></stop>
+            <stop style="stop-color:var(--sx-text-2);stop-opacity:1" offset="60%"></stop>
           </linearGradient>
         </defs>
-        <polygon transform="translate(20, 31)" stroke-width="2" fill="#227f8b" points="80,50 80,75 80,99 40,75"></polygon>
+        <polygon transform="translate(20, 31)" stroke-width="2" fill="var(--sx-petrol-strong)" points="80,50 80,75 80,99 40,75"></polygon>
         <polygon transform="translate(20, 31)" stroke-width="2" fill="url(#gradiente2)" points="40,-40 80,-40 80,99 40,75"></polygon>
         <defs>
           <linearGradient y2="100%" x2="0%" y1="-17%" x1="10%" id="gradiente2">
@@ -68,7 +69,7 @@ const CRYSTAL_LOADER_MARKUP = `
             <stop style="stop-color:#10c6d354;stop-opacity:1" offset="100%" id="animatedStop"></stop>
           </linearGradient>
         </defs>
-        <polygon transform="rotate(180 100 100) translate(20, 20)" stroke-width="2" fill="#17afbd" points="80,50 80,75 80,99 40,75"></polygon>
+        <polygon transform="rotate(180 100 100) translate(20, 20)" stroke-width="2" fill="var(--sx-petrol)" points="80,50 80,75 80,99 40,75"></polygon>
         <polygon transform="rotate(0 100 100) translate(60, 20)" stroke-width="2" fill="url(#gradiente3)" points="40,-40 80,-40 80,85 40,110.2"></polygon>
         <defs>
           <linearGradient y2="100%" x2="10%" y1="0%" x1="0%" id="gradiente3">
@@ -76,11 +77,11 @@ const CRYSTAL_LOADER_MARKUP = `
             <stop style="stop-color:#d3a51054;stop-opacity:1" offset="100%" id="animatedStop"></stop>
           </linearGradient>
         </defs>
-        <polygon transform="rotate(45 100 100) translate(80, 95)" stroke-width="2" fill="#ffffff" points="5,0 5,5 0,5 0,0" id="particles"></polygon>
-        <polygon transform="rotate(45 100 100) translate(80, 55)" stroke-width="2" fill="#17afbd" points="6,0 6,6 0,6 0,0" id="particles"></polygon>
-        <polygon transform="rotate(45 100 100) translate(70, 80)" stroke-width="2" fill="#17afbd" points="2,0 2,2 0,2 0,0" id="particles"></polygon>
-        <polygon stroke-width="2" fill="#292d34" points="29.5,99.8 100,142 100,172 29.5,130"></polygon>
-        <polygon transform="translate(50, 92)" stroke-width="2" fill="#1f2127" points="50,50 120.5,8 120.5,35 50,80"></polygon>
+        <polygon transform="rotate(45 100 100) translate(80, 95)" stroke-width="2" fill="var(--sx-surface)" points="5,0 5,5 0,5 0,0" id="particles"></polygon>
+        <polygon transform="rotate(45 100 100) translate(80, 55)" stroke-width="2" fill="var(--sx-petrol)" points="6,0 6,6 0,6 0,0" id="particles"></polygon>
+        <polygon transform="rotate(45 100 100) translate(70, 80)" stroke-width="2" fill="var(--sx-petrol)" points="2,0 2,2 0,2 0,0" id="particles"></polygon>
+        <polygon stroke-width="2" fill="var(--sx-text)" points="29.5,99.8 100,142 100,172 29.5,130"></polygon>
+        <polygon transform="translate(50, 92)" stroke-width="2" fill="var(--sx-text)" points="50,50 120.5,8 120.5,35 50,80"></polygon>
       </g>
     </svg>
 `;
@@ -190,8 +191,7 @@ const PreviewTable = memo(function PreviewTable({ preview, visibleHeaders }) {
   const theme = useMemo(
     () => themeQuartz.withParams({
       fontSize: 11, rowHeight: 28, headerHeight: 36,
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      accentColor: '#0C447C', browserColorScheme: 'light',
+      ...SX_GRID_PARAMS,
     }),
     [],
   );
@@ -270,8 +270,8 @@ const PreviewTable = memo(function PreviewTable({ preview, visibleHeaders }) {
         />
       </div>
       <div style={{ padding: '12px 16px', fontSize: 11, color: 'var(--color-text-secondary)',
-          borderTop: '1px solid rgba(28,27,25,0.08)',
-          background: '#FBF8F0', flexShrink: 0 }}>
+          borderTop: '1px solid rgb(var(--sx-ink) / 0.08)',
+          background: 'var(--sx-surface-2)', flexShrink: 0 }}>
         {preview.totalRows} rows
       </div>
     </div>
@@ -417,7 +417,7 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'rgba(0, 0, 0, 0.5)',
+          background: 'rgba(0, 0, 40, 0.5)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -425,7 +425,7 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
             <crystal-loader style={{ '--crystal-loader-size': '160px', '--crystal-loader-bg': 'transparent' }}></crystal-loader>
-            <div style={{ fontSize: 16, fontWeight: 500, color: '#FFFFFF' }}>Parsing...</div>
+            <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--sx-on-color)' }}>Parsing...</div>
           </div>
         </div>
       )}
@@ -489,8 +489,8 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
                       htmlFor={`upload-${imp.id}`}
                       style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)',
-                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: selectedImportId === imp.id ? '#FFFFFF' : '#1C1B19' }}>
+                        <div style={{ fontFamily: 'var(--font-sans)',
+                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'inherit' }}>
                           {imp.file_name}
                         </div>
                       </div>
@@ -508,11 +508,11 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
                           className="io-import-icon-btn io-import-icon-refresh"
                           style={{ border: 'none', background: 'transparent', cursor: 'pointer',
                             padding: '2px 4px',
-                            color: selectedImportId === imp.id ? '#FFFFFF' : '#6B6862',
+                            color: selectedImportId === imp.id ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)',
                             fontSize: 13, lineHeight: 1,
                             transition: 'color 0.15s ease' }}
-                          onMouseEnter={e => e.currentTarget.style.color = selectedImportId === imp.id ? '#CCCCCC' : '#1C1B19'}
-                          onMouseLeave={e => e.currentTarget.style.color = selectedImportId === imp.id ? '#FFFFFF' : '#6B6862'}>
+                          onMouseEnter={e => e.currentTarget.style.color = selectedImportId === imp.id ? 'var(--sx-petrol)' : 'var(--sx-text)'}
+                          onMouseLeave={e => e.currentTarget.style.color = selectedImportId === imp.id ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)'}>
                           <i className="ti ti-refresh" />
                         </button>
                         <button
@@ -521,11 +521,11 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
                           className="io-import-icon-btn io-import-icon-delete"
                           style={{ border: 'none', background: 'transparent', cursor: 'pointer',
                             padding: '2px 4px',
-                            color: selectedImportId === imp.id ? '#FFFFFF' : '#6B6862',
+                            color: selectedImportId === imp.id ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)',
                             fontSize: 13, lineHeight: 1,
                             transition: 'color 0.15s ease' }}
-                          onMouseEnter={e => e.currentTarget.style.color = selectedImportId === imp.id ? '#FF4444' : '#DC2626'}
-                          onMouseLeave={e => e.currentTarget.style.color = selectedImportId === imp.id ? '#FFFFFF' : '#6B6862'}>
+                          onMouseEnter={e => e.currentTarget.style.color = selectedImportId === imp.id ? 'var(--sx-red)' : 'var(--sx-red)'}
+                          onMouseLeave={e => e.currentTarget.style.color = selectedImportId === imp.id ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)'}>
                           <i className="ti ti-trash" />
                         </button>
                       </div>
@@ -617,7 +617,7 @@ function TabUpload({ projectId, imports, onImported, onSelectImport, onDeleteImp
                             {h}
                           </div>
                           {suggested && (
-                            <div style={{ fontSize: 10, color: '#0C447C', marginTop: 1 }}>
+                            <div style={{ fontSize: 10, color: 'var(--sx-petrol-strong)', marginTop: 1 }}>
                               → {INTERNAL_FIELD_LABELS[suggested] ?? suggested}
                             </div>
                           )}
@@ -783,23 +783,23 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {columnMaps.length === 0 ? (
-              <div style={{ padding: '1rem', fontSize: 12, color: '#888', textAlign: 'center' }}>
+              <div style={{ padding: '1rem', fontSize: 12, color: 'var(--sx-text-secondary)', textAlign: 'center' }}>
                 No configs yet
               </div>
             ) : columnMaps.map(cm => (
               <div key={cm.id} onClick={() => selectConfig(cm)}
                 style={{ padding: '10px 12px', cursor: 'pointer',
-                  borderBottom: '1px solid rgba(0,0,0,0.08)',
-                  background: selected === cm.id ? 'rgba(0,0,0,0.06)' : 'transparent',
+                  borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  background: selected === cm.id ? 'rgb(var(--sx-ink) / 0.06)' : 'transparent',
                   display: 'flex', alignItems: 'center', gap: 4,
                   transition: 'background 0.2s ease' }}>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)',
-                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#1a1a1a' }}>
+                      overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--sx-text)' }}>
                     {cm.name}
                   </div>
                   {cm.description && (
-                    <div style={{ fontSize: 11, color: '#6b7280', marginTop: 1,
+                    <div style={{ fontSize: 11, color: 'var(--sx-text-secondary)', marginTop: 1,
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {cm.description}
                     </div>
@@ -808,10 +808,10 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
                 <button onClick={e => { e.stopPropagation(); del(cm.id); }}
                   title="Delete config"
                   style={{ border: 'none', background: 'transparent', cursor: 'pointer',
-                    padding: '2px 4px', color: '#6b7280', fontSize: 13, lineHeight: 1,
+                    padding: '2px 4px', color: 'var(--sx-text-secondary)', fontSize: 13, lineHeight: 1,
                     transition: 'color 0.15s ease' }}
-                  onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
-                  onMouseLeave={e => e.currentTarget.style.color = '#6b7280'}>
+                  onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
+                  onMouseLeave={e => e.currentTarget.style.color = 'var(--sx-text-secondary)'}>
                   <i className="ti ti-trash" />
                 </button>
               </div>
@@ -843,14 +843,14 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
 
               {/* Field → column mapping table */}
               <SLabel text="Field mapping" />
-              <div style={{ border: '1px solid rgba(28,27,25,0.08)',
-                  borderRadius: '12px', overflow: 'hidden', marginBottom: '1rem' }}>
+              <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)',
+                  borderRadius: '4px', overflow: 'hidden', marginBottom: '1rem' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr',
-                    padding: '12px 16px', gap: 10, background: '#FBF8F0',
-                    borderBottom: '1px solid rgba(28,27,25,0.08)' }}>
+                    padding: '12px 16px', gap: 10, background: 'var(--sx-surface-2)',
+                    borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)' }}>
                   {['Internal field', 'Customer column'].map(h => (
                     <div key={h} style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase',
-                        letterSpacing: '0.04em', color: '#6B6862' }}>{h}</div>
+                        letterSpacing: '0.04em', color: 'var(--sx-text-secondary)' }}>{h}</div>
                   ))}
                 </div>
 
@@ -858,8 +858,8 @@ function TabColumnMap({ importId, columnMaps, onColumnMapsChange, cmtProfiles, a
                   <div key={field} style={{
                       display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10,
                       padding: '12px 16px', alignItems: 'center',
-                      borderBottom: idx < INTERNAL_FIELDS.length - 1 ? '1px solid rgba(28,27,25,0.08)' : 'none',
-                      background: idx % 2 === 0 ? '#FFFFFF' : '#FBF8F0' }}>
+                      borderBottom: idx < INTERNAL_FIELDS.length - 1 ? '1px solid rgb(var(--sx-ink) / 0.08)' : 'none',
+                      background: idx % 2 === 0 ? 'var(--sx-surface)' : 'var(--sx-surface-2)' }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontSize: 12, fontWeight: 500, fontFamily: 'var(--font-sans)' }}>
                         {INTERNAL_FIELD_LABELS[field] ?? field}
@@ -988,7 +988,7 @@ function diceSimilarity(a, b) {
 // ═══════════════════════════════════════════════════════════════════════════════
 function HierarchyTree({ nodes, depth = 0 }) {
   const icons = { Area: 'ti-map-pin', ProcessCell: 'ti-building-factory', Unit: 'ti-box', EquipmentModule: 'ti-components', ControlModule: 'ti-cpu' };
-  const colors = { Area: '#7F77DD', ProcessCell: '#0C447C', Unit: '#065F46', EquipmentModule: '#6B21A8', ControlModule: 'var(--color-text-secondary)' };
+  const colors = { Area: 'var(--sx-petrol)', ProcessCell: 'var(--sx-petrol-strong)', Unit: 'var(--sx-green-strong)', EquipmentModule: 'var(--sx-purple-strong)', ControlModule: 'var(--color-text-secondary)' };
   return (
     <div>
       {nodes.map(n => (
@@ -1013,10 +1013,10 @@ function HierarchyTree({ nodes, depth = 0 }) {
 }
 
 const LEVEL_COLORS = {
-  ProcessCell:     '#0C447C',
-  Unit:            '#065F46',
+  ProcessCell:     'var(--sx-petrol-strong)',
+  Unit:            'var(--sx-green-strong)',
   Standard:        'var(--color-text-secondary)',
-  EquipmentModule: '#6B21A8',
+  EquipmentModule: 'var(--sx-purple-strong)',
   ControlModule:   'var(--color-text-secondary)',
 };
 const LEVEL_ICONS = {
@@ -1443,7 +1443,7 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
           </div>
           <div className="glass-radio-group-vertical" style={{ flex: 1, overflowY: 'auto' }}>
             {functionMaps.length === 0 ? (
-              <div style={{ padding: '1rem', fontSize: 12, color: '#888', textAlign: 'center' }}>
+              <div style={{ padding: '1rem', fontSize: 12, color: 'var(--sx-text-secondary)', textAlign: 'center' }}>
                 No configs yet
               </div>
             ) : (
@@ -1475,10 +1475,10 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                         <span onClick={e => { e.preventDefault(); e.stopPropagation(); deleteConfig(); }}
                           className="io-import-icon-delete" title="Delete this configuration"
                           style={{ cursor: busy ? 'not-allowed' : 'pointer', padding: '2px 4px',
-                            color: '#6b7280', fontSize: 13, lineHeight: 1, flexShrink: 0,
+                            color: 'var(--sx-text-secondary)', fontSize: 13, lineHeight: 1, flexShrink: 0,
                             transition: 'color 0.15s ease' }}
-                          onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
-                          onMouseLeave={e => e.currentTarget.style.color = '#6b7280'}>
+                          onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
+                          onMouseLeave={e => e.currentTarget.style.color = 'var(--sx-text-secondary)'}>
                           <i className="ti ti-trash" />
                         </span>
                       )}
@@ -1511,14 +1511,14 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                     if (e.key === 'Escape') { setNameDraft(null); e.target.blur(); }
                   }}
                   placeholder="Function Map name"
-                  style={{ width: '100%', padding: '6px 8px', border: '1px solid rgba(28,27,25,0.08)',
-                    borderRadius: '8px', fontSize: 13, fontFamily: 'var(--font-sans)',
-                    background: '#FFFFFF', color: '#1C1B19', outline: 'none' }} />
+                  style={{ width: '100%', padding: '6px 8px', border: '1px solid rgb(var(--sx-ink) / 0.08)',
+                    borderRadius: '4px', fontSize: 13, fontFamily: 'var(--font-sans)',
+                    background: 'var(--sx-surface)', color: 'var(--sx-text)', outline: 'none' }} />
               </div>
 
               {importWarnings.length > 0 && (
-                <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 8,
-                    padding: '8px 12px', marginBottom: '1rem', fontSize: 12, color: '#92400E',
+                <div style={{ background: 'var(--sx-yellow-bg)', border: '1px solid var(--sx-yellow)', borderRadius: 4,
+                    padding: '8px 12px', marginBottom: '1rem', fontSize: 12, color: 'var(--sx-orange-strong)',
                     display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                   <i className="ti ti-alert-triangle" style={{ flexShrink: 0, marginTop: 1 }} />
                   <div>
@@ -1526,7 +1526,7 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                     {importWarnings.join(', ')}. These rows are highlighted — assign a valid type or add the composite CM type first.
                     <button onClick={() => setImportWarnings([])}
                       style={{ marginLeft: 10, background: 'none', border: 'none', cursor: 'pointer',
-                        color: '#92400E', fontWeight: 600, fontSize: 12, padding: 0 }}>
+                        color: 'var(--sx-orange-strong)', fontWeight: 600, fontSize: 12, padding: 0 }}>
                       Dismiss
                     </button>
                   </div>
@@ -1544,15 +1544,15 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                   No mappings yet — click “Add mapping” to start
                 </EmptyState>
               ) : (
-                <div style={{ border: '1px solid rgba(28,27,25,0.08)', borderRadius: '12px', overflow: 'hidden', background: '#FBFAF7', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)', marginBottom: '1rem' }}>
+                <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px', overflow: 'hidden', background: 'var(--sx-surface-2)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)', marginBottom: '1rem' }}>
                   <div style={{
                     display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 40px', gap: 12,
-                    padding: '10px 16px', background: '#FBF8F0',
-                    borderBottom: '1px solid rgba(28,27,25,0.08)',
+                    padding: '10px 16px', background: 'var(--sx-surface-2)',
+                    borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
                   }}>
                     {['FUNCTION VALUE', 'CM TYPE', 'MATCH MODE', 'PRIORITY', ''].map((h, i) => (
                       <div key={i} style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                          color: '#6B6862', paddingRight: i < 4 ? '12px' : '0', borderRight: i < 4 ? '1px solid rgba(28,27,25,0.08)' : 'none' }}>{h}</div>
+                          color: 'var(--sx-text-secondary)', paddingRight: i < 4 ? '12px' : '0', borderRight: i < 4 ? '1px solid rgb(var(--sx-ink) / 0.08)' : 'none' }}>{h}</div>
                     ))}
                   </div>
 
@@ -1562,31 +1562,31 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                     return (
                     <div key={i} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 40px', gap: 12,
                         padding: '10px 16px', alignItems: 'center',
-                        borderBottom: '1px solid rgba(28,27,25,0.08)',
-                        background: cmUnknown ? '#FFF7ED' : '#FFFFFF' }}>
-                      <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                        borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                        background: cmUnknown ? 'var(--sx-surface-2)' : 'var(--sx-surface)' }}>
+                      <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                         <input value={m.function_value}
                           onChange={e => updateRow(i, 'function_value', e.target.value.toUpperCase())}
                           placeholder="e.g. MOTOR" style={{ ...inputSx, padding: '6px 8px', flex: 1 }} />
                       </div>
-                      <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                      <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                         <select value={m.cm_type_name} onChange={e => { updateRow(i, 'cm_type_name', e.target.value); setImportWarnings(w => w.filter(t => t !== m.cm_type_name)); }}
                           style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1,
-                            border: cmUnknown ? '1.5px solid #F97316' : undefined,
-                            background: cmUnknown ? '#FFF7ED' : undefined,
-                            color: cmUnknown ? '#C2410C' : undefined }}>
+                            border: cmUnknown ? '1.5px solid var(--sx-orange)' : undefined,
+                            background: cmUnknown ? 'var(--sx-surface-2)' : undefined,
+                            color: cmUnknown ? 'var(--sx-orange)' : undefined }}>
                           <option value="">- pick type -</option>
-                          {cmUnknown && <option value={m.cm_type_name} style={{ color: '#C2410C' }}>{m.cm_type_name} ⚠ not found</option>}
+                          {cmUnknown && <option value={m.cm_type_name} style={{ color: 'var(--sx-orange)' }}>{m.cm_type_name} ⚠ not found</option>}
                           {(compositeCmTypes || []).map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                         </select>
                       </div>
-                      <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                      <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                         <select value={m.match_mode || 'exact'} onChange={e => updateRow(i, 'match_mode', e.target.value)}
                           style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1 }}>
                           {['exact', 'prefix', 'contains', 'regex'].map(v => <option key={v} value={v}>{v}</option>)}
                         </select>
                       </div>
-                      <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                      <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                         <input type="number" value={m.priority || 0}
                           onChange={e => updateRow(i, 'priority', parseInt(e.target.value))}
                           style={{ ...inputSx, padding: '6px 8px', flex: 1 }} />
@@ -1596,7 +1596,7 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                         style={{ border: 'none', background: 'transparent', cursor: 'pointer',
                           padding: '2px 4px', color: 'var(--color-text-secondary)',
                           fontSize: 13, lineHeight: 1, justifySelf: 'center' }}
-                        onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
+                        onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
                         onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-secondary)'}>
                         <i className="ti ti-x" />
                       </button>
@@ -1618,7 +1618,7 @@ function TabFunctionMap({ projectId, importId, functionMaps, onFunctionMapsChang
                         <button key={val} onClick={() => quickAdd(val)} disabled={added}
                           title={added ? 'Already mapped' : 'Add a mapping for this value'}
                           style={{ fontSize: 11, fontFamily: 'var(--font-mono)',
-                            padding: '2px 8px', borderRadius: 8,
+                            padding: '2px 8px', borderRadius: 4,
                             border: '0.5px solid var(--color-border-secondary)',
                             background: added ? 'var(--color-background-secondary)' : 'transparent',
                             color: added ? 'var(--color-text-secondary)' : 'var(--color-text-primary)',
@@ -1659,9 +1659,9 @@ function AssignedTypeCell({ data, compositeCmTypes, onOverride }) {
       onChange={e => onOverride(data, 'assigned_cm_type', e.target.value)}
       title="Assign composite CM type"
       style={{ width: '100%', fontSize: 11, padding: '2px 4px', fontFamily: 'var(--font-mono)',
-        border: `1px solid ${current ? '#c8d4f0' : '#f0c88a'}`, borderRadius: 4,
-        background: current ? 'var(--color-background-primary)' : '#FFFBEB',
-        color: current ? 'var(--color-text-primary)' : '#92400E', cursor: 'pointer' }}
+        border: `1px solid ${current ? 'var(--sx-petrol-border)' : 'var(--sx-orange-border)'}`, borderRadius: 4,
+        background: current ? 'var(--color-background-primary)' : 'var(--sx-surface-2)',
+        color: current ? 'var(--color-text-primary)' : 'var(--sx-orange-strong)', cursor: 'pointer' }}
     >
       <option value="">— unassigned —</option>
       {!isKnown && <option value={current}>{current}</option>}
@@ -1675,11 +1675,11 @@ function ReviewActionsCell({ data, onOverride, onReject }) {
   return (
     <div style={{ display: 'flex', gap: 4, alignItems: 'center', justifyContent: 'center' }}>
       <button title="Approve" onClick={e => { e.stopPropagation(); onOverride(data, 'assignment_status', 'approved'); }}
-        style={{ background: '#ECFDF5', border: 'none', borderRadius: 4, padding: '2px 7px',
-          cursor: 'pointer', fontSize: 11, color: '#065F46' }}>✓</button>
+        style={{ background: 'var(--sx-surface-2)', border: 'none', borderRadius: 4, padding: '2px 7px',
+          cursor: 'pointer', fontSize: 11, color: 'var(--sx-green-strong)' }}>✓</button>
       <button title="Reject & remove from project" onClick={e => { e.stopPropagation(); onReject(data); }}
-        style={{ background: '#FEE2E2', border: 'none', borderRadius: 4, padding: '2px 7px',
-          cursor: 'pointer', fontSize: 11, color: '#991B1B' }}>✕</button>
+        style={{ background: 'var(--sx-red-bg)', border: 'none', borderRadius: 4, padding: '2px 7px',
+          cursor: 'pointer', fontSize: 11, color: 'var(--sx-red-strong)' }}>✕</button>
     </div>
   );
 }
@@ -1751,8 +1751,7 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
   const theme = useMemo(
     () => themeQuartz.withParams({
       fontSize: 12, rowHeight: 36, headerHeight: 36,
-      fontFamily: 'system-ui, -apple-system, sans-serif',
-      accentColor: '#0C447C', browserColorScheme: 'light',
+      ...SX_GRID_PARAMS,
     }),
     []
   );
@@ -1766,12 +1765,12 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
       headerName: '#', colId: 'rowNumber', width: 60, maxWidth: 60, pinned: 'left',
       sortable: false, filter: false, resizable: false,
       valueGetter: p => p.data.row_number ?? (p.node.rowIndex + 1),
-      cellStyle: { textAlign: 'center', fontWeight: 500, color: '#6b7280', fontFamily: 'ui-monospace, monospace' },
+      cellStyle: { textAlign: 'center', fontWeight: 500, color: 'var(--sx-text-secondary)', fontFamily: 'var(--font-mono)' },
     },
     {
       headerName: 'Instrument', field: 'identity',
       filter: 'agTextColumnFilter', floatingFilter: true, minWidth: 160, flex: 2,
-      cellStyle: { fontFamily: 'ui-monospace, monospace', fontWeight: 500 },
+      cellStyle: { fontFamily: 'var(--font-mono)', fontWeight: 500 },
       valueGetter: p => p.data.identity || '',
     },
     {
@@ -1792,7 +1791,7 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
     {
       headerName: 'Assignment', field: 'assignment',
       filter: 'agTextColumnFilter', floatingFilter: true, minWidth: 110, flex: 1,
-      cellStyle: { color: 'var(--color-text-secondary)', fontFamily: 'ui-monospace, monospace' },
+      cellStyle: { color: 'var(--color-text-secondary)', fontFamily: 'var(--font-mono)' },
       valueGetter: p => p.data.assignment || '',
     },
     {
@@ -1822,7 +1821,7 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
   const getRowId = useCallback(p => String(p.data.id), []);
 
   const getRowStyle = useCallback(p =>
-    p.data.assignment_status === 'unresolved' ? { background: '#FFFBEB' } : undefined,
+    p.data.assignment_status === 'unresolved' ? { background: 'var(--sx-surface-2)' } : undefined,
   []);
 
   // Extract duplicate errors from validation report
@@ -1836,8 +1835,8 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
 
       {duplicateErrors.length > 0 && (
         <div style={{
-          background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 8, padding: '12px 16px',
-          marginBottom: 12, fontSize: 13, color: '#7F1D1D', lineHeight: 1.5,
+          background: 'var(--sx-red-bg)', border: '1px solid var(--sx-red-border)', borderRadius: 4, padding: '12px 16px',
+          marginBottom: 12, fontSize: 13, color: 'var(--sx-red-strong)', lineHeight: 1.5,
         }}>
           <strong>❌ {duplicateErrors.length} duplicate signal tag{duplicateErrors.length !== 1 ? 's' : ''} found — fix before promoting:</strong>
           <ul style={{ margin: '8px 0 0 20px', paddingLeft: 0 }}>
@@ -1849,8 +1848,8 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
       )}
 
       <div className="ig-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0,
-          border: '1px solid rgba(28,27,25,0.08)', borderRadius: '22px',
-          overflow: 'hidden', background: '#FFFFFF', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)' }}>
+          border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px',
+          overflow: 'hidden', background: 'var(--sx-surface)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)' }}>
       {/* Toolbar */}
       <div className="ig-toolbar">
         {/* Status filter pills */}
@@ -1865,7 +1864,7 @@ function TabReview({ importId, projectId, cmtProfiles, compositeCmTypes = [], on
             const on = filter === f.key;
             return (
               <button key={f.key} onClick={() => setFilter(f.key)}
-                style={{ padding: '3px 12px', borderRadius: 14,
+                style={{ padding: '3px 12px', borderRadius: 4,
                   border: `0.5px solid ${on ? 'var(--color-text-primary)' : 'var(--color-border-secondary)'}`,
                   fontSize: 11, cursor: 'pointer', fontWeight: on ? 500 : 400,
                   background: on ? 'var(--color-text-primary)' : 'transparent',
@@ -2107,7 +2106,7 @@ function TabWorkflow({ importId, projectId, functionMaps, columnMaps, currentImp
               const active = progress.phase === phase.name;
               return (
                 <div key={phase.name} style={{
-                  padding: '2px 8px', borderRadius: 8,
+                  padding: '2px 8px', borderRadius: 4,
                   background: active ? 'var(--color-accent-light)' : 'var(--color-background-secondary)',
                   color: active ? 'var(--color-accent)' : 'var(--color-text-secondary)',
                   fontWeight: active ? 600 : 400,
@@ -2206,8 +2205,8 @@ function TabWorkflow({ importId, projectId, functionMaps, columnMaps, currentImp
 
           {/* Hardware sync log */}
           {result.hwLog && (
-            <div style={{ border: '1px solid rgba(28,27,25,0.08)',
-                borderRadius: '12px', overflow: 'hidden' }}>
+            <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)',
+                borderRadius: '4px', overflow: 'hidden' }}>
               <div style={{ ...panelHeaderSx, display: 'flex', alignItems: 'center',
                   justifyContent: 'space-between', padding: '6px 10px' }}>
                 <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
@@ -2244,13 +2243,13 @@ function TabWorkflow({ importId, projectId, functionMaps, columnMaps, currentImp
                 </button>
               </div>
               <div style={{ padding: '8px 10px', fontSize: 12, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                <span style={{ color: '#166534' }}>✓ {result.hwLog.imported} imported</span>
+                <span style={{ color: 'var(--sx-green-strong)' }}>✓ {result.hwLog.imported} imported</span>
                 <span style={{ color: 'var(--color-text-secondary)' }}>{result.hwLog.unchanged} unchanged</span>
                 {result.hwLog.skippedModified.length > 0 && (
-                  <span style={{ color: '#92400E' }}>⚠ {result.hwLog.skippedModified.length} modified skipped</span>
+                  <span style={{ color: 'var(--sx-orange-strong)' }}>⚠ {result.hwLog.skippedModified.length} modified skipped</span>
                 )}
                 {result.hwLog.skippedMissing.length > 0 && (
-                  <span style={{ color: '#92400E' }}>⚠ {result.hwLog.skippedMissing.length} missing skipped</span>
+                  <span style={{ color: 'var(--sx-orange-strong)' }}>⚠ {result.hwLog.skippedMissing.length} missing skipped</span>
                 )}
               </div>
               {(result.hwLog.skippedModified.length > 0 || result.hwLog.skippedMissing.length > 0) && (
@@ -2273,15 +2272,15 @@ function TabWorkflow({ importId, projectId, functionMaps, columnMaps, currentImp
 
           {/* Connections (dummy ↔ hardware reconciliation) */}
           {result.connections && (
-            <div style={{ padding: '12px 16px', borderRadius: '12px',
-                border: '1px solid rgba(28,27,25,0.08)', fontSize: 12,
+            <div style={{ padding: '12px 16px', borderRadius: '4px',
+                border: '1px solid rgb(var(--sx-ink) / 0.08)', fontSize: 12,
                 display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
               <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase',
                   letterSpacing: '0.04em', color: 'var(--color-text-secondary)' }}>Connections</span>
-              <span style={{ color: '#166534' }}>✓ {result.connections.real} real</span>
+              <span style={{ color: 'var(--sx-green-strong)' }}>✓ {result.connections.real} real</span>
               <span style={{ color: 'var(--color-text-secondary)' }}>{result.connections.dummy} dummy</span>
               {result.connections.conflicts?.length > 0 && (
-                <span style={{ color: '#991B1B' }}>⚠ {result.connections.conflicts.length} conflicts</span>
+                <span style={{ color: 'var(--sx-red-strong)' }}>⚠ {result.connections.conflicts.length} conflicts</span>
               )}
             </div>
           )}
@@ -2580,9 +2579,9 @@ export default function StepIOImport({ savedProjectId, cmtProfiles, compositeCmT
       {localToast && (
         <div style={{
           position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
-          background: '#166534', color: '#fff', padding: '10px 20px',
+          background: 'var(--sx-green-fill)', color: 'var(--sx-on-color)', padding: '10px 20px',
           borderRadius: 'var(--border-radius-md, 6px)', fontSize: 13, fontWeight: 500,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.25)', zIndex: 1000, whiteSpace: 'nowrap',
+          boxShadow: '0 4px 12px rgba(0, 0, 40, 0.25)', zIndex: 1000, whiteSpace: 'nowrap',
         }}>
           {localToast}
         </div>

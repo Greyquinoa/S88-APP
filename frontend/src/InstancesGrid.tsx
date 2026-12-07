@@ -23,6 +23,7 @@ import RangeStatusBar from "./gridParity/RangeStatusBar.tsx";
 import SetFilter from "./gridParity/SetFilter.tsx";
 import { makeServerDatasource } from "./gridParity/serverDatasource.ts";
 import type { ServerGridApi } from "./gridParity/serverDatasource.ts";
+import { SX_GRID_PARAMS } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -152,7 +153,7 @@ function ConnStatusCellRenderer(props: {
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center",
           background: "transparent", border: "none", cursor: "pointer",
-          color: "#6B7280", fontSize: 14, padding: "2px 4px",
+          color: "var(--sx-text-secondary)", fontSize: 14, padding: "2px 4px",
         }}
       >
         <i className="ti ti-settings" aria-hidden="true" />
@@ -162,8 +163,8 @@ function ConnStatusCellRenderer(props: {
 
   const allReal = st.real === st.total;
   const noneReal = st.real === 0;
-  const bg = allReal ? "#DCFCE7" : noneReal ? "#FFEDD5" : "#FEF9C3";
-  const fg = allReal ? "#166534" : noneReal ? "#9A3412" : "#854D0E";
+  const bg = allReal ? "var(--sx-green-bg)" : noneReal ? "var(--sx-orange-bg)" : "var(--sx-yellow-bg)";
+  const fg = allReal ? "var(--sx-green-strong)" : noneReal ? "var(--sx-orange-strong)" : "var(--sx-orange-strong)";
   return (
     <button
       onClick={(e) => {
@@ -174,7 +175,7 @@ function ConnStatusCellRenderer(props: {
       style={{
         display: "inline-flex", alignItems: "center", gap: 4,
         background: bg, color: fg, fontSize: 11, fontWeight: 600,
-        padding: "2px 8px", borderRadius: 10, whiteSpace: "nowrap",
+        padding: "2px 8px", borderRadius: 4, whiteSpace: "nowrap",
         border: "none", cursor: "pointer", fontFamily: "inherit",
       }}
     >
@@ -200,7 +201,7 @@ function ExportPreviewCellRenderer(props: {
       title="View exported blocks"
       style={{
         border: "none", background: "transparent", cursor: "pointer",
-        color: "#059669", fontSize: 14, padding: "2px 4px", display: "flex",
+        color: "var(--sx-green-strong)", fontSize: 14, padding: "2px 4px", display: "flex",
         alignItems: "center", justifyContent: "center"
       }}
     >
@@ -244,7 +245,7 @@ function ImportedCheckboxRenderer(props: { data: InstanceRow }) {
         className={isImported ? "ti ti-checkbox" : "ti ti-square"}
         style={{
           fontSize: 18,
-          color: isImported ? "#16A34A" : "#D1D5DB",
+          color: isImported ? "var(--sx-green-strong)" : "var(--sx-text-disabled)",
         }}
         aria-hidden="true"
       />
@@ -450,9 +451,7 @@ export default function InstancesGrid({
         fontSize: 12,
         rowHeight: 36,
         headerHeight: 36,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        accentColor: "#0C447C",
-        browserColorScheme: "light",
+        ...SX_GRID_PARAMS,
       }),
     []
   );
@@ -508,7 +507,7 @@ export default function InstancesGrid({
         pinned: "left" as const,
         suppressHeaderMenuButton: true,
         cellStyle: {
-          color: "var(--color-text-secondary, #6b7280)",
+          color: "var(--color-text-secondary, var(--sx-text-secondary))",
           fontSize: 11,
           fontFamily: "var(--font-mono, ui-monospace, monospace)",
           textAlign: "right",
@@ -551,7 +550,7 @@ export default function InstancesGrid({
           const isDuplicate =
             p.context?.duplicateNames?.has(p.value) ?? false;
           return isDuplicate
-            ? { background: "#FEF2F2", color: "#DC2626", border: "1px solid #FCA5A5" }
+            ? { background: "var(--sx-surface-2)", color: "var(--sx-red)", border: "1px solid var(--sx-red-border)" }
             : null;
         },
       },
@@ -593,7 +592,7 @@ export default function InstancesGrid({
         flex: 1,
         cellStyle: (p) =>
           !p.value
-            ? { background: "#FEF3C7", color: "#92400E" }
+            ? { background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)" }
             : null,
       },
       {
@@ -607,7 +606,7 @@ export default function InstancesGrid({
         minWidth: 120,
         flex: 1,
         valueGetter: (p) => userProjectByControllerId[p.data?.hwControllerId ?? ""] ?? "",
-        cellStyle: { color: "var(--color-text-secondary, #6b7280)" },
+        cellStyle: { color: "var(--color-text-secondary, var(--sx-text-secondary))" },
       },
       {
         headerName: "Hierarchy",
@@ -626,7 +625,7 @@ export default function InstancesGrid({
         flex: 1.5,
         cellStyle: (p) =>
           folderOptions.length > 0 && !p.value
-            ? { background: "#FEF3C7", color: "#92400E" }
+            ? { background: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)" }
             : null,
       },
       {
@@ -712,7 +711,7 @@ export default function InstancesGrid({
   const getRowStyle = useCallback(
     (params: { data?: InstanceRow }) =>
       params.data?.id === selectedId
-        ? { background: "#EEEDFE" }
+        ? { background: "var(--sx-surface-2)" }
         : undefined,
     [selectedId]
   );

@@ -9,23 +9,24 @@ import StationAutoSlotsEditor from "./StationAutoSlotsEditor.jsx";
 import SlotDefaultSubslotsEditor from "./SlotDefaultSubslotsEditor.jsx";
 import { getModuleParametersGrouped, updateModuleChannelParameter, updateModuleLevelParameter, updateModuleParameterVisibility } from "./api.js";
 import "./InstancesGrid.css";
+import { SX_GRID_PARAMS } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
 // ── Local badge helpers (duplicated from StepHWConfig.jsx to avoid a circular import) ──
 
 const CATEGORY_BADGE = {
-  station: { label: "Station", bg: "#e0f2fe", color: "#0369a1" },
-  slot:    { label: "Slot",    bg: "#dcfce7", color: "#166534" },
-  subslot: { label: "Subslot", bg: "#fef9c3", color: "#854d0e" },
+  station: { label: "Station", bg: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)" },
+  slot:    { label: "Slot",    bg: "var(--sx-green-bg)", color: "var(--sx-green-strong)" },
+  subslot: { label: "Subslot", bg: "var(--sx-yellow-bg)", color: "var(--sx-orange-strong)" },
 };
 
 function CategoryBadge({ category }) {
   const s = CATEGORY_BADGE[category];
-  if (!s) return <span style={{ color: "#aaa", fontSize: 11 }}>—</span>;
+  if (!s) return <span style={{ color: "var(--sx-text-disabled)", fontSize: 11 }}>—</span>;
   return (
     <span style={{ fontSize: 10, fontWeight: 600, padding: "2px 6px",
-                   borderRadius: 10, background: s.bg, color: s.color,
+                   borderRadius: 4, background: s.bg, color: s.color,
                    letterSpacing: "0.03em", whiteSpace: "nowrap" }}>
       {s.label}
     </span>
@@ -34,11 +35,11 @@ function CategoryBadge({ category }) {
 
 function sigBadge(type) {
   const colors = {
-    DI: ["#e8f5e9", "#2e7d32"], DO: ["#fff3e0", "#e65100"],
-    AI: ["#e3f2fd", "#1565c0"], AO: ["#fce4ec", "#880e4f"],
-    IB: ["#e0f7fa", "#006064"], QB: ["#fdf3e0", "#bf360c"],
-    PA: ["#f3e5f5", "#6a1b9a"], INFRA: ["#f5f5f5", "#616161"],
-    MIXED: ["#fffde7", "#f57f17"],
+    DI: ["var(--sx-surface-3)", "var(--sx-green-strong)"], DO: ["var(--sx-orange-bg)", "var(--sx-orange)"],
+    AI: ["var(--sx-petrol-bg)", "var(--sx-petrol)"], AO: ["var(--sx-purple-bg)", "var(--sx-purple-strong)"],
+    IB: ["var(--sx-petrol-bg)", "var(--sx-petrol-strong)"], QB: ["var(--sx-orange-bg)", "var(--sx-orange-strong)"],
+    PA: ["var(--sx-surface-3)", "var(--sx-purple-strong)"], INFRA: ["var(--sx-surface-2)", "var(--sx-text-secondary)"],
+    MIXED: ["var(--sx-yellow-bg)", "var(--sx-orange)"],
   };
   const [bg, fg] = colors[type] || ["#eee", "#333"];
   return { background: bg, color: fg, borderRadius: 4, padding: "1px 6px", fontSize: 11, fontWeight: 700 };
@@ -81,13 +82,13 @@ function SigTypeCell({ data, allSigTypes, onPatchTemplate, onAddSigType }) {
           }}
           placeholder="e.g. PID"
           style={{ width: 52, fontSize: 11, padding: "2px 4px",
-            border: "1px solid #2255cc", borderRadius: 4, fontWeight: 700, textTransform: "uppercase" }}
+            border: "1px solid var(--sx-petrol)", borderRadius: 4, fontWeight: 700, textTransform: "uppercase" }}
         />
         <button onClick={commitNew} style={{ fontSize: 11, padding: "1px 5px", cursor: "pointer",
-          background: "#2255cc", color: "#fff", border: "none", borderRadius: 3 }}>✓</button>
+          background: "var(--sx-petrol-fill)", color: "var(--sx-on-color)", border: "none", borderRadius: 3 }}>✓</button>
         <button onClick={() => { setAdding(false); setNewSig(""); }}
           style={{ fontSize: 11, padding: "1px 5px", cursor: "pointer",
-            background: "#eee", color: "#555", border: "none", borderRadius: 3 }}>✕</button>
+            background: "var(--sx-surface-3)", color: "var(--sx-text-2)", border: "none", borderRadius: 3 }}>✕</button>
       </div>
     );
   }
@@ -106,7 +107,7 @@ function SigTypeCell({ data, allSigTypes, onPatchTemplate, onAddSigType }) {
         color: sigBadge(t.signal_type).color, fontWeight: 700, cursor: "pointer" }}
     >
       {allSigTypes.map(st => <option key={st} value={st}>{st}</option>)}
-      <option disabled style={{ color: "#aaa" }}>──────</option>
+      <option disabled style={{ color: "var(--sx-text-disabled)" }}>──────</option>
       <option value="__add_new__">+ Add new…</option>
     </select>
   );
@@ -138,7 +139,7 @@ function IdentCell({ data, field, onPatchTemplate }) {
       placeholder="auto"
       title="SYMBOL-line address identifier (e.g. I, Q, IW, QW). Blank = inherit signal-type default."
       style={{ width: 52, fontSize: 11, padding: "2px 4px", textAlign: "center",
-        border: "1px solid #ccd", borderRadius: 4, fontFamily: "ui-monospace, monospace",
+        border: "1px solid var(--sx-border)", borderRadius: 4, fontFamily: "var(--font-mono)",
         textTransform: "uppercase" }}
     />
   );
@@ -184,8 +185,8 @@ function SubslotsCell({ data, templates, compatBySlot, compatBySubslot, onAssign
             onClick={() => onAssign(t)}
             title={isStation ? "Assign compatible slots" : "Assign compatible subslots"}
             style={{ fontSize: 11, padding: "1px 6px", cursor: "pointer", borderRadius: 4,
-              background: "#f0f6ff", color: "#2255cc",
-              border: "1px solid #c8d4f0", fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}
+              background: "var(--sx-surface-2)", color: "var(--sx-petrol)",
+              border: "1px solid var(--sx-petrol-border)", fontWeight: 600, whiteSpace: "nowrap", flexShrink: 0 }}
           >
             {assignedSubslots.size > 0 ? "✏ Edit" : "+ Assign"}
           </button>
@@ -196,8 +197,8 @@ function SubslotsCell({ data, templates, compatBySlot, compatBySubslot, onAssign
                 const s = templates.find(x => x.order_no === sno);
                 return (
                   <span key={sno} title={sno} style={{
-                    fontSize: 10, padding: "1px 6px", borderRadius: 10,
-                    background: "#e0f2fe", color: "#0369a1", fontWeight: 600, whiteSpace: "nowrap",
+                    fontSize: 10, padding: "1px 6px", borderRadius: 4,
+                    background: "var(--sx-petrol-bg)", color: "var(--sx-petrol-strong)", fontWeight: 600, whiteSpace: "nowrap",
                   }}>
                     {s ? s.display_name : sno.slice(0, 16)}
                   </span>
@@ -208,7 +209,7 @@ function SubslotsCell({ data, templates, compatBySlot, compatBySubslot, onAssign
         </>
       )}
       {isSubslot && usedBySlots.size > 0 && (
-        <span style={{ fontSize: 10, color: "#666" }}>
+        <span style={{ fontSize: 10, color: "var(--sx-text-secondary)" }}>
           Used by {usedBySlots.size} slot{usedBySlots.size !== 1 ? "s" : ""}
         </span>
       )}
@@ -219,7 +220,7 @@ function SubslotsCell({ data, templates, compatBySlot, compatBySubslot, onAssign
         const rj45 = portList.filter(p => p.medium === 'RJ45').length;
         const fo   = portList.filter(p => p.medium === 'FO').length;
         return (
-          <span style={{ fontSize: 10, color: '#0369a1' }}>
+          <span style={{ fontSize: 10, color: 'var(--sx-petrol-strong)' }}>
             {portList.length} port{portList.length !== 1 ? 's' : ''}
             {rj45 ? ` · ${rj45}×RJ45` : ''}
             {fo   ? ` · ${fo}×FO`   : ''}
@@ -251,8 +252,8 @@ function AutoSlotConfigCell({ data, onAutoSlotConfig }) {
       title="Configure auto-slot assignments for this station module"
       onClick={handleClick}
       style={{
-        background: '#8B4513',
-        color: '#fff',
+        background: 'var(--sx-orange-fill)',
+        color: 'var(--sx-on-color)',
         border: 'none',
         borderRadius: 3,
         padding: '3px 8px',
@@ -292,27 +293,27 @@ function CatalogueAssignModal({ target, templates, compatBySlot, onAddCompat, on
   return (
     <div
       onClick={onClose}
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.35)", zIndex: 1000,
+      style={{ position: "fixed", inset: 0, background: "rgba(0, 0, 40, 0.35)", zIndex: 1000,
         display: "flex", alignItems: "center", justifyContent: "center" }}
     >
       <div
         onClick={e => e.stopPropagation()}
-        style={{ background: "#fff", borderRadius: 12, padding: "20px 24px", width: "min(640px, 92vw)",
-          maxHeight: "80vh", overflowY: "auto", boxShadow: "0 12px 40px rgba(0,0,0,0.25)" }}
+        style={{ background: "var(--sx-surface)", borderRadius: 4, padding: "20px 24px", width: "min(640px, 92vw)",
+          maxHeight: "80vh", overflowY: "auto", boxShadow: "0 12px 40px rgba(0, 0, 40, 0.25)" }}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-          <div style={{ fontSize: 13, fontWeight: 600, color: "#1e40af" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "var(--sx-petrol)" }}>
             Compatible {isStation ? 'slots' : 'subslots'} for {isStation ? 'station' : 'slot'}{" "}
-            <span style={{ fontFamily: "monospace" }}>{target.display_name}</span>
+            <span style={{ fontFamily: "var(--font-mono)" }}>{target.display_name}</span>
           </div>
           <button onClick={onClose}
-            style={{ fontSize: 16, lineHeight: 1, cursor: "pointer", border: "none", background: "none", color: "#666" }}>
+            style={{ fontSize: 16, lineHeight: 1, cursor: "pointer", border: "none", background: "none", color: "var(--sx-text-secondary)" }}>
             ✕
           </button>
         </div>
 
         {candidates.length === 0 ? (
-          <p style={{ color: "#999", fontSize: 13 }}>
+          <p style={{ color: "var(--sx-text-disabled)", fontSize: 13 }}>
             No {isStation ? 'slots' : 'subslots'} available in this family.
           </p>
         ) : (
@@ -322,9 +323,9 @@ function CatalogueAssignModal({ target, templates, compatBySlot, onAddCompat, on
               return (
                 <label key={s.order_no} style={{
                   display: "flex", alignItems: "center", gap: 5, cursor: "pointer",
-                  padding: "4px 10px", borderRadius: 6,
-                  background: checked ? "#dbeafe" : "#fff",
-                  border: `1px solid ${checked ? "#93c5fd" : "#ccd"}`,
+                  padding: "4px 10px", borderRadius: 4,
+                  background: checked ? "var(--sx-petrol-bg)" : "var(--sx-surface)",
+                  border: `1px solid ${checked ? "var(--sx-petrol-border)" : "#ccd"}`,
                   fontSize: 12,
                 }}>
                   <input
@@ -334,12 +335,12 @@ function CatalogueAssignModal({ target, templates, compatBySlot, onAddCompat, on
                       if (e.target.checked) onAddCompat(target.order_no, s.order_no);
                       else onRemoveCompat(target.order_no, s.order_no);
                     }}
-                    style={{ accentColor: "#2255cc", cursor: "pointer" }}
+                    style={{ accentColor: "var(--sx-petrol)", cursor: "pointer" }}
                   />
-                  <span style={{ fontWeight: checked ? 600 : 400, color: checked ? "#1e40af" : "#333" }}>
+                  <span style={{ fontWeight: checked ? 600 : 400, color: checked ? "var(--sx-petrol)" : "var(--sx-text-2)" }}>
                     {s.display_name}
                   </span>
-                  <span style={{ fontSize: 10, color: "#888", fontFamily: "monospace" }}>
+                  <span style={{ fontSize: 10, color: "var(--sx-text-secondary)", fontFamily: "var(--font-mono)" }}>
                     {s.order_no.length > 20 ? s.order_no.slice(0, 18) + "…" : s.order_no}
                   </span>
                 </label>
@@ -397,9 +398,7 @@ export default function CatalogueGrid({
         fontSize: 12,
         rowHeight: 36,
         headerHeight: 36,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        accentColor: "#0C447C",
-        browserColorScheme: "light",
+        ...SX_GRID_PARAMS,
       }),
     []
   );
@@ -421,7 +420,7 @@ export default function CatalogueGrid({
       filter: false,
       resizable: false,
       valueGetter: (params) => params.node.rowIndex + 1,
-      cellStyle: { textAlign: 'center', fontWeight: 500, color: '#6b7280' }
+      cellStyle: { textAlign: 'center', fontWeight: 500, color: 'var(--sx-text-secondary)' }
     },
     {
       headerName: "Family",
@@ -438,7 +437,7 @@ export default function CatalogueGrid({
       floatingFilter: true,
       minWidth: 180,
       flex: 1.6,
-      cellStyle: { fontFamily: "ui-monospace, monospace", fontSize: 11 },
+      cellStyle: { fontFamily: "var(--font-mono)", fontSize: 11 },
     },
     {
       headerName: "Display Name",
@@ -549,14 +548,14 @@ export default function CatalogueGrid({
           <div style={{
             display: 'flex',
             alignItems: 'center',
-            background: '#e5e7eb',
-            borderRadius: '24px',
+            background: 'var(--sx-border)',
+            borderRadius: '4px',
             padding: '3px',
             width: '120px',
             height: '36px',
             cursor: 'pointer',
             position: 'relative',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+            boxShadow: '0 2px 4px rgba(0, 0, 40, 0.1)'
           }}>
             {/* Sliding background */}
             <div style={{
@@ -564,8 +563,8 @@ export default function CatalogueGrid({
               left: viewMode === 'grid' ? '3px' : '60px',
               width: '57px',
               height: '30px',
-              background: '#0C447C',
-              borderRadius: '20px',
+              background: 'var(--sx-petrol-fill)',
+              borderRadius: '4px',
               transition: 'left 0.3s ease',
               zIndex: 0
             }} />
@@ -582,7 +581,7 @@ export default function CatalogueGrid({
                 fontWeight: 600,
                 border: 'none',
                 background: 'transparent',
-                color: viewMode === 'grid' ? '#fff' : '#6b7280',
+                color: viewMode === 'grid' ? 'var(--sx-on-color)' : 'var(--sx-text-secondary)',
                 cursor: 'pointer',
                 padding: '6px 0',
                 transition: 'color 0.3s ease'
@@ -603,7 +602,7 @@ export default function CatalogueGrid({
                 fontWeight: 600,
                 border: 'none',
                 background: 'transparent',
-                color: viewMode === 'family' ? '#fff' : '#6b7280',
+                color: viewMode === 'family' ? 'var(--sx-on-color)' : 'var(--sx-text-secondary)',
                 cursor: 'pointer',
                 padding: '6px 0',
                 transition: 'color 0.3s ease'
@@ -747,9 +746,9 @@ const channelGroupInputStyle = {
   width: '100%',
   padding: '6px 6px',
   fontSize: '13px',
-  border: '1px solid #d1d5db',
-  borderRadius: '5px',
-  fontFamily: 'ui-monospace, monospace',
+  border: '1px solid var(--sx-border)',
+  borderRadius: '4px',
+  fontFamily: 'var(--font-mono)',
 };
 
 function ChannelGroupsEditor({ direction, groups, onSave }) {
@@ -784,10 +783,10 @@ function ChannelGroupsEditor({ direction, groups, onSave }) {
   }
 
   return (
-    <div style={{ border: '1px solid #e5e7eb', borderRadius: 8, padding: 12, marginBottom: 12 }}>
-      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, textTransform: 'capitalize', color: '#111' }}>{direction}</div>
+    <div style={{ border: '1px solid var(--sx-border)', borderRadius: 4, padding: 12, marginBottom: 12 }}>
+      <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, textTransform: 'capitalize', color: 'var(--sx-text)' }}>{direction}</div>
       {rows.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: '72px 72px 100px 84px 64px 28px', gap: 6, fontSize: 11, fontWeight: 600, color: '#6b7280', marginBottom: 4 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '72px 72px 100px 84px 64px 28px', gap: 6, fontSize: 11, fontWeight: 600, color: 'var(--sx-text-secondary)', marginBottom: 4 }}>
           <div>Start byte</div><div>Channels</div><div>Data type</div><div>Identifier</div><div>Bytes</div><div></div>
         </div>
       )}
@@ -826,14 +825,14 @@ function ChannelGroupsEditor({ direction, groups, onSave }) {
         </div>
       ))}
       <button onClick={addRow}
-        style={{ fontSize: 12, padding: '4px 10px', border: '1px dashed #9ca3af', borderRadius: 6, background: 'none', cursor: 'pointer', marginTop: 4, color: '#374151' }}>
+        style={{ fontSize: 12, padding: '4px 10px', border: '1px dashed var(--sx-text-disabled)', borderRadius: 4, background: 'none', cursor: 'pointer', marginTop: 4, color: 'var(--sx-text-2)' }}>
         + Add {direction} row
       </button>
-      <div style={{ fontSize: 12, color: '#6b7280', marginTop: 8 }}>
+      <div style={{ fontSize: 12, color: 'var(--sx-text-secondary)', marginTop: 8 }}>
         Total: {totals.channels} channel{totals.channels !== 1 ? 's' : ''} · {totals.bytes} byte{totals.bytes !== 1 ? 's' : ''}
       </div>
       {issues.length > 0 && (
-        <div style={{ fontSize: 11, color: '#b91c1c', marginTop: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--sx-red)', marginTop: 6 }}>
           {issues.map((msg, i) => <div key={i}>⚠ {msg}</div>)}
         </div>
       )}
@@ -888,7 +887,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
     <div style={{
       position: 'fixed',
       top: 0, left: 0, right: 0, bottom: 0,
-      background: '#fff',
+      background: 'var(--sx-surface)',
       display: 'flex',
       flexDirection: 'column',
       zIndex: 9999
@@ -896,18 +895,18 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
       {/* Header */}
       <div style={{
         padding: '20px',
-        borderBottom: '1px solid #e5e7eb',
+        borderBottom: '1px solid var(--sx-border)',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        background: '#f9fafb'
+        background: 'var(--sx-surface-2)'
       }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 600 }}>
             {data.display_name}
-            {data.version && <span style={{ fontSize: '14px', fontWeight: 400, color: '#6b7280', marginLeft: '12px' }}>v{data.version}</span>}
+            {data.version && <span style={{ fontSize: '14px', fontWeight: 400, color: 'var(--sx-text-secondary)', marginLeft: '12px' }}>v{data.version}</span>}
           </h2>
-          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: '#6b7280' }}>{data.order_no}</p>
+          <p style={{ margin: '4px 0 0 0', fontSize: '12px', color: 'var(--sx-text-secondary)' }}>{data.order_no}</p>
         </div>
           <button
             onClick={onClose}
@@ -916,7 +915,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
               border: 'none',
               fontSize: '24px',
               cursor: 'pointer',
-              color: '#9ca3af'
+              color: 'var(--sx-text-disabled)'
             }}
           >
             ×
@@ -928,9 +927,9 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
           <div style={{
             display: 'flex',
             gap: 0,
-            borderBottom: '1px solid #e5e7eb',
+            borderBottom: '1px solid var(--sx-border)',
             padding: '0 20px',
-            background: '#f9fafb'
+            background: 'var(--sx-surface-2)'
           }}>
             <button
               onClick={() => setActiveTab('details')}
@@ -941,8 +940,8 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                 cursor: 'pointer',
                 fontSize: '13px',
                 fontWeight: activeTab === 'details' ? 600 : 500,
-                color: activeTab === 'details' ? '#0C447C' : '#6b7280',
-                borderBottom: activeTab === 'details' ? '2px solid #0C447C' : 'none'
+                color: activeTab === 'details' ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)',
+                borderBottom: activeTab === 'details' ? '2px solid var(--sx-petrol-strong)' : 'none'
               }}
             >
               Overview
@@ -957,8 +956,8 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: activeTab === 'parameters' ? 600 : 500,
-                  color: activeTab === 'parameters' ? '#0C447C' : '#6b7280',
-                  borderBottom: activeTab === 'parameters' ? '2px solid #0C447C' : 'none'
+                  color: activeTab === 'parameters' ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)',
+                  borderBottom: activeTab === 'parameters' ? '2px solid var(--sx-petrol-strong)' : 'none'
                 }}
               >
                 Parameters
@@ -974,8 +973,8 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: activeTab === 'autoSlot' ? 600 : 500,
-                  color: activeTab === 'autoSlot' ? '#0C447C' : '#6b7280',
-                  borderBottom: activeTab === 'autoSlot' ? '2px solid #0C447C' : 'none'
+                  color: activeTab === 'autoSlot' ? 'var(--sx-petrol-strong)' : 'var(--sx-text-secondary)',
+                  borderBottom: activeTab === 'autoSlot' ? '2px solid var(--sx-petrol-strong)' : 'none'
                 }}
               >
                 Auto-Slots Config
@@ -997,7 +996,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
             <>
               {/* Module Details (left side or full width) — Inline Editable */}
               <div>
-                <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: '#111' }}>Module Details</h3>
+                <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: 'var(--sx-text)' }}>Module Details</h3>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '16px' }}>
                   {/* Channel groups: repeatable per-direction tables replacing the old
                       single Channels/Input Bytes/Output Bytes/Identifier fields, so a
@@ -1018,19 +1017,19 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                     display: 'flex',
                     gap: '24px',
                     padding: '12px 14px',
-                    background: '#f9fafb',
-                    border: '1px solid #e5e7eb',
-                    borderRadius: '8px',
+                    background: 'var(--sx-surface-2)',
+                    border: '1px solid var(--sx-border)',
+                    borderRadius: '4px',
                   }}>
                     <div>
-                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280' }}>Total Input Bytes</div>
-                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#111', fontFamily: 'ui-monospace, monospace' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--sx-text-secondary)' }}>Total Input Bytes</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--sx-text)', fontFamily: 'var(--font-mono)' }}>
                         {totalsFromChannelGroupRows(inputGroups).bytes}
                       </div>
                     </div>
                     <div>
-                      <div style={{ fontSize: '11px', fontWeight: 600, color: '#6b7280' }}>Total Output Bytes</div>
-                      <div style={{ fontSize: '18px', fontWeight: 700, color: '#111', fontFamily: 'ui-monospace, monospace' }}>
+                      <div style={{ fontSize: '11px', fontWeight: 600, color: 'var(--sx-text-secondary)' }}>Total Output Bytes</div>
+                      <div style={{ fontSize: '18px', fontWeight: 700, color: 'var(--sx-text)', fontFamily: 'var(--font-mono)' }}>
                         {totalsFromChannelGroupRows(outputGroups).bytes}
                       </div>
                     </div>
@@ -1041,7 +1040,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
               {/* Slots (right side, for stations/slots) */}
               {(isStation || isSlot) && (
                 <div>
-                  <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: '#111' }}>Slot Assignments</h3>
+                  <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', fontWeight: 600, color: 'var(--sx-text)' }}>Slot Assignments</h3>
                   <SubslotsCell
                     data={data}
                     templates={templates}
@@ -1073,7 +1072,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
           {activeTab === 'parameters' && (isIOCard || hasParametersAvailable) && (
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '0 0 16px 0' }}>
-                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#111' }}>
+                <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: 'var(--sx-text)' }}>
                   Module Parameters
                 </h3>
                 {params && (params.moduleLevel?.length > 0 || params.channelLevel?.length > 0) && (
@@ -1081,8 +1080,8 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                     onClick={() => setShowVisibilityPicker(true)}
                     style={{
                       padding: '6px 14px', fontSize: 12, fontWeight: 600,
-                      color: '#1e40af', background: '#eff6ff',
-                      border: '1px solid #bfdbfe', borderRadius: 6, cursor: 'pointer'
+                      color: 'var(--sx-petrol)', background: 'var(--sx-surface-2)',
+                      border: '1px solid var(--sx-petrol-border)', borderRadius: 4, cursor: 'pointer'
                     }}
                   >
                     ⚙ Select Parameters
@@ -1090,15 +1089,15 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                 )}
               </div>
               {paramsLoading ? (
-                <div style={{ color: '#999', fontSize: 13, fontStyle: 'italic' }}>Loading parameters…</div>
+                <div style={{ color: 'var(--sx-text-disabled)', fontSize: 13, fontStyle: 'italic' }}>Loading parameters…</div>
               ) : !params || (!params.moduleLevel?.length && !params.channelLevel?.length) ? (
-                <div style={{ color: '#999', fontSize: 13 }}>No parameters configured for this module</div>
+                <div style={{ color: 'var(--sx-text-disabled)', fontSize: 13 }}>No parameters configured for this module</div>
               ) : (
                 <div style={{ display: 'grid', gap: 24 }}>
                   {/* Module-level parameters (editable, filtered by visibility) */}
                   {params.moduleLevel && params.moduleLevel.filter(paramVisible).length > 0 && (
                     <div>
-                      <h4 style={{ margin: '0 0 12px 0', fontSize: 12, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      <h4 style={{ margin: '0 0 12px 0', fontSize: 12, fontWeight: 700, color: 'var(--sx-text-2)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                         Module-Level Parameters
                       </h4>
                       <div style={{ display: 'grid', gap: 8, gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))' }}>
@@ -1128,10 +1127,10 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
 
                           return (
                             <div key={p.id} style={{
-                              padding: '10px 12px', background: '#f9fafb', borderRadius: 6,
-                              border: '1px solid #e5e7eb'
+                              padding: '10px 12px', background: 'var(--sx-surface-2)', borderRadius: 4,
+                              border: '1px solid var(--sx-border)'
                             }}>
-                              <div style={{ fontSize: 11, fontFamily: 'ui-monospace, monospace', fontWeight: 600, color: '#111', marginBottom: 6 }}>
+                              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--sx-text)', marginBottom: 6 }}>
                                 {p.parameter_name}
                               </div>
                               <input
@@ -1149,14 +1148,14 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                                 disabled={isEditing}
                                 style={{
                                   width: '100%', padding: '6px 8px', fontSize: 12,
-                                  border: `1px solid ${editValue !== undefined ? '#3b82f6' : '#d1d5db'}`,
+                                  border: `1px solid ${editValue !== undefined ? 'var(--sx-petrol)' : 'var(--sx-border)'}`,
                                   borderRadius: 4, boxSizing: 'border-box',
-                                  fontFamily: 'ui-monospace, monospace',
-                                  background: editValue !== undefined ? '#eff6ff' : '#fff',
-                                  color: '#333', cursor: isEditing ? 'not-allowed' : 'text'
+                                  fontFamily: 'var(--font-mono)',
+                                  background: editValue !== undefined ? 'var(--sx-surface-2)' : 'var(--sx-surface)',
+                                  color: 'var(--sx-text-2)', cursor: isEditing ? 'not-allowed' : 'text'
                                 }}
                               />
-                              {isEditing && <div style={{ fontSize: 9, color: '#999', marginTop: 4, fontStyle: 'italic' }}>Saving…</div>}
+                              {isEditing && <div style={{ fontSize: 9, color: 'var(--sx-text-disabled)', marginTop: 4, fontStyle: 'italic' }}>Saving…</div>}
                             </div>
                           );
                         })}
@@ -1176,7 +1175,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
 
                     return (
                       <div>
-                        <h4 style={{ margin: '0 0 12px 0', fontSize: 12, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        <h4 style={{ margin: '0 0 12px 0', fontSize: 12, fontWeight: 700, color: 'var(--sx-text-2)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                           Channel-Level Parameters
                         </h4>
                         <div style={{ display: 'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))' }}>
@@ -1237,29 +1236,29 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
 
                             return (
                               <div key={paramKey} style={{
-                                padding: '12px', background: '#f9fafb', borderRadius: 6,
-                                border: `1px solid ${(editValue !== undefined || editSpareValue !== undefined) ? '#3b82f6' : '#e5e7eb'}`
+                                padding: '12px', background: 'var(--sx-surface-2)', borderRadius: 4,
+                                border: `1px solid ${(editValue !== undefined || editSpareValue !== undefined) ? 'var(--sx-petrol)' : 'var(--sx-border)'}`
                               }}>
                                 <div style={{
                                   display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
                                   marginBottom: 8
                                 }}>
                                   <label style={{
-                                    fontSize: 12, fontWeight: 600, color: '#333',
-                                    fontFamily: 'ui-monospace, monospace',
+                                    fontSize: 12, fontWeight: 600, color: 'var(--sx-text-2)',
+                                    fontFamily: 'var(--font-mono)',
                                     flex: 1
                                   }}>
                                     {p.parameter_name}
                                   </label>
                                   <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                                     <span style={{
-                                      fontSize: 10, color: '#999', fontWeight: 500
+                                      fontSize: 10, color: 'var(--sx-text-disabled)', fontWeight: 500
                                     }}>
                                       {p.channel_type} (all)
                                     </span>
                                     <label style={{
                                       display: 'flex', alignItems: 'center', gap: 4, fontSize: 10,
-                                      cursor: 'pointer', color: isDynamic ? '#2563eb' : '#666',
+                                      cursor: 'pointer', color: isDynamic ? 'var(--sx-petrol)' : 'var(--sx-text-secondary)',
                                       userSelect: 'none'
                                     }}>
                                       <input
@@ -1306,7 +1305,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                                   // Dynamic parameter: show Default and Spare fields
                                   <div style={{ display: 'grid', gap: 8 }}>
                                     <div>
-                                      <div style={{ fontSize: 10, fontWeight: 600, color: '#666', marginBottom: 4 }}>Default (assigned channels)</div>
+                                      <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--sx-text-secondary)', marginBottom: 4 }}>Default (assigned channels)</div>
                                       <input
                                         type="text"
                                         value={displayValue}
@@ -1326,17 +1325,17 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                                         disabled={isEditing}
                                         style={{
                                           width: '100%', padding: '6px', fontSize: 11,
-                                          border: `1px solid ${editValue !== undefined ? '#3b82f6' : '#d1d5db'}`,
+                                          border: `1px solid ${editValue !== undefined ? 'var(--sx-petrol)' : 'var(--sx-border)'}`,
                                           borderRadius: 3,
-                                          fontFamily: 'ui-monospace, monospace',
-                                          background: editValue !== undefined ? '#eff6ff' : '#fff',
-                                          color: '#333',
+                                          fontFamily: 'var(--font-mono)',
+                                          background: editValue !== undefined ? 'var(--sx-surface-2)' : 'var(--sx-surface)',
+                                          color: 'var(--sx-text-2)',
                                           cursor: isEditing ? 'not-allowed' : 'text'
                                         }}
                                       />
                                     </div>
                                     <div>
-                                      <div style={{ fontSize: 10, fontWeight: 600, color: '#666', marginBottom: 4 }}>Spare (unassigned channels)</div>
+                                      <div style={{ fontSize: 10, fontWeight: 600, color: 'var(--sx-text-secondary)', marginBottom: 4 }}>Spare (unassigned channels)</div>
                                       <input
                                         type="text"
                                         value={displaySpareValue}
@@ -1356,11 +1355,11 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                                         disabled={isEditing}
                                         style={{
                                           width: '100%', padding: '6px', fontSize: 11,
-                                          border: `1px solid ${editSpareValue !== undefined ? '#3b82f6' : '#d1d5db'}`,
+                                          border: `1px solid ${editSpareValue !== undefined ? 'var(--sx-petrol)' : 'var(--sx-border)'}`,
                                           borderRadius: 3,
-                                          fontFamily: 'ui-monospace, monospace',
-                                          background: editSpareValue !== undefined ? '#eff6ff' : '#fff',
-                                          color: '#333',
+                                          fontFamily: 'var(--font-mono)',
+                                          background: editSpareValue !== undefined ? 'var(--sx-surface-2)' : 'var(--sx-surface)',
+                                          color: 'var(--sx-text-2)',
                                           cursor: isEditing ? 'not-allowed' : 'text'
                                         }}
                                       />
@@ -1387,18 +1386,18 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                                     disabled={isEditing}
                                     style={{
                                       width: '100%', padding: '8px', fontSize: 12,
-                                      border: `1px solid ${editValue !== undefined ? '#3b82f6' : '#d1d5db'}`,
+                                      border: `1px solid ${editValue !== undefined ? 'var(--sx-petrol)' : 'var(--sx-border)'}`,
                                       borderRadius: 4,
-                                      fontFamily: 'ui-monospace, monospace',
-                                      background: editValue !== undefined ? '#eff6ff' : '#fff',
-                                      color: '#333',
+                                      fontFamily: 'var(--font-mono)',
+                                      background: editValue !== undefined ? 'var(--sx-surface-2)' : 'var(--sx-surface)',
+                                      color: 'var(--sx-text-2)',
                                       cursor: isEditing ? 'not-allowed' : 'text'
                                     }}
                                   />
                                 )}
 
                                 <div style={{
-                                  fontSize: 9, color: '#999', marginTop: 6,
+                                  fontSize: 9, color: 'var(--sx-text-disabled)', marginTop: 6,
                                   fontStyle: 'italic'
                                 }}>
                                   {isEditing ? 'Saving…' : isDynamic ? 'Default applied to assigned channels, Spare to unassigned' : `Applies to all ${p.channel_type} channels (0-${data.channel_count - 1})`}
@@ -1420,7 +1419,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
         <div style={{
           padding: '16px 20px',
           textAlign: 'right',
-          background: '#f9fafb'
+          background: 'var(--sx-surface-2)'
         }}>
           <button
             onClick={onClose}
@@ -1435,26 +1434,26 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
           <div style={{
             position: 'absolute',
             top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0,0,0,0.4)',
+            background: 'rgba(0, 0, 40, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 10000
           }}>
             <div style={{
-              background: '#fff',
-              borderRadius: '12px',
+              background: 'var(--sx-surface)',
+              borderRadius: '4px',
               padding: '20px 24px',
               width: 'min(640px, 92vw)',
               maxHeight: '80vh',
               overflowY: 'auto',
-              boxShadow: '0 12px 40px rgba(0,0,0,0.25)'
+              boxShadow: '0 12px 40px rgba(0, 0, 40, 0.25)'
             }}
             onClick={e => e.stopPropagation()}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 600, color: '#1e40af' }}>
+                <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--sx-petrol)' }}>
                   Compatible {assignTarget.hw_category === 'station' ? 'slots' : 'subslots'} for {assignTarget.hw_category === 'station' ? 'station' : 'slot'}{" "}
-                  <span style={{ fontFamily: 'monospace' }}>{assignTarget.display_name}</span>
+                  <span style={{ fontFamily: 'var(--font-mono)' }}>{assignTarget.display_name}</span>
                 </div>
                 <button
                   onClick={() => setAssignTarget(null)}
@@ -1463,7 +1462,7 @@ function ConfigureModal({ data, templates, compatBySlot, compatBySubslot, onAssi
                     border: 'none',
                     fontSize: '20px',
                     cursor: 'pointer',
-                    color: '#9ca3af'
+                    color: 'var(--sx-text-disabled)'
                   }}
                 >
                   ×
@@ -1561,9 +1560,9 @@ function ParameterVisibilityPicker({ params, onCancel, onApply }) {
   const renderRow = (it) => (
     <label key={it.name} style={{
       display: 'flex', alignItems: 'center', gap: 10,
-      padding: '8px 10px', borderRadius: 6, cursor: 'pointer',
-      background: checked[it.name] ? '#eff6ff' : '#f9fafb',
-      border: `1px solid ${checked[it.name] ? '#bfdbfe' : '#e5e7eb'}`
+      padding: '8px 10px', borderRadius: 4, cursor: 'pointer',
+      background: checked[it.name] ? 'var(--sx-surface-2)' : 'var(--sx-surface-2)',
+      border: `1px solid ${checked[it.name] ? 'var(--sx-petrol-border)' : 'var(--sx-border)'}`
     }}>
       <input
         type="checkbox"
@@ -1571,11 +1570,11 @@ function ParameterVisibilityPicker({ params, onCancel, onApply }) {
         onChange={() => toggle(it.name)}
         style={{ width: 16, height: 16, cursor: 'pointer' }}
       />
-      <span style={{ fontFamily: 'ui-monospace, monospace', fontSize: 12, color: '#111', fontWeight: 600 }}>
+      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--sx-text)', fontWeight: 600 }}>
         {it.name}
       </span>
       {it.channel_type && (
-        <span style={{ fontSize: 10, color: '#6b7280', marginLeft: 'auto' }}>{it.channel_type}</span>
+        <span style={{ fontSize: 10, color: 'var(--sx-text-secondary)', marginLeft: 'auto' }}>{it.channel_type}</span>
       )}
     </label>
   );
@@ -1584,31 +1583,31 @@ function ParameterVisibilityPicker({ params, onCancel, onApply }) {
     <div style={{
       position: 'absolute',
       top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(0,0,0,0.4)',
+      background: 'rgba(0, 0, 40, 0.4)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       zIndex: 10000
     }}
     onClick={onCancel}>
       <div style={{
-        background: '#fff', borderRadius: 12, padding: '20px 24px',
+        background: 'var(--sx-surface)', borderRadius: 4, padding: '20px 24px',
         width: 'min(720px, 92vw)', maxHeight: '82vh', display: 'flex', flexDirection: 'column',
-        boxShadow: '0 12px 40px rgba(0,0,0,0.25)'
+        boxShadow: '0 12px 40px rgba(0, 0, 40, 0.25)'
       }}
       onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <div style={{ fontSize: 14, fontWeight: 700, color: '#111' }}>Select Parameters to Display</div>
-          <button onClick={onCancel} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: '#9ca3af' }}>×</button>
+          <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--sx-text)' }}>Select Parameters to Display</div>
+          <button onClick={onCancel} style={{ background: 'none', border: 'none', fontSize: 22, cursor: 'pointer', color: 'var(--sx-text-disabled)' }}>×</button>
         </div>
 
         <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-          <button onClick={() => setAll(true)} style={{ padding: '4px 10px', fontSize: 11, border: '1px solid #d1d5db', borderRadius: 4, background: '#fff', cursor: 'pointer' }}>Select All</button>
-          <button onClick={() => setAll(false)} style={{ padding: '4px 10px', fontSize: 11, border: '1px solid #d1d5db', borderRadius: 4, background: '#fff', cursor: 'pointer' }}>Deselect All</button>
+          <button onClick={() => setAll(true)} style={{ padding: '4px 10px', fontSize: 11, border: '1px solid var(--sx-border)', borderRadius: 4, background: 'var(--sx-surface)', cursor: 'pointer' }}>Select All</button>
+          <button onClick={() => setAll(false)} style={{ padding: '4px 10px', fontSize: 11, border: '1px solid var(--sx-border)', borderRadius: 4, background: 'var(--sx-surface)', cursor: 'pointer' }}>Deselect All</button>
         </div>
 
         <div style={{ overflowY: 'auto', flex: 1, display: 'grid', gap: 20 }}>
           {moduleItems.length > 0 && (
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sx-text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                 Module-Level Parameters
               </div>
               <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
@@ -1618,7 +1617,7 @@ function ParameterVisibilityPicker({ params, onCancel, onApply }) {
           )}
           {channelItems.length > 0 && (
             <div>
-              <div style={{ fontSize: 11, fontWeight: 700, color: '#333', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sx-text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
                 Channel-Level Parameters
               </div>
               <div style={{ display: 'grid', gap: 6, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
@@ -1628,11 +1627,11 @@ function ParameterVisibilityPicker({ params, onCancel, onApply }) {
           )}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16, paddingTop: 14, borderTop: '1px solid #e5e7eb' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--sx-border)' }}>
           <button onClick={onCancel} className="ig-btn ig-btn-ghost">Cancel</button>
           <button
             onClick={handleApply}
-            style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, color: '#fff', background: '#2563eb', border: 'none', borderRadius: 6, cursor: 'pointer' }}
+            style={{ padding: '8px 18px', fontSize: 13, fontWeight: 600, color: 'var(--sx-on-color)', background: 'var(--sx-petrol-fill)', border: 'none', borderRadius: 4, cursor: 'pointer' }}
           >
             Apply
           </button>
@@ -1670,9 +1669,7 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
         fontSize: 12,
         rowHeight: 36,
         headerHeight: 36,
-        fontFamily: "system-ui, -apple-system, sans-serif",
-        accentColor: "#0C447C",
-        browserColorScheme: "light",
+        ...SX_GRID_PARAMS,
       }),
     []
   );
@@ -1694,7 +1691,7 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
       filter: false,
       resizable: false,
       valueGetter: (params) => params.node.rowIndex + 1,
-      cellStyle: { textAlign: 'center', fontWeight: 500, color: '#6b7280' }
+      cellStyle: { textAlign: 'center', fontWeight: 500, color: 'var(--sx-text-secondary)' }
     },
     {
       headerName: "Order No",
@@ -1703,7 +1700,7 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
       floatingFilter: true,
       minWidth: 180,
       flex: 1.6,
-      cellStyle: { fontFamily: "ui-monospace, monospace", fontSize: 11 },
+      cellStyle: { fontFamily: "var(--font-mono)", fontSize: 11 },
     },
     {
       headerName: "Display Name",
@@ -1832,7 +1829,7 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
   }, [groupedByFamily, quickFilter]);
 
   return (
-    <div style={{ background: '#f9fafb', padding: '20px 0' }}>
+    <div style={{ background: 'var(--sx-surface-2)', padding: '20px 0' }}>
       {Object.entries(filteredGroups).map(([family, items]) => {
         const isCollapsed = collapsedFamilies.has(family);
         return (
@@ -1842,11 +1839,11 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
               onClick={() => toggleFamilyCollapse(family)}
               style={{
                 padding: '12px 20px',
-                background: '#e5e7eb',
+                background: 'var(--sx-border)',
                 fontWeight: '600',
                 fontSize: '13px',
-                color: '#1f2937',
-                borderLeft: '4px solid #0C447C',
+                color: 'var(--sx-petrol-strong)',
+                borderLeft: '4px solid var(--sx-petrol-strong)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
@@ -1854,8 +1851,8 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
                 userSelect: 'none',
                 transition: 'background 0.15s'
               }}
-              onMouseEnter={(e) => e.target.style.background = '#d1d5db'}
-              onMouseLeave={(e) => e.target.style.background = '#e5e7eb'}
+              onMouseEnter={(e) => e.target.style.background = 'var(--sx-border)'}
+              onMouseLeave={(e) => e.target.style.background = 'var(--sx-border)'}
             >
               <span style={{ fontSize: '16px', transition: 'transform 0.2s', transform: isCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)' }}>
                 ▼
@@ -1865,7 +1862,7 @@ function FamilyView({ templates, quickFilter, onConfigure, onAutoSlotConfig, onA
 
             {/* Family Grid - Using AG Grid */}
             {!isCollapsed && (
-              <div className="ig-grid-wrap" style={{ margin: '0 20px', borderRadius: '4px', overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+              <div className="ig-grid-wrap" style={{ margin: '0 20px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--sx-border)' }}>
                 <AgGridReact
                   key={family}
                   theme={theme}

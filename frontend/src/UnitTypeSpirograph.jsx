@@ -210,7 +210,7 @@ export default function UnitTypeSpirograph({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#fff' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: '#FFFFFF' }}>
       {/* Header */}
       <div style={{
         padding: '12px 16px',
@@ -232,9 +232,9 @@ export default function UnitTypeSpirograph({
           <div style={{
             display: 'flex',
             gap: '6px',
-            background: 'rgba(0, 0, 0, 0.05)',
+            background: 'rgba(0, 0, 40, 0.05)',
             padding: '4px 8px',
-            borderRadius: '6px'
+            borderRadius: '4px'
           }}>
             {['spirograph', 'hierarchy'].map(mode => (
               <button
@@ -249,7 +249,7 @@ export default function UnitTypeSpirograph({
                   fontWeight: 500,
                   cursor: 'pointer',
                   color: 'var(--color-text-primary)',
-                  boxShadow: viewMode === mode ? '0 1px 2px rgba(0,0,0,.05)' : 'none',
+                  boxShadow: viewMode === mode ? '0 1px 2px rgba(0, 0, 40, .05)' : 'none',
                   textTransform: 'capitalize'
                 }}
               >
@@ -283,7 +283,7 @@ export default function UnitTypeSpirograph({
         justifyContent: 'center',
         overflow: 'hidden',
         position: 'relative',
-        background: 'linear-gradient(135deg,#e8e4ff 0%,#f0f4ff 30%,#e4f5ee 60%,#fff5f0 100%)',
+        background: 'linear-gradient(135deg,#E6F5F6 0%,#F7F7F5 30%,#EBEBEE 60%,#F7F7F5 100%)',
         padding: '20px'
       }}>
         {members.length === 0 || !Object.keys(compDetails).some(id => compDetails[id]?.members?.length) ? (
@@ -318,7 +318,7 @@ export default function UnitTypeSpirograph({
               backdropFilter: 'blur(12px)',
               border: '1px solid rgba(255,255,255,.9)',
               padding: '8px 16px',
-              borderRadius: '20px',
+              borderRadius: '4px',
               whiteSpace: 'nowrap',
               pointerEvents: 'none',
               boxShadow: '0 2px 12px rgba(80,60,180,.08)',
@@ -336,15 +336,15 @@ export default function UnitTypeSpirograph({
               background: 'rgba(255,255,255,.85)',
               backdropFilter: 'blur(12px)',
               border: '1px solid rgba(255,255,255,.9)',
-              borderRadius: '10px',
+              borderRadius: '4px',
               padding: '10px 12px',
               boxShadow: '0 2px 12px rgba(80,60,180,.08)',
             }}>
               {[
-                { color: '#5B4FD6', label: 'EPH – equipment phase' },
-                { color: '#0A8F6A', label: 'EM – equipment module' },
-                { color: '#C04B1A', label: 'CM – control module' },
-                { color: '#E91E63', label: 'Unit connection' },
+                { color: '#0098A6', label: 'EPH – equipment phase' },
+                { color: '#00646E', label: 'EM – equipment module' },
+                { color: '#EC6602', label: 'CM – control module' },
+                { color: '#AA32BE', label: 'Unit connection' },
               ].map((item, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>
                   {i < 3 ? (
@@ -363,9 +363,9 @@ export default function UnitTypeSpirograph({
               nodes={buildHierarchyGraph().nodes}
               edges={buildHierarchyGraph().edges}
               levelStyles={{
-                top:    { label: 'EQUIPMENT PHASE', color: '#5B4FD6', colorLight: '#7B70EF', fill: 'rgba(91,79,214,0.12)', shape: 'square',  radiusScale: 1.2 },
-                mid:    { label: 'EQUIPMENT MODULE',       color: '#0A8F6A', colorLight: '#12B887', fill: 'rgba(10,143,106,0.12)', shape: 'circle',  radiusScale: 1 },
-                bottom: { label: 'CONTROL MODULE',     color: '#C04B1A', colorLight: '#E06030', fill: 'rgba(192,75,26,0.12)', shape: 'diamond', radiusScale: 0.8 },
+                top:    { label: 'EQUIPMENT PHASE', color: '#0098A6', colorLight: '#0098A6', fill: 'rgba(91,79,214,0.12)', shape: 'square',  radiusScale: 1.2 },
+                mid:    { label: 'EQUIPMENT MODULE',       color: '#00646E', colorLight: '#00646E', fill: 'rgba(10,143,106,0.12)', shape: 'circle',  radiusScale: 1 },
+                bottom: { label: 'CONTROL MODULE',     color: '#EC6602', colorLight: '#EC6602', fill: 'rgba(192,75,26,0.12)', shape: 'diamond', radiusScale: 0.8 },
               }}
               emptyMessage="No hierarchy data to display."
             />
@@ -380,14 +380,14 @@ export default function UnitTypeSpirograph({
               background: 'rgba(255,255,255,.85)',
               backdropFilter: 'blur(12px)',
               border: '1px solid rgba(255,255,255,.9)',
-              borderRadius: '10px',
+              borderRadius: '4px',
               padding: '10px 12px',
               boxShadow: '0 2px 12px rgba(80,60,180,.08)',
             }}>
               {[
-                { color: '#5B4FD6', label: 'EPH – equipment phase', shape: 'square' },
-                { color: '#0A8F6A', label: 'EM – equipment module', shape: 'circle' },
-                { color: '#C04B1A', label: 'CM – control module', shape: 'diamond' },
+                { color: '#0098A6', label: 'EPH – equipment phase', shape: 'square' },
+                { color: '#00646E', label: 'EM – equipment module', shape: 'circle' },
+                { color: '#EC6602', label: 'CM – control module', shape: 'diamond' },
               ].map((item, i) => (
                 <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: 'var(--color-text-secondary)', fontWeight: 500 }}>
                   {item.shape === 'square' && <div style={{ width: '9px', height: '9px', background: item.color, borderRadius: '2px' }} />}
@@ -451,9 +451,9 @@ function drawSpirograph(canvas, nodes, edges, unitConnEdges, hoveredNodeId, setH
 
   // Color scheme matching the original
   const col = {
-    EPH: ['#5B4FD6', '#7B70EF', 'rgba(91,79,214,.12)'],
-    EM:  ['#0A8F6A', '#12B887', 'rgba(10,143,106,.12)'],
-    CM:  ['#C04B1A', '#E06030', 'rgba(192,75,26,.12)'],
+    EPH: ['#0098A6', '#0098A6', 'rgba(91,79,214,.12)'],
+    EM:  ['#00646E', '#00646E', 'rgba(10,143,106,.12)'],
+    CM:  ['#EC6602', '#EC6602', 'rgba(192,75,26,.12)'],
   };
 
   // Layout nodes around the circle
@@ -515,7 +515,7 @@ function drawSpirograph(canvas, nodes, edges, unitConnEdges, hoveredNodeId, setH
       const c2x = cx + (nb.x - cx) * 0.22;
       const c2y = cy + (nb.y - cy) * 0.22;
 
-      const unitConnColor = '#E91E63'; // Magenta for unit connections
+      const unitConnColor = '#AA32BE'; // Magenta for unit connections
       const hl = hoveredNodeId && (e.from === hoveredNodeId || e.to === hoveredNodeId);
 
       // Draw curved dashed line for unit connections
@@ -594,7 +594,7 @@ function drawSpirograph(canvas, nodes, edges, unitConnEdges, hoveredNodeId, setH
       const lx = cx + lr * cosA + (onRight ? margin : -margin);
       const ly = cy + lr * sinA;
 
-      ctx.fillStyle = hl ? s : '#9090b8';
+      ctx.fillStyle = hl ? s : '#9999A9';
       ctx.font = `${hl ? 600 : 400} ${fontSize}px Outfit,sans-serif`;
       ctx.textAlign = onRight ? 'left' : 'right';
       ctx.textBaseline = 'middle';

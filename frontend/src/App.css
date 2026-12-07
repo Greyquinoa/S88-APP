@@ -1,38 +1,34 @@
+@import "./siemens-tokens.css";
+
+/* Legacy design variables, now aliases of the Siemens tokens in
+   siemens-tokens.css so they follow the light/dark color schema. */
 :root {
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
-  --color-text-primary:        #1a1a1a;
-  --color-text-secondary:      #6b7280;
-  --color-background-primary:  #ffffff;
-  --color-background-secondary:#f5f5f5;
-  --color-background-accent:   #F3F4F5;
-  --color-border-tertiary:     rgba(0,0,0,0.10);
-  --color-border-secondary:    rgba(0,0,0,0.20);
-  --color-accent:              #065F46;
-  --color-accent-light:        #ECFDF5;
-  --color-accent-dark:         #059669;
-  --border-radius-md: 8px;
-  --border-radius-lg: 12px;
-  --border-radius-xl: 16px;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 4px 6px rgba(0, 0, 0, 0.1);
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-text-primary:        #f0f0f0;
-    --color-text-secondary:      #9ca3af;
-    --color-background-primary:  #1a1a1a;
-    --color-background-secondary:#2a2a2a;
-    --color-border-tertiary:     rgba(255,255,255,0.10);
-    --color-border-secondary:    rgba(255,255,255,0.20);
-  }
+  --font-sans: var(--sx-font-sans);
+  --font-mono: var(--sx-font-mono);
+  --color-text-primary:        var(--sx-text);
+  --color-text-secondary:      var(--sx-text-secondary);
+  --color-background-primary:  var(--sx-surface);
+  --color-background-secondary:var(--sx-surface-3);
+  --color-background-accent:   var(--sx-surface-2);
+  --color-border-tertiary:     var(--sx-border);
+  --color-border-secondary:    var(--sx-border-strong);
+  --color-accent:              var(--sx-petrol-fill);
+  --color-accent-light:        var(--sx-petrol-bg);
+  --color-accent-dark:         var(--sx-petrol-strong);
+  --border-radius-md: 4px;
+  --border-radius-lg: 4px;
+  --border-radius-xl: 4px;
+  --shadow-sm: var(--sx-shadow-sm);
+  --shadow-md: var(--sx-shadow-md);
+  --shadow-lg: var(--sx-shadow-lg);
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { overflow: hidden; }
 body {
   font-family: var(--font-sans);
-  background: #F4F2ED;
+  background: var(--sx-canvas);
+  color: var(--sx-text);
+  -webkit-font-smoothing: antialiased;
   padding: 0;
   margin: 0;
   overflow: hidden;
@@ -65,12 +61,12 @@ body::-webkit-scrollbar {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.2);
+  background: rgb(var(--sx-ink) / 0.2);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 40, 0.35);
 }
 
 /* Modal Overlay */
@@ -80,7 +76,7 @@ body::-webkit-scrollbar {
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 40, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -89,9 +85,10 @@ body::-webkit-scrollbar {
 }
 
 .modal-content {
-  background-color: #FFFFFF;
-  border-radius: 8px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+  background-color: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  border-radius: 4px;
+  box-shadow: var(--sx-shadow-lg);
   max-height: 90vh;
   overflow-y: auto;
   color: var(--color-text-primary);
@@ -137,18 +134,113 @@ body::-webkit-scrollbar {
   padding: 0 24px 24px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .modal-content {
-    background-color: #2a2a2a;
-  }
-}
 
 /* ── App Layout ────────────────────────────────────────── */
-.app-main {
+/* Title bar on top, sidebar + content row below. */
+.app-shell {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   width: 100vw;
-  background: #F4F2ED;
+  overflow: hidden;
+}
+
+/* ── Title Bar (Siemens application header) ──────────────── */
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 0 0.5rem;
+  background: var(--sx-titlebar-bg);
+  color: var(--sx-on-color);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-family: var(--font-sans);
+  z-index: 60;
+}
+
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  margin-left: 0.25rem;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.titlebar-wordmark {
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.18em;
+  color: var(--sx-brand);
+}
+
+.titlebar-divider {
+  width: 1px;
+  height: 20px;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.titlebar-appname {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--sx-on-color);
+}
+
+.titlebar-spacer { flex: 1; }
+
+.titlebar-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--sx-on-color-muted);
+  white-space: nowrap;
+  max-width: 320px;
+}
+
+.titlebar-item-label { color: var(--sx-on-color-muted); }
+
+.titlebar-chip {
+  padding: 2px 8px;
+  border-radius: 2px;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--sx-on-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.titlebar-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--sx-on-color);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.titlebar-icon-btn:hover { background: rgb(255 255 255 / 0.1); }
+.titlebar-icon-btn:focus-visible {
+  outline: none;
+  border-color: var(--sx-petrol);
+}
+
+.app-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100vw;
+  background: var(--sx-canvas);
   overflow: hidden;
   flex-direction: row;
 }
@@ -158,10 +250,10 @@ body::-webkit-scrollbar {
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1rem 1.5rem;
-  background: #F4F2ED;
+  background: var(--sx-canvas);
   width: 100%;
   min-width: 0;
-  height: 100vh;
+  height: 100%;
 }
 
 /* Mobile responsive: stack sidebar and content vertically */
@@ -180,7 +272,7 @@ body::-webkit-scrollbar {
     left: 0;
     right: 0;
     border-right: none;
-    border-top: 1px solid rgba(28,27,25,0.08);
+    border-top: 1px solid rgb(var(--sx-ink) / 0.08);
     padding: 0.5rem 0;
     flex-direction: row;
     overflow-x: auto;
@@ -191,8 +283,10 @@ body::-webkit-scrollbar {
     gap: 0.25rem;
   }
 
+  .titlebar-item { display: none; }
+
   .app-content {
-    height: calc(100vh - 70px);
+    height: calc(100% - 70px);
     padding: 0.75rem;
     padding-bottom: 80px;
     overflow-y: auto;
@@ -201,199 +295,228 @@ body::-webkit-scrollbar {
 
 /* ── Sidebar Rail (Icon only) ────────────────────────────── */
 .sidebar-rail {
-  width: 72px;
+  width: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.25rem 0.75rem;
-  border-right: 1px solid rgba(28,27,25,0.08);
+  padding: 0.5rem 0 0.75rem;
+  border-right: 1px solid var(--sx-border);
   overflow-y: auto;
   overflow-x: visible;
-  background: #FBFAF7;
+  background: var(--sx-surface);
   position: relative;
-  height: 100vh;
+  height: 100%;
   z-index: 40;
-  gap: 0.75rem;
+  gap: 0.25rem;
   flex-shrink: 0;
 }
 
+.sidebar-rail-brand {
+  width: 100%;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--sx-petrol-fill);
+  color: var(--sx-on-color);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0;
+  text-decoration: none;
+  margin-bottom: 0.5rem;
+}
+
 .sidebar-rail-item {
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: 0.75rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   background: transparent;
   border: none;
-  color: #6B7280;
+  color: var(--sx-text-secondary);
   font-size: 1.25rem;
-  transition: all 0.2s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
   position: relative;
 }
 
 .sidebar-rail-item:hover {
-  background: var(--color-background-secondary);
-  color: #111827;
+  background: var(--sx-surface-3);
+  color: var(--sx-text);
 }
 
 .sidebar-rail-item.active {
-  background: var(--color-accent);
-  color: white;
+  background: var(--sx-petrol-bg);
+  color: var(--sx-petrol-strong);
   font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--sx-petrol);
 }
 
 .sidebar-toggle-btn {
   width: 2.5rem;
   height: 2.5rem;
-  border-radius: 0.75rem;
+  border-radius: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   background: transparent;
   border: none;
-  color: #6B7280;
+  color: var(--sx-text-secondary);
   font-size: 1rem;
-  transition: all 0.2s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .sidebar-toggle-btn:hover {
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
+  background: var(--sx-surface-3);
+  color: var(--sx-text);
 }
 
 .sidebar-notch-handle {
   position: absolute;
   right: -12px;
-  top: 1.25rem;
+  top: 56px;
   width: 20px;
   height: 40px;
-  background: var(--color-background-primary);
-  border: 1px solid var(--color-border-tertiary);
-  border-radius: 0 8px 8px 0;
+  background: var(--sx-surface);
+  border: 1px solid var(--sx-border);
+  border-radius: 0 4px 4px 0;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  color: var(--color-text-secondary);
+  color: var(--sx-text-secondary);
   font-size: 12px;
   z-index: 50;
-  transition: all 0.2s ease;
-  box-shadow: var(--shadow-sm);
+  transition: background-color 0.12s ease, color 0.12s ease;
 }
 
 .sidebar-notch-handle:hover {
-  background: var(--color-background-secondary);
-  color: var(--color-text-primary);
-  border-color: var(--color-border-secondary);
-  box-shadow: var(--shadow-md);
+  background: var(--sx-surface-3);
+  color: var(--sx-text);
+  border-color: var(--sx-border-strong);
 }
 
 /* ── Sidebar Panel (Expanded) ────────────────────────────── */
 .sidebar-panel-expanded {
-  width: 280px;
+  width: 256px;
   display: flex;
   flex-direction: column;
-  padding: 1rem 1rem 1.25rem;
+  padding: 0 0 0.75rem;
   overflow-y: auto;
-  border-right: 1px solid rgba(28,27,25,0.08);
-  background: #FBFAF7;
+  border-right: 1px solid var(--sx-border);
+  background: var(--sx-surface);
   position: sticky;
   top: 0;
-  height: 100vh;
+  height: 100%;
   z-index: 39;
-  box-shadow: 2px 0 8px rgba(0, 0, 0, 0.05);
   font-family: var(--font-sans);
   flex-shrink: 0;
 }
 
+/* Deep Blue brand band (same in light and dark) */
 .sidebar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1rem;
-  padding-bottom: 0.6875rem;
-  border-bottom: 0.5px solid var(--color-border-tertiary);
+  gap: 0.25rem;
+  height: 48px;
+  flex-shrink: 0;
+  padding: 0 0.5rem 0 1rem;
+  background: var(--sx-petrol-fill);
+  color: var(--sx-on-color);
 }
 
 .sidebar-header h1 {
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   margin: 0;
-  color: #111827;
+  color: var(--sx-on-color);
   flex: 1;
-  letter-spacing: -0.5px;
+  letter-spacing: 0;
+}
+
+.sidebar-header .sidebar-brand-sub {
+  font-weight: 400;
+  color: var(--sx-text-disabled);
+  margin-left: 0.5rem;
+  font-size: 0.8125rem;
 }
 
 .sidebar-collapse-btn {
   background: none;
   border: none;
+  border-radius: 2px;
   cursor: pointer;
-  color: #6B7280;
+  color: var(--sx-text-disabled);
   font-size: 1rem;
   padding: 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.2s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
   flex-shrink: 0;
   width: 2rem;
   height: 2rem;
 }
 
 .sidebar-collapse-btn:hover {
-  color: #111827;
+  color: var(--sx-on-color);
+  background: rgba(255, 255, 255, 0.1);
 }
 
 .sidebar-nav {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 2px;
   overflow-y: auto;
-  padding: 0.5rem 0;
+  padding: 0.5rem;
 }
 
 .sidebar-nav-item {
-  padding: 0.9rem 0.9rem;
-  border-radius: 0.5rem;
+  padding: 0 0.75rem;
+  border-radius: 2px;
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 0.9rem;
+  gap: 0.75rem;
   background: transparent;
   border: none;
-  color: #6B7280;
-  font-size: 1.05rem;
+  color: var(--sx-text-2);
+  font-size: 0.9375rem;
   font-weight: 400;
-  transition: all 0.2s ease;
+  transition: background-color 0.12s ease, color 0.12s ease;
   white-space: nowrap;
-  height: 3.3rem;
+  height: 2.75rem;
+  text-decoration: none;
 }
 
 .sidebar-nav-item:hover {
-  background: var(--color-background-secondary);
-  color: #111827;
+  background: var(--sx-surface-3);
+  color: var(--sx-text);
 }
 
 .sidebar-nav-item.active {
-  background: var(--color-accent-light);
-  color: var(--color-accent-dark);
-  font-weight: 500;
+  background: var(--sx-petrol-bg);
+  color: var(--sx-petrol-strong);
+  font-weight: 600;
+  box-shadow: inset 2px 0 0 var(--sx-petrol);
 }
 
 .sidebar-nav-item i {
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   flex-shrink: 0;
 }
 
 .sidebar-footer {
   margin-top: auto;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border-tertiary);
+  border-top: 1px solid var(--sx-border);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -401,30 +524,40 @@ body::-webkit-scrollbar {
 
 .sidebar-stat-card {
   padding: 1rem;
-  background: var(--color-background-secondary);
-  border-radius: 0.5rem;
+  background: var(--sx-surface-2);
+  border: 1px solid var(--sx-border);
+  border-radius: 4px;
   text-align: center;
 }
 
 .sidebar-stat-card-value {
   font-size: 1.375rem;
   font-weight: 600;
-  color: var(--color-accent);
+  color: var(--sx-petrol);
   margin-bottom: 0.25rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .sidebar-stat-card-label {
   font-size: 0.75rem;
   font-weight: 500;
-  color: #6B7280;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  color: var(--sx-text-secondary);
 }
 
 .sidebar-footer > div:not(.sidebar-stat-card) {
   font-size: 0.875rem;
-  color: #6B7280;
+  color: var(--sx-text-secondary);
   font-weight: 400;
+}
+
+/* Sidebar summary kicker labels (small uppercase category kickers) */
+.sidebar-kicker {
+  font-size: 0.6875rem;
+  color: var(--sx-text-secondary);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.25rem;
 }
 
 /* ── IO Import Icon Buttons ────────────────────────────────── */
@@ -439,7 +572,7 @@ body::-webkit-scrollbar {
 }
 
 .io-import-icon-delete:hover {
-  color: #DC2626 !important;
+  color: var(--sx-red) !important;
 }
 
 /* ── IO Upload Select Dropdowns ────────────────────────────────── */
@@ -454,11 +587,11 @@ body::-webkit-scrollbar {
 
 /* ── Cards & Containers ────────────────────────────────── */
 .card {
-  background: #FFFFFF;
+  background: var(--sx-surface);
   border-radius: var(--border-radius-xl);
   padding: 24px;
-  box-shadow: 0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18);
-  border: 1px solid rgba(28,27,25,0.08);
+  box-shadow: 0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18);
+  border: 1px solid rgb(var(--sx-ink) / 0.08);
   margin-bottom: 16px;
 }
 
@@ -512,13 +645,7 @@ body::-webkit-scrollbar {
 }
 
 .projects-header::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 40%, rgba(255,255,255,0.16) 50%, transparent 60%);
-  background-size: 220% 220%;
-  animation: projects-sheen-move 6s ease-in-out infinite;
-  pointer-events: none;
+  content: none;
 }
 
 @keyframes projects-sheen-move {
@@ -540,7 +667,7 @@ body::-webkit-scrollbar {
   width: 34px;
   height: 18px;
   background: var(--color-border-secondary);
-  border-radius: 9px;
+  border-radius: 4px;
   cursor: pointer;
   transition: background 0.15s;
   border: none;
@@ -552,7 +679,7 @@ body::-webkit-scrollbar {
   position: absolute;
   width: 14px;
   height: 14px;
-  background: white;
+  background: var(--sx-surface);
   border-radius: 50%;
   top: 2px;
   left: 2px;
@@ -569,7 +696,7 @@ body::-webkit-scrollbar {
 }
 
 .toggle-container.checked {
-  background: #10B981;
+  background: var(--sx-petrol-fill);
 }
 
 .toggle-container.checked .toggle-button {
@@ -578,13 +705,13 @@ body::-webkit-scrollbar {
 
 @keyframes track-glow {
   0% {
-    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.2);
+    box-shadow: inset 0 0 2px rgba(0, 0, 40, 0.2);
   }
   50% {
-    box-shadow: inset 0 0 3px rgba(0, 0, 0, 0.3);
+    box-shadow: inset 0 0 3px rgba(0, 0, 40, 0.3);
   }
   100% {
-    box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.2);
+    box-shadow: inset 0 0 2px rgba(0, 0, 40, 0.2);
   }
 }
 
@@ -613,21 +740,21 @@ body::-webkit-scrollbar {
   width: 18px;
   height: 18px;
   cursor: pointer;
-  border: 2px solid rgba(28,27,25,0.20);
+  border: 2px solid rgb(var(--sx-ink) / 0.20);
   border-radius: 3px;
   transition: all 0.15s ease;
-  background: #FFFFFF;
+  background: var(--sx-surface);
   flex-shrink: 0;
 }
 
 .conditional-checkbox-input:hover + .conditional-checkbox-label {
-  border-color: #FF9800;
-  background: #FFF3E0;
+  border-color: var(--sx-orange);
+  background: var(--sx-orange-bg);
 }
 
 .conditional-checkbox-input:checked + .conditional-checkbox-label {
-  border-color: #FF9800;
-  background: #FF9800;
+  border-color: var(--sx-orange);
+  background: var(--sx-orange-fill);
 }
 
 .conditional-checkmark {
@@ -656,5 +783,45 @@ body::-webkit-scrollbar {
 
 /* ── Yellow highlight for valid wiring parameters ─────────────── */
 .ag-row.ag-row-valid-for-wiring {
-  background-color: #FEFCE8 !important;
+  background-color: var(--sx-yellow-bg) !important;
 }
+
+/* ── Sub-page list rows ─────────────────────────────────────
+   Same look as .glass-radio-group-vertical rows (ImportUIKit.jsx), for
+   plain clickable lists such as Unit Types. */
+.sx-list-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sx-text-2);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.sx-list-row:hover { background: var(--sx-surface-3); color: var(--sx-text); }
+.sx-list-row.active {
+  background: var(--sx-petrol-bg);
+  color: var(--sx-petrol-strong);
+  font-weight: 500;
+  box-shadow: inset 2px 0 0 var(--sx-petrol);
+}
+.sx-list-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sx-list-row-title {
+  font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-list-row-sub {
+  font-size: 11px; margin-top: 2px; opacity: 0.7;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sx-list-row-icon {
+  background: none; border: none; cursor: pointer; padding: 2px 4px;
+  font-size: 13px; line-height: 1; flex-shrink: 0;
+  color: var(--sx-text-secondary);
+  transition: color 0.15s ease;
+}
+.sx-list-row-icon:hover { color: var(--sx-red); }

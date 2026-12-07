@@ -71,17 +71,17 @@ export default function SlotDefaultSubslotsEditor({ orderNo, onClose, inlineMode
   }
 
   if (!rows) {
-    return <div style={{ padding: '20px', color: '#6b7280' }}>Loading configuration...</div>;
+    return <div style={{ padding: '20px', color: 'var(--sx-text-secondary)' }}>Loading configuration...</div>;
   }
 
   const content = (
     <div style={{ display: 'flex', gap: '20px', flexDirection: 'column' }} className="ig-cfg-editor">
-      {error && <div style={{ padding: '12px 16px', background: '#fde2e4', color: '#842029', borderLeft: '4px solid #dc3545' }}>{error}</div>}
-      {success && <div style={{ padding: '12px 16px', background: '#d1e7dd', color: '#0f5132', borderLeft: '4px solid #198754' }}>{success}</div>}
+      {error && <div style={{ padding: '12px 16px', background: 'var(--sx-red-bg)', color: 'var(--sx-red-strong)', borderLeft: '4px solid var(--sx-red)' }}>{error}</div>}
+      {success && <div style={{ padding: '12px 16px', background: 'var(--sx-green-border)', color: 'var(--sx-green-strong)', borderLeft: '4px solid var(--sx-green-strong)' }}>{success}</div>}
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div className="ig-toolbar">
-          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary, #1a1a1a)' }}>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary, var(--sx-text))' }}>
             Slot Configuration
           </span>
           <div className="ig-toolbar-right">
@@ -115,7 +115,7 @@ export default function SlotDefaultSubslotsEditor({ orderNo, onClose, inlineMode
                     value={r.child_order_no}
                     onChange={(e) => updateRow(r.position, 'child_order_no', e.target.value)}
                     placeholder="order_no"
-                    style={{ width: '100%', padding: '3px 6px', fontSize: 12, border: '1px solid #ccc', borderRadius: 4 }}
+                    style={{ width: '100%', padding: '3px 6px', fontSize: 12, border: '1px solid var(--sx-border-strong)', borderRadius: 4 }}
                   />
                 )}
               </div>
@@ -128,7 +128,7 @@ export default function SlotDefaultSubslotsEditor({ orderNo, onClose, inlineMode
                     value={r.label}
                     onChange={(e) => updateRow(r.position, 'label', e.target.value)}
                     placeholder="label"
-                    style={{ width: '100%', padding: '3px 6px', fontSize: 12, border: '1px solid #ccc', borderRadius: 4 }}
+                    style={{ width: '100%', padding: '3px 6px', fontSize: 12, border: '1px solid var(--sx-border-strong)', borderRadius: 4 }}
                   />
                 )}
               </div>
@@ -167,13 +167,13 @@ export default function SlotDefaultSubslotsEditor({ orderNo, onClose, inlineMode
   return (
     <div style={{
       position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
-      background: 'rgba(0, 0, 0, 0.5)', display: 'flex', alignItems: 'center',
+      background: 'rgba(0, 0, 40, 0.5)', display: 'flex', alignItems: 'center',
       justifyContent: 'center', zIndex: 2000,
     }}>
       <div style={{
-        background: 'var(--bg-secondary, #fff)', borderRadius: 8, width: '90%', maxWidth: 1000,
+        background: 'var(--bg-secondary, #fff)', borderRadius: 4, width: '90%', maxWidth: 1000,
         maxHeight: '90vh', display: 'flex', flexDirection: 'column', overflow: 'hidden',
-        boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)', padding: '20px',
+        boxShadow: '0 10px 40px rgba(0, 0, 40, 0.3)', padding: '20px',
       }}>
         {content}
         {onClose && (

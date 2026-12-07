@@ -36,7 +36,7 @@ export default function SfcParameterCatalog({ folders }) {
   return (
     <div style={{ display: 'flex', height: '100%', minHeight: 0 }}>
       <div style={{
-        width: 220, flexShrink: 0, borderRight: '1px solid rgba(28,27,25,0.08)',
+        width: 220, flexShrink: 0, borderRight: '1px solid rgb(var(--sx-ink) / 0.08)',
         overflowY: 'auto', padding: '8px 0',
       }}>
         {nonEmptyFolders.map(f => {

@@ -36,7 +36,7 @@
 
 .spinner-message {
   font-size: 13px;
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-text-secondary, var(--sx-text-secondary));
   margin-top: 0.5rem;
 }
 
@@ -55,16 +55,16 @@
 
 /* Loading skeleton for AG Grid rows (placeholder while data loads) */
 .ag-skeleton-row {
-  background: var(--color-background-secondary, #f5f5f5);
+  background: var(--color-background-secondary, var(--sx-surface-2));
   animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
 
 .ag-skeleton-cell {
   background: linear-gradient(
     90deg,
-    var(--color-background-secondary, #f5f5f5) 25%,
+    var(--color-background-secondary, var(--sx-surface-2)) 25%,
     rgba(255, 255, 255, 0.2) 50%,
-    var(--color-background-secondary, #f5f5f5) 75%
+    var(--color-background-secondary, var(--sx-surface-2)) 75%
   );
   background-size: 200% 100%;
   animation: skeleton-pulse 1.5s ease-in-out infinite;

@@ -16,6 +16,7 @@ import {
   inputSx, textInputSx, eyebrowLabelSx,
 } from './ImportUIKit.jsx';
 import InstanceConflictModal from './InstanceConflictModal.jsx';
+import { sxQuartz } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
@@ -129,34 +130,34 @@ const styles = {
     fontSize: '28px',
     fontWeight: '600',
     marginBottom: '10px',
-    color: '#1a1a1a',
+    color: 'var(--sx-text)',
   },
   description: {
     fontSize: '14px',
-    color: '#666',
+    color: 'var(--sx-text-secondary)',
     marginBottom: '20px',
   },
   uploadSection: {
-    border: '2px dashed #ccc',
-    borderRadius: '8px',
+    border: '2px dashed var(--sx-border-strong)',
+    borderRadius: '4px',
     padding: '40px',
     textAlign: 'center',
     cursor: 'pointer',
     transition: 'all 0.2s',
-    backgroundColor: '#fafafa',
+    backgroundColor: 'var(--sx-surface-2)',
   },
   uploadText: {
     fontSize: '18px',
     marginBottom: '10px',
-    color: '#1a1a1a',
+    color: 'var(--sx-text)',
   },
   uploadSubtext: {
-    color: '#666',
+    color: 'var(--sx-text-secondary)',
     fontSize: '14px',
   },
   infoBox: {
-    backgroundColor: '#e7f3ff',
-    border: '1px solid #b3d9ff',
+    backgroundColor: 'var(--sx-petrol-bg)',
+    border: '1px solid var(--sx-petrol-border)',
     padding: '12px',
     borderRadius: '4px',
     marginBottom: '20px',
@@ -169,13 +170,13 @@ const styles = {
     fontWeight: '600',
     marginBottom: '8px',
     display: 'block',
-    color: '#333',
+    color: 'var(--sx-text-2)',
   },
   configSelect: {
     width: '100%',
     maxWidth: '400px',
     padding: '8px 12px',
-    border: '1px solid #ccc',
+    border: '1px solid var(--sx-border-strong)',
     borderRadius: '4px',
     fontSize: '14px',
     boxSizing: 'border-box',
@@ -187,8 +188,8 @@ const styles = {
   },
   primaryButton: {
     padding: '10px 20px',
-    backgroundColor: '#0066cc',
-    color: 'white',
+    backgroundColor: 'var(--sx-petrol-fill)',
+    color: 'var(--sx-on-color)',
     border: 'none',
     borderRadius: '4px',
     cursor: 'pointer',
@@ -197,9 +198,9 @@ const styles = {
   },
   secondaryButton: {
     padding: '10px 20px',
-    backgroundColor: '#f0f0f0',
-    color: '#333',
-    border: '1px solid #ddd',
+    backgroundColor: 'var(--sx-surface-3)',
+    color: 'var(--sx-text-2)',
+    border: '1px solid var(--sx-border)',
     borderRadius: '4px',
     cursor: 'pointer',
     fontSize: '14px',
@@ -212,17 +213,17 @@ const styles = {
   statsBox: {
     marginBottom: '20px',
     padding: '12px',
-    backgroundColor: '#f0f0f0',
+    backgroundColor: 'var(--sx-surface-3)',
     borderRadius: '4px',
     fontSize: '14px',
   },
   successBox: {
-    backgroundColor: '#d4edda',
-    border: '1px solid #c3e6cb',
+    backgroundColor: 'var(--sx-green-bg)',
+    border: '1px solid var(--sx-green-border)',
     padding: '12px',
     borderRadius: '4px',
     marginBottom: '20px',
-    color: '#155724',
+    color: 'var(--sx-green-strong)',
     fontWeight: '600',
   },
 };
@@ -400,6 +401,24 @@ export default function StepEphEmImport({ projectId, onComplete }) {
     setEditConfigMappings(configToRows(config));
     setTypeMapImportWarnings([]);
   }, [configToRows]);
+
+  // UI-only: remember the last opened type mapping config (per project) and
+  // reopen it — or the first config — when the tab is entered again.
+  const lastTypeMapKey = `ephemTypeMap_lastSelected_${projectId}`;
+  const restoredTypeMapRef = useRef(false);
+  useEffect(() => {
+    if (restoredTypeMapRef.current || configsLoading || !typeMappingConfigs.length) return;
+    restoredTypeMapRef.current = true;
+    if (editingConfig !== null) return;   // user already picked / started a new one
+    let saved = null;
+    try { saved = localStorage.getItem(lastTypeMapKey); } catch { /* storage unavailable */ }
+    const match = typeMappingConfigs.find(c => String(c.id) === saved) || typeMappingConfigs[0];
+    selectConfig(match);
+  }, [typeMappingConfigs, configsLoading, editingConfig, selectConfig, lastTypeMapKey]);
+  useEffect(() => {
+    if (!editingConfig?.id) return;
+    try { localStorage.setItem(lastTypeMapKey, String(editingConfig.id)); } catch { /* storage unavailable */ }
+  }, [editingConfig, lastTypeMapKey]);
 
   // Start a brand-new config. Kept unsaved until "Save mappings" so an
   // accidental click does not litter the list with empty configs.
@@ -733,18 +752,18 @@ export default function StepEphEmImport({ projectId, onComplete }) {
       headerName: '#', colId: 'rowNumber', width: 60, maxWidth: 60, pinned: 'left',
       sortable: false, filter: false, resizable: false,
       valueGetter: p => p.data.rowIndex,
-      cellStyle: { textAlign: 'center', fontWeight: 500, color: '#6b7280', fontFamily: 'ui-monospace, monospace' },
+      cellStyle: { textAlign: 'center', fontWeight: 500, color: 'var(--sx-text-secondary)', fontFamily: 'var(--font-mono)' },
     },
     {
       headerName: 'EM / EPH', colId: 'eph_em_designation',
       filter: 'agTextColumnFilter', floatingFilter: true, minWidth: 160, flex: 1.8,
       valueGetter: p => p.data.ephEmDesignation,
-      cellStyle: { fontFamily: 'ui-monospace, monospace', fontWeight: 500, color: '#1a1a1a' },
+      cellStyle: { fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--sx-text)' },
     },
     {
       headerName: 'Unit', field: 'unitName',
       filter: 'agTextColumnFilter', floatingFilter: true, minWidth: 80, flex: 0.8,
-      cellStyle: { fontFamily: 'ui-monospace, monospace', fontSize: '12px' },
+      cellStyle: { fontFamily: 'var(--font-mono)', fontSize: '12px' },
     },
     {
       headerName: 'Hierarchy', field: 'hierarchyPath',
@@ -752,7 +771,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
       cellStyle: { color: 'var(--color-text-secondary)' },
       cellRenderer: (p) => p.value
         ? <span>{p.value}</span>
-        : <span style={{ color: '#b26a00' }} title="Unit not found in Plant Hierarchy">⚠ not in hierarchy</span>,
+        : <span style={{ color: 'var(--sx-orange-strong)' }} title="Unit not found in Plant Hierarchy">⚠ not in hierarchy</span>,
     },
     {
       headerName: 'Type Assignment', colId: 'type_assignment',
@@ -761,13 +780,13 @@ export default function StepEphEmImport({ projectId, onComplete }) {
         if (!p.data.assignedCmType) return '(unmapped)';
         return p.data.assignedCmType;
       },
-      cellStyle: { color: 'var(--color-text-secondary)', fontFamily: 'ui-monospace, monospace', fontSize: '12px' },
+      cellStyle: { color: 'var(--color-text-secondary)', fontFamily: 'var(--font-mono)', fontSize: '12px' },
     },
     {
       headerName: 'AS Assignment', colId: 'as_assignment',
       filter: 'agTextColumnFilter', floatingFilter: true, minWidth: 100, flex: 0.8,
       valueGetter: (p) => p.data.assignment || '(not assigned)',
-      cellStyle: { fontFamily: 'ui-monospace, monospace', fontSize: '12px', color: 'var(--color-text-secondary)' },
+      cellStyle: { fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--color-text-secondary)' },
     },
     {
       headerName: 'Status', field: 'assignmentStatus',
@@ -775,9 +794,9 @@ export default function StepEphEmImport({ projectId, onComplete }) {
       cellStyle: { display: 'flex', alignItems: 'center' },
       cellRenderer: (props) => {
         const statusColors = {
-          assigned: { bg: '#DCFCE7', fg: '#166534' },
-          rejected: { bg: '#FEE2E2', fg: '#991B1B' },
-          pending: { bg: '#F3F4F6', fg: '#6B7280' },
+          assigned: { bg: 'var(--sx-green-bg)', fg: 'var(--sx-green-strong)' },
+          rejected: { bg: 'var(--sx-red-bg)', fg: 'var(--sx-red-strong)' },
+          pending: { bg: 'var(--sx-surface-2)', fg: 'var(--sx-text-secondary)' },
         };
         const color = statusColors[props.value] || statusColors.pending;
         return (
@@ -902,11 +921,11 @@ export default function StepEphEmImport({ projectId, onComplete }) {
             </div>
             <div className="glass-radio-group-vertical" style={{ flex: 1, overflowY: 'auto' }}>
               {configsLoading ? (
-                <div style={{ padding: '1rem', fontSize: 12, color: '#888', textAlign: 'center' }}>
+                <div style={{ padding: '1rem', fontSize: 12, color: 'var(--sx-text-secondary)', textAlign: 'center' }}>
                   Loading...
                 </div>
               ) : typeMappingConfigs.length === 0 ? (
-                <div style={{ padding: '1rem', fontSize: 12, color: '#888', textAlign: 'center' }}>
+                <div style={{ padding: '1rem', fontSize: 12, color: 'var(--sx-text-secondary)', textAlign: 'center' }}>
                   No configs yet
                 </div>
               ) : (
@@ -937,10 +956,10 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                           <span onClick={e => { e.preventDefault(); e.stopPropagation(); handleDeleteTypeMapping(cfg.id); }}
                             className="io-import-icon-delete" title="Delete this configuration"
                             style={{ cursor: configSaving ? 'not-allowed' : 'pointer', padding: '2px 4px',
-                              color: '#6b7280', fontSize: 13, lineHeight: 1, flexShrink: 0,
+                              color: 'var(--sx-text-secondary)', fontSize: 13, lineHeight: 1, flexShrink: 0,
                               transition: 'color 0.15s ease' }}
-                            onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
-                            onMouseLeave={e => e.currentTarget.style.color = '#6b7280'}>
+                            onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
+                            onMouseLeave={e => e.currentTarget.style.color = 'var(--sx-text-secondary)'}>
                             <i className="ti ti-trash" />
                           </span>
                         )}
@@ -966,13 +985,13 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                   <input value={editConfigName}
                     onChange={e => setEditConfigName(e.target.value)}
                     placeholder="e.g. Physical Model Config"
-                    style={{ ...textInputSx, padding: '6px 8px', border: '1px solid rgba(28,27,25,0.08)',
-                      borderRadius: '8px', background: '#FFFFFF', outline: 'none' }} />
+                    style={{ ...textInputSx, padding: '6px 8px', border: '1px solid rgb(var(--sx-ink) / 0.08)',
+                      borderRadius: '4px', background: 'var(--sx-surface)', outline: 'none' }} />
                 </div>
 
                 {typeMapImportWarnings.length > 0 && (
-                  <div style={{ background: '#FEF3C7', border: '1px solid #FCD34D', borderRadius: 8,
-                      padding: '8px 12px', marginBottom: '1rem', fontSize: 12, color: '#92400E',
+                  <div style={{ background: 'var(--sx-yellow-bg)', border: '1px solid var(--sx-yellow)', borderRadius: 4,
+                      padding: '8px 12px', marginBottom: '1rem', fontSize: 12, color: 'var(--sx-orange-strong)',
                       display: 'flex', alignItems: 'flex-start', gap: 8 }}>
                     <i className="ti ti-alert-triangle" style={{ flexShrink: 0, marginTop: 1 }} />
                     <div>
@@ -980,7 +999,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                       {typeMapImportWarnings.join(', ')}. These rows are highlighted — assign a valid type or add the composite CM type first.
                       <button onClick={() => setTypeMapImportWarnings([])}
                         style={{ marginLeft: 10, background: 'none', border: 'none', cursor: 'pointer',
-                          color: '#92400E', fontWeight: 600, fontSize: 12, padding: 0 }}>
+                          color: 'var(--sx-orange-strong)', fontWeight: 600, fontSize: 12, padding: 0 }}>
                         Dismiss
                       </button>
                     </div>
@@ -999,16 +1018,16 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                     No mappings yet — click "Add mapping" to start
                   </EmptyState>
                 ) : (
-                  <div style={{ border: '1px solid rgba(28,27,25,0.08)', borderRadius: '12px', overflow: 'hidden', background: '#FBFAF7', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)', marginBottom: '1rem' }}>
+                  <div style={{ border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px', overflow: 'hidden', background: 'var(--sx-surface-2)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)', marginBottom: '1rem' }}>
                     <div style={{
                       display: 'grid', gridTemplateColumns: MAP_COLS, gap: 12,
-                      padding: '10px 16px', background: '#FBF8F0',
-                      borderBottom: '1px solid rgba(28,27,25,0.08)',
+                      padding: '10px 16px', background: 'var(--sx-surface-2)',
+                      borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
                     }}>
                       {['TYPE COLUMN', 'COMPOSITE TYPE', 'MATCH MODE', 'PRIORITY', ''].map((h, i) => (
                         <div key={i} style={{ fontSize: 12, fontWeight: 600, textTransform: 'uppercase',
-                            color: '#6B6862', paddingRight: i < 4 ? '12px' : '0',
-                            borderRight: i < 4 ? '1px solid rgba(28,27,25,0.08)' : 'none' }}>{h}</div>
+                            color: 'var(--sx-text-secondary)', paddingRight: i < 4 ? '12px' : '0',
+                            borderRight: i < 4 ? '1px solid rgb(var(--sx-ink) / 0.08)' : 'none' }}>{h}</div>
                       ))}
                     </div>
 
@@ -1018,34 +1037,34 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                       return (
                       <div key={i} style={{ display: 'grid', gridTemplateColumns: MAP_COLS, gap: 12,
                           padding: '10px 16px', alignItems: 'center',
-                          borderBottom: '1px solid rgba(28,27,25,0.08)',
-                          background: typeUnknown ? '#FFF7ED' : '#FFFFFF' }}>
-                        <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                          borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                          background: typeUnknown ? 'var(--sx-surface-2)' : 'var(--sx-surface)' }}>
+                        <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                           <input value={m.type_column}
                             onChange={e => updateMappingRow(i, 'type_column', e.target.value.toUpperCase())}
                             placeholder="e.g. EM_DNS" style={{ ...inputSx, padding: '6px 8px', flex: 1 }} />
                         </div>
-                        <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                        <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                           <select value={m.composite_type}
                             onChange={e => { updateMappingRow(i, 'composite_type', e.target.value); setTypeMapImportWarnings(w => w.filter(t => t !== m.composite_type)); }}
                             style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1,
-                              border: typeUnknown ? '1.5px solid #F97316' : undefined,
-                              background: typeUnknown ? '#FFF7ED' : undefined,
-                              color: typeUnknown ? '#C2410C' : undefined }}>
+                              border: typeUnknown ? '1.5px solid var(--sx-orange)' : undefined,
+                              background: typeUnknown ? 'var(--sx-surface-2)' : undefined,
+                              color: typeUnknown ? 'var(--sx-orange)' : undefined }}>
                             <option value="">- pick type -</option>
-                            {typeUnknown && <option value={m.composite_type} style={{ color: '#C2410C' }}>{m.composite_type} ⚠ not found</option>}
+                            {typeUnknown && <option value={m.composite_type} style={{ color: 'var(--sx-orange)' }}>{m.composite_type} ⚠ not found</option>}
                             {compositesLoading && <option disabled>Loading...</option>}
                             {allComposites.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                           </select>
                         </div>
-                        <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                        <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                           <select value={m.match_mode || 'exact'}
                             onChange={e => updateMappingRow(i, 'match_mode', e.target.value)}
                             style={{ ...inputSx, padding: '6px 8px', cursor: 'pointer', flex: 1 }}>
                             {['exact', 'prefix', 'contains', 'regex'].map(v => <option key={v} value={v}>{v}</option>)}
                           </select>
                         </div>
-                        <div style={{ display: 'flex', borderRight: '1px solid rgba(28,27,25,0.08)', paddingRight: '12px' }}>
+                        <div style={{ display: 'flex', borderRight: '1px solid rgb(var(--sx-ink) / 0.08)', paddingRight: '12px' }}>
                           <input type="number" value={m.priority ?? 0}
                             onChange={e => updateMappingRow(i, 'priority', parseInt(e.target.value, 10) || 0)}
                             style={{ ...inputSx, padding: '6px 8px', flex: 1 }} />
@@ -1056,7 +1075,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                           style={{ border: 'none', background: 'transparent', cursor: 'pointer',
                             padding: '2px 4px', color: 'var(--color-text-secondary)',
                             fontSize: 13, lineHeight: 1, justifySelf: 'center' }}
-                          onMouseEnter={e => e.currentTarget.style.color = '#DC2626'}
+                          onMouseEnter={e => e.currentTarget.style.color = 'var(--sx-red)'}
                           onMouseLeave={e => e.currentTarget.style.color = 'var(--color-text-secondary)'}>
                           <i className="ti ti-x" />
                         </button>
@@ -1102,12 +1121,12 @@ export default function StepEphEmImport({ projectId, onComplete }) {
         {importing && (
           <div style={{
             position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            background: 'rgba(0, 0, 0, 0.5)',
+            background: 'rgba(0, 0, 40, 0.5)',
             display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999
           }}>
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 24 }}>
               <crystal-loader style={{ '--crystal-loader-size': '160px', '--crystal-loader-bg': 'transparent' }}></crystal-loader>
-              <div style={{ fontSize: 16, fontWeight: 500, color: '#FFFFFF' }}>Parsing...</div>
+              <div style={{ fontSize: 16, fontWeight: 500, color: 'var(--sx-on-color)' }}>Parsing...</div>
             </div>
           </div>
         )}
@@ -1143,20 +1162,16 @@ export default function StepEphEmImport({ projectId, onComplete }) {
 
             {/* Stored imports list */}
             {storedImports.length > 0 && (
-              <div style={{ padding: '0.75rem', flex: 1, overflow: 'auto', minHeight: 0 }}>
+              <div style={{ padding: '0.5rem 0', flex: 1, overflow: 'auto', minHeight: 0 }}>
                 <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
-                    color: '#6B6862', marginBottom: '8px', paddingLeft: '8px' }}>
+                    color: 'var(--sx-text-secondary)', marginBottom: '4px', paddingLeft: '0.75rem' }}>
                   Stored Imports
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
                   {storedImports.map(imp => (
-                    <div key={imp.id} style={{ display: 'flex', alignItems: 'center', gap: '4px',
-                        padding: '6px 8px', borderRadius: '6px', fontSize: 11, cursor: 'pointer',
-                        background: uploadResult && importId === imp.id ? 'rgba(16, 185, 129, 0.2)' : 'transparent',
-                        border: uploadResult && importId === imp.id ? '0.5px solid #10B981' : '0.5px solid rgba(28,27,25,0.1)',
-                        transition: 'all 0.15s' }}
-                      onMouseEnter={(e) => { if (!uploadResult || importId !== imp.id) e.currentTarget.style.background = 'rgba(28,27,25,0.05)'; }}
-                      onMouseLeave={(e) => { if (!uploadResult || importId !== imp.id) e.currentTarget.style.background = 'transparent'; }}
+                    // Same row style as the Library list (.sx-list-row in App.css).
+                    <div key={imp.id} title={imp.fileName}
+                      className={`sx-list-row ${uploadResult && importId === imp.id ? 'active' : ''}`}
                       onClick={async () => {
                         try {
                           const fullImport = await getEphEmImport(imp.id);
@@ -1176,9 +1191,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                           alert('Failed to load import: ' + e.message);
                         }
                       }}>
-                      <i className="ti ti-file-text" style={{ flex: 0 }} />
-                      <div style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {imp.fileName}
+                      <div className="sx-list-row-text">
+                        <div className="sx-list-row-title">{imp.fileName}</div>
                       </div>
                       <Btn danger onClick={(e) => {
                         e.stopPropagation();
@@ -1192,7 +1206,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                             loadStoredImports();
                           }).catch(err => alert('Failed to delete: ' + err.message));
                         }
-                      }} style={{ padding: '2px 6px', fontSize: '10px', flexShrink: 0 }}>
+                      }} style={{ padding: '2px 4px', fontSize: 13, lineHeight: 1, flexShrink: 0, background: 'transparent', border: 'none', color: 'var(--sx-text-secondary)' }}>
                         <i className="ti ti-trash" />
                       </Btn>
                     </div>
@@ -1244,12 +1258,12 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                 <div style={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
                   <table style={{ borderCollapse: 'collapse', fontSize: 11, width: '100%' }}>
                     <thead>
-                      <tr style={{ background: '#FBF8F0', position: 'sticky', top: 0, zIndex: 1 }}>
+                      <tr style={{ background: 'var(--sx-surface-2)', position: 'sticky', top: 0, zIndex: 1 }}>
                         {uploadResult.headers.map(h => (
                           <th key={h} style={{ padding: '12px 16px', textAlign: 'left', whiteSpace: 'nowrap',
                               fontSize: 12, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
-                              borderBottom: '1px solid rgba(28,27,25,0.08)',
-                              color: '#6B6862' }}>
+                              borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)',
+                              color: 'var(--sx-text-secondary)' }}>
                             {h}
                           </th>
                         ))}
@@ -1257,7 +1271,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                     </thead>
                     <tbody>
                       {uploadResult.preview.map((row, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid rgba(28,27,25,0.08)' }}>
+                        <tr key={i} style={{ borderBottom: '1px solid rgb(var(--sx-ink) / 0.08)' }}>
                           {uploadResult.headers.map(h => (
                             <td key={h} style={{ padding: '5px 10px', fontFamily: 'var(--font-mono)',
                                 whiteSpace: 'nowrap', color: 'var(--color-text-primary)' }}>
@@ -1270,8 +1284,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                   </table>
                 </div>
                 <div style={{ padding: '12px 16px', fontSize: 11, color: 'var(--color-text-secondary)',
-                    borderTop: '1px solid rgba(28,27,25,0.08)',
-                    background: '#FBF8F0', flexShrink: 0 }}>
+                    borderTop: '1px solid rgb(var(--sx-ink) / 0.08)',
+                    background: 'var(--sx-surface-2)', flexShrink: 0 }}>
                   Showing {uploadResult.preview.length} of {uploadResult.totalRows} rows
                 </div>
               </div>
@@ -1510,7 +1524,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                     </>
                   ) : isAssignmentComplete ? (
                     <>
-                      <i className="ti ti-check-circle-2" style={{ color: '#16a34a' }} />
+                      <i className="ti ti-check-circle-2" style={{ color: 'var(--sx-green-strong)' }} />
                       Assignment Complete
                     </>
                   ) : (
@@ -1735,8 +1749,8 @@ export default function StepEphEmImport({ projectId, onComplete }) {
           subtitle="Verify EPH/EM type assignments and hierarchy paths. Rejected rows will be skipped during promotion." />
 
         <div className="ig-root" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0,
-            border: '1px solid rgba(28,27,25,0.08)', borderRadius: '22px',
-            overflow: 'hidden', background: '#FFFFFF', boxShadow: '0 1px 0 rgba(0,0,0,0.02), 0 14px 30px -18px rgba(28,27,25,0.18)' }}>
+            border: '1px solid rgb(var(--sx-ink) / 0.08)', borderRadius: '4px',
+            overflow: 'hidden', background: 'var(--sx-surface)', boxShadow: '0 1px 0 rgba(0, 0, 40, 0.02), 0 14px 30px -18px rgb(var(--sx-ink) / 0.18)' }}>
 
           {/* Toolbar */}
           <div className="ig-toolbar" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '12px 16px',
@@ -1788,7 +1802,7 @@ export default function StepEphEmImport({ projectId, onComplete }) {
                 pagination={true}
                 paginationPageSize={20}
                 paginationPageSizeSelector={[20, 50, 100]}
-                theme={themeQuartz}
+                theme={sxQuartz}
                 animateRows={false}
                 suppressNoRowsOverlay={false}
               />

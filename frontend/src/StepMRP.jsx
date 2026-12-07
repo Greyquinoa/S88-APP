@@ -30,14 +30,14 @@ function Screen3PortConnections({
   }, [fullscreen]);
 
   const outer = fullscreen
-    ? { position: "fixed", inset: 0, zIndex: 9999, background: "#fff", display: "flex", flexDirection: "column", overflow: "hidden" }
-    : { background: "#fff", borderRadius: 8, border: "1px solid #e2e8f0", padding: 0, display: "flex", flexDirection: "column" };
+    ? { position: "fixed", inset: 0, zIndex: 9999, background: "var(--sx-surface)", display: "flex", flexDirection: "column", overflow: "hidden" }
+    : { background: "var(--sx-surface)", borderRadius: 4, border: "1px solid var(--sx-border)", padding: 0, display: "flex", flexDirection: "column" };
 
   return (
     <div style={outer}>
       {/* Toolbar */}
       <div style={s3.toolbar}>
-        <span style={{ fontSize: 13, fontWeight: 600, color: "#f1f5f9" }}>Port Connections</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: "var(--sx-on-color)" }}>Port Connections</span>
         <div style={{ display: "flex", gap: 8 }}>
           <button style={s3.toolbarBtn} onClick={() => setFullscreen(f => !f)}
             title={fullscreen ? "Exit fullscreen (Esc)" : "Open fullscreen"}>
@@ -147,7 +147,7 @@ function Screen3PortConnections({
           <div style={s3.diagramLabel}>Connection Preview</div>
           <div style={{ flex: 1, overflowY: "auto", overflowX: "auto", padding: "8px 12px" }}>
             {ringDevices.length === 0
-              ? <p style={{ color: "#9ca3af", fontSize: 13, textAlign: "center", marginTop: 40 }}>No ring devices configured yet.</p>
+              ? <p style={{ color: "var(--sx-text-disabled)", fontSize: 13, textAlign: "center", marginTop: 40 }}>No ring devices configured yet.</p>
               : <PortConnectionsDiagram ringDevices={ringDevices} links={links} allPortDevices={allPortDevices} />
             }
           </div>
@@ -163,17 +163,17 @@ const s3 = {
     alignItems: "center",
     justifyContent: "space-between",
     padding: "8px 14px",
-    background: "#1e293b",
-    color: "#f1f5f9",
+    background: "var(--sx-petrol-fill)",
+    color: "var(--sx-on-color)",
     flexShrink: 0,
-    borderRadius: "8px 8px 0 0",
+    borderRadius: "4px 4px 0 0",
   },
   toolbarBtn: {
     padding: "4px 12px",
     background: "transparent",
-    border: "1px solid #475569",
+    border: "1px solid var(--sx-text-2)",
     borderRadius: 4,
-    color: "#cbd5e1",
+    color: "var(--sx-petrol-border)",
     fontSize: 12,
     cursor: "pointer",
   },
@@ -181,7 +181,7 @@ const s3 = {
     width: 480,
     minWidth: 380,
     flexShrink: 0,
-    borderRight: "1px solid #e2e8f0",
+    borderRight: "1px solid var(--sx-border)",
     padding: "16px 20px",
     overflowY: "auto",
   },
@@ -189,17 +189,17 @@ const s3 = {
     flex: 1,
     display: "flex",
     flexDirection: "column",
-    background: "#f8fafc",
+    background: "var(--sx-surface-2)",
     minWidth: 0,
   },
   diagramLabel: {
     fontSize: 11,
     fontWeight: 600,
-    color: "#94a3b8",
+    color: "var(--sx-text-disabled)",
     textTransform: "uppercase",
     letterSpacing: "0.6px",
     padding: "8px 12px 4px",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "1px solid var(--sx-border)",
     flexShrink: 0,
   },
 };
@@ -328,12 +328,12 @@ function PortConnectionsDiagram({ ringDevices, links, allPortDevices }) {
     return (
       <g key={dev.alias} transform={`translate(${nodeX},${nodeY})`}>
         {/* Card background */}
-        <rect width={DIAG.nodeW} height={h} rx={5} fill="#fff" stroke="#cbd5e1" strokeWidth={1.5} />
+        <rect width={DIAG.nodeW} height={h} rx={5} fill="var(--sx-surface)" stroke="var(--sx-petrol-border)" strokeWidth={1.5} />
         {/* Header */}
-        <rect width={DIAG.nodeW} height={DIAG.nodeHeaderH} rx={5} fill="#1e293b" />
-        <rect y={DIAG.nodeHeaderH - 5} width={DIAG.nodeW} height={5} fill="#1e293b" />
+        <rect width={DIAG.nodeW} height={DIAG.nodeHeaderH} rx={5} fill="var(--sx-petrol-strong)" />
+        <rect y={DIAG.nodeHeaderH - 5} width={DIAG.nodeW} height={5} fill="var(--sx-petrol-strong)" />
         <text x={DIAG.nodeW / 2} y={DIAG.nodeHeaderH / 2 + 1} textAnchor="middle" dominantBaseline="middle"
-          fill="#f1f5f9" fontSize={11} fontWeight={600} fontFamily="inherit">
+          fill="var(--sx-surface-2)" fontSize={11} fontWeight={600} fontFamily="inherit">
           {dev.alias}
         </text>
         {/* Ports */}
@@ -346,15 +346,15 @@ function PortConnectionsDiagram({ ringDevices, links, allPortDevices }) {
           const anchor = isLeft ? "end" : "start";
           return (
             <g key={port.subslot}>
-              <line x1={0} y1={cy} x2={DIAG.nodeW} y2={cy} stroke="#f1f5f9" strokeWidth={1} />
+              <line x1={0} y1={cy} x2={DIAG.nodeW} y2={cy} stroke="var(--sx-surface-2)" strokeWidth={1} />
               <text x={labelX} y={cy} dominantBaseline="middle" textAnchor={anchor}
-                fontSize={10} fill="#475569" fontFamily="inherit">
+                fontSize={10} fill="var(--sx-text-2)" fontFamily="inherit">
                 {(port.label || `P${port.subslot}`).replace(/\s*RJ45\s*/i, "").trim()}
               </text>
               {/* Port dot at edge (connection point) */}
               <circle cx={dotX} cy={cy} r={4}
-                fill={connected ? "#16a34a" : "#d1d5db"}
-                stroke="#fff" strokeWidth={1} />
+                fill={connected ? "var(--sx-green-strong)" : "var(--sx-border)"}
+                stroke="var(--sx-surface)" strokeWidth={1} />
             </g>
           );
         })}
@@ -367,14 +367,14 @@ function PortConnectionsDiagram({ ringDevices, links, allPortDevices }) {
       {/* Connection lines — drawn first so they appear behind nodes */}
       {edges.map((e, i) => (
         <path key={i} d={edgePath(e)}
-          fill="none" stroke="#2563eb" strokeWidth={1.5}
+          fill="none" stroke="var(--sx-petrol)" strokeWidth={1.5}
           strokeLinejoin="round" markerEnd="url(#arrowhead)" />
       ))}
 
       {/* Arrow marker */}
       <defs>
         <marker id="arrowhead" markerWidth={8} markerHeight={6} refX={6} refY={3} orient="auto">
-          <polygon points="0 0, 8 3, 0 6" fill="#2563eb" />
+          <polygon points="0 0, 8 3, 0 6" fill="var(--sx-petrol)" />
         </marker>
       </defs>
 
@@ -664,7 +664,7 @@ export default function StepMRP({ projectId }) {
             placeholder="mrpdomain-1"
           />
 
-          <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "#374151", marginBottom: 6, marginTop: 16 }}>Fieldbus</label>
+          <label style={{ display: "block", fontSize: 13, fontWeight: 500, color: "var(--sx-text-2)", marginBottom: 6, marginTop: 16 }}>Fieldbus</label>
           <select
             style={styles.input}
             value={fieldbusNo ?? ""}
@@ -738,7 +738,7 @@ export default function StepMRP({ projectId }) {
                     {pairIdx === 0 ? (
                       <td style={styles.td} rowSpan={pairs.length}>
                         <b>{dev.alias}</b>
-                        <span style={{ color: "#9ca3af", fontSize: 12, marginLeft: 6 }}>
+                        <span style={{ color: "var(--sx-text-disabled)", fontSize: 12, marginLeft: 6 }}>
                           {dev.ioAddress != null ? `(${dev.ioAddress})` : `rack ${dev.rackSlot}`}
                           {dev.isSwitch ? " SW" : ""}
                         </span>
@@ -746,11 +746,11 @@ export default function StepMRP({ projectId }) {
                     ) : null}
 
                     {/* MRP inst — 1-based pair index */}
-                    <td style={{ ...styles.td, color: "#6b7280", fontSize: 13 }}>{pairIdx + 1}</td>
+                    <td style={{ ...styles.td, color: "var(--sx-text-secondary)", fontSize: 13 }}>{pairIdx + 1}</td>
 
                     {/* MRP Domain — show domain name when role is active */}
                     <td style={{ ...styles.td, fontSize: 13 }}>
-                      {currentRole !== 0 ? domainName : <span style={{ color: "#d1d5db" }}>—</span>}
+                      {currentRole !== 0 ? domainName : <span style={{ color: "var(--sx-text-disabled)" }}>—</span>}
                     </td>
 
                     {/* Role — only on first row; subsequent rows are "Not a node in the ring" */}
@@ -772,14 +772,14 @@ export default function StepMRP({ projectId }) {
                     <td style={{ ...styles.td, fontSize: 13 }}>
                       {pair[0]
                         ? <span>{pair[0].label || `Port ${pair[0].subslot}`}</span>
-                        : <span style={{ color: "#d1d5db" }}>—</span>}
+                        : <span style={{ color: "var(--sx-text-disabled)" }}>—</span>}
                     </td>
 
                     {/* Ring port 2 */}
                     <td style={{ ...styles.td, fontSize: 13 }}>
                       {pair[1]
                         ? <span>{pair[1].label || `Port ${pair[1].subslot}`}</span>
-                        : <span style={{ color: "#d1d5db" }}>—</span>}
+                        : <span style={{ color: "var(--sx-text-disabled)" }}>—</span>}
                     </td>
                   </tr>
                 ));
@@ -833,7 +833,7 @@ const styles = {
     display: "flex",
     gap: 4,
     marginBottom: 20,
-    borderBottom: "2px solid #e2e8f0",
+    borderBottom: "2px solid var(--sx-border)",
   },
   tab: {
     padding: "8px 20px",
@@ -841,26 +841,26 @@ const styles = {
     background: "none",
     cursor: "pointer",
     fontSize: 14,
-    color: "#64748b",
+    color: "var(--sx-text-secondary)",
     borderBottom: "2px solid transparent",
     marginBottom: -2,
   },
   tabActive: {
-    color: "#2563eb",
-    borderBottomColor: "#2563eb",
+    color: "var(--sx-petrol)",
+    borderBottomColor: "var(--sx-petrol)",
     fontWeight: 600,
   },
   section: {
-    background: "#fff",
-    borderRadius: 8,
-    border: "1px solid #e2e8f0",
+    background: "var(--sx-surface)",
+    borderRadius: 4,
+    border: "1px solid var(--sx-border)",
     padding: 24,
   },
   label: {
     display: "block",
     fontSize: 13,
     fontWeight: 500,
-    color: "#374151",
+    color: "var(--sx-text-2)",
     marginBottom: 6,
     marginTop: 12,
   },
@@ -868,43 +868,43 @@ const styles = {
     display: "block",
     width: "100%",
     padding: "8px 12px",
-    border: "1px solid #d1d5db",
-    borderRadius: 6,
+    border: "1px solid var(--sx-border)",
+    borderRadius: 4,
     fontSize: 14,
     boxSizing: "border-box",
     maxWidth: 400,
   },
   hint: {
     fontSize: 13,
-    color: "#6b7280",
+    color: "var(--sx-text-secondary)",
     marginBottom: 16,
   },
   notice: {
     padding: 20,
-    color: "#6b7280",
+    color: "var(--sx-text-secondary)",
     fontStyle: "italic",
   },
   error: {
-    background: "#fef2f2",
-    border: "1px solid #fca5a5",
-    color: "#dc2626",
+    background: "var(--sx-surface-2)",
+    border: "1px solid var(--sx-red-border)",
+    color: "var(--sx-red)",
     padding: "10px 14px",
-    borderRadius: 6,
+    borderRadius: 4,
     marginBottom: 16,
     fontSize: 14,
   },
   warn: {
-    background: "#fffbeb",
-    border: "1px solid #fcd34d",
-    color: "#92400e",
+    background: "var(--sx-surface-2)",
+    border: "1px solid var(--sx-yellow)",
+    color: "var(--sx-orange-strong)",
     padding: "10px 14px",
-    borderRadius: 6,
+    borderRadius: 4,
     marginTop: 16,
     fontSize: 13,
   },
   successMsg: {
     marginTop: 12,
-    color: "#15803d",
+    color: "var(--sx-green-strong)",
     fontSize: 13,
   },
   table: {
@@ -916,52 +916,52 @@ const styles = {
   th: {
     textAlign: "left",
     padding: "8px 12px",
-    borderBottom: "2px solid #e2e8f0",
-    color: "#374151",
+    borderBottom: "2px solid var(--sx-border)",
+    color: "var(--sx-text-2)",
     fontWeight: 600,
     fontSize: 13,
   },
   td: {
     padding: "8px 12px",
-    borderBottom: "1px solid #f1f5f9",
+    borderBottom: "1px solid var(--sx-surface-2)",
   },
   rowActive: {
-    background: "#eff6ff",
+    background: "var(--sx-surface-2)",
   },
   select: {
     padding: "6px 10px",
-    border: "1px solid #d1d5db",
-    borderRadius: 5,
+    border: "1px solid var(--sx-border)",
+    borderRadius: 4,
     fontSize: 13,
     minWidth: 200,
   },
   selectSm: {
     padding: "4px 8px",
-    border: "1px solid #d1d5db",
-    borderRadius: 5,
+    border: "1px solid var(--sx-border)",
+    borderRadius: 4,
     fontSize: 13,
     minWidth: 120,
   },
   devCard: {
-    border: "1px solid #e2e8f0",
-    borderRadius: 8,
+    border: "1px solid var(--sx-border)",
+    borderRadius: 4,
     marginBottom: 16,
     overflow: "hidden",
   },
   devHeader: {
-    background: "#f8fafc",
+    background: "var(--sx-surface-2)",
     padding: "10px 16px",
     display: "flex",
     alignItems: "center",
     gap: 12,
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "1px solid var(--sx-border)",
     fontSize: 14,
   },
   badge: {
-    background: "#dbeafe",
-    color: "#1d4ed8",
+    background: "var(--sx-petrol-bg)",
+    color: "var(--sx-petrol)",
     padding: "2px 8px",
-    borderRadius: 12,
+    borderRadius: 4,
     fontSize: 12,
     fontWeight: 500,
   },
@@ -970,17 +970,17 @@ const styles = {
     alignItems: "center",
     gap: 12,
     padding: "10px 16px",
-    borderBottom: "1px solid #f1f5f9",
+    borderBottom: "1px solid var(--sx-surface-2)",
     fontSize: 13,
     flexWrap: "wrap",
   },
   portLabel: {
     minWidth: 180,
-    color: "#374151",
+    color: "var(--sx-text-2)",
     fontWeight: 500,
   },
   arrow: {
-    color: "#9ca3af",
+    color: "var(--sx-text-disabled)",
     fontSize: 12,
   },
   row: {
@@ -991,39 +991,39 @@ const styles = {
   },
   btnPrimary: {
     padding: "9px 20px",
-    background: "#2563eb",
-    color: "#fff",
+    background: "var(--sx-petrol-fill)",
+    color: "var(--sx-on-color)",
     border: "none",
-    borderRadius: 6,
+    borderRadius: 4,
     fontSize: 14,
     cursor: "pointer",
     fontWeight: 500,
   },
   btnSecondary: {
     padding: "9px 20px",
-    background: "#f1f5f9",
-    color: "#374151",
-    border: "1px solid #d1d5db",
-    borderRadius: 6,
+    background: "var(--sx-surface-2)",
+    color: "var(--sx-text-2)",
+    border: "1px solid var(--sx-border)",
+    borderRadius: 4,
     fontSize: 14,
     cursor: "pointer",
   },
   btnSuccess: {
     padding: "9px 20px",
-    background: "#16a34a",
-    color: "#fff",
+    background: "var(--sx-green-fill)",
+    color: "var(--sx-on-color)",
     border: "none",
-    borderRadius: 6,
+    borderRadius: 4,
     fontSize: 14,
     cursor: "pointer",
     fontWeight: 500,
   },
   btnDisabled: {
     padding: "9px 20px",
-    background: "#e5e7eb",
-    color: "#9ca3af",
+    background: "var(--sx-border)",
+    color: "var(--sx-text-disabled)",
     border: "none",
-    borderRadius: 6,
+    borderRadius: 4,
     fontSize: 14,
     cursor: "not-allowed",
   },

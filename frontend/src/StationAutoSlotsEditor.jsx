@@ -226,9 +226,9 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
         {/* Server Module Configuration */}
         <div style={{
           padding: '14px 16px',
-          background: 'var(--color-background-tertiary, #f9f9f9)',
-          border: '1px solid var(--color-border-secondary, #e0e0e0)',
-          borderRadius: '6px'
+          background: 'var(--color-background-tertiary, var(--sx-surface-2))',
+          border: '1px solid var(--color-border-secondary, var(--sx-border))',
+          borderRadius: '4px'
         }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '10px', margin: 0, cursor: 'pointer' }}>
             <input
@@ -256,7 +256,7 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
         <div style={{ display: 'flex', gap: '20px' }} className="ig-cfg-editor-main">
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="ig-toolbar">
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary, #1a1a1a)' }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text-primary, var(--sx-text))' }}>
               Slot Configuration
             </span>
             <div className="ig-toolbar-right">
@@ -350,8 +350,8 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
   if (station?.orderNo && inlineMode && config) {
     return (
       <div>
-        {error && <div style={{ padding: '12px 16px', background: '#fde2e4', color: '#842029', borderLeft: '4px solid #dc3545', marginBottom: '16px' }}>{error}</div>}
-        {success && <div style={{ padding: '12px 16px', background: '#d1e7dd', color: '#0f5132', borderLeft: '4px solid #198754', marginBottom: '16px' }}>{success}</div>}
+        {error && <div style={{ padding: '12px 16px', background: 'var(--sx-red-bg)', color: 'var(--sx-red-strong)', borderLeft: '4px solid var(--sx-red)', marginBottom: '16px' }}>{error}</div>}
+        {success && <div style={{ padding: '12px 16px', background: 'var(--sx-green-border)', color: 'var(--sx-green-strong)', borderLeft: '4px solid var(--sx-green-strong)', marginBottom: '16px' }}>{success}</div>}
         {renderEditorContent()}
 
         {/* Save button after the table */}
@@ -371,7 +371,7 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
 
   // Loading state for inline mode
   if (station?.orderNo && inlineMode && !config) {
-    return <div style={{ padding: '20px', color: '#6b7280' }}>Loading configuration...</div>;
+    return <div style={{ padding: '20px', color: 'var(--sx-text-secondary)' }}>Loading configuration...</div>;
   }
 
   if (isModal) {
@@ -382,7 +382,7 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
         left: 0,
         width: '100%',
         height: '100%',
-        background: 'rgba(0, 0, 0, 0.5)',
+        background: 'rgba(0, 0, 40, 0.5)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -390,14 +390,14 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
       }}>
         <div style={{
           background: 'var(--bg-secondary, #fff)',
-          borderRadius: 8,
+          borderRadius: 4,
           width: '90%',
           maxWidth: 1200,
           maxHeight: '90vh',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          boxShadow: '0 10px 40px rgba(0, 0, 0, 0.3)'
+          boxShadow: '0 10px 40px rgba(0, 0, 40, 0.3)'
         }}>
           {/* Modal Header */}
           <div style={{
@@ -434,8 +434,8 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
             </button>
           </div>
 
-          {error && <div style={{ padding: '12px 24px', background: '#fde2e4', color: '#842029', borderLeft: '4px solid #dc3545' }}>{error}</div>}
-          {success && <div style={{ padding: '12px 24px', background: '#d1e7dd', color: '#0f5132', borderLeft: '4px solid #198754' }}>{success}</div>}
+          {error && <div style={{ padding: '12px 24px', background: 'var(--sx-red-bg)', color: 'var(--sx-red-strong)', borderLeft: '4px solid var(--sx-red)' }}>{error}</div>}
+          {success && <div style={{ padding: '12px 24px', background: 'var(--sx-green-border)', color: 'var(--sx-green-strong)', borderLeft: '4px solid var(--sx-green-strong)' }}>{success}</div>}
 
           {/* Modal Body */}
           <div style={{ flex: 1, overflow: 'auto', padding: '20px' }}>
@@ -447,8 +447,8 @@ export default function StationAutoSlotsEditor({ station, catalogue: preloadedCa
             display: 'flex',
             gap: 8,
             padding: '14px 20px',
-            borderTop: '0.5px solid var(--color-border-tertiary, rgba(0,0,0,0.10))',
-            background: 'var(--color-background-secondary, #f5f5f5)',
+            borderTop: '0.5px solid var(--color-border-tertiary, rgb(var(--sx-ink) / 0.10))',
+            background: 'var(--color-background-secondary, var(--sx-surface-2))',
             justifyContent: 'flex-end'
           }}>
             <button className="ig-btn ig-btn-ghost" onClick={onClose} disabled={loading}>
@@ -681,19 +681,19 @@ function CatalogueCombobox({ catalogue, value, onChange }) {
           onChange={e => { setQuery(e.target.value); setOpen(true); setFocused(-1); }}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKey}
-          style={{ flex: 1, padding: '4px 6px', fontSize: 12, border: '1px solid #ccc', borderRadius: 4, minWidth: 0 }}
+          style={{ flex: 1, padding: '4px 6px', fontSize: 12, border: '1px solid var(--sx-border-strong)', borderRadius: 4, minWidth: 0 }}
         />
         {value && (
           <button
             type="button"
             onClick={() => pick(null)}
             title="Clear selection"
-            style={{ padding: '2px 6px', fontSize: 12, cursor: 'pointer', border: '1px solid #ccc', borderRadius: 4, background: '#f5f5f5' }}
+            style={{ padding: '2px 6px', fontSize: 12, cursor: 'pointer', border: '1px solid var(--sx-border-strong)', borderRadius: 4, background: 'var(--sx-surface-2)' }}
           >×</button>
         )}
       </div>
       {selected && !query && (
-        <div style={{ fontSize: 11, color: '#555', marginTop: 3, fontFamily: 'monospace', wordBreak: 'break-all' }}>
+        <div style={{ fontSize: 11, color: 'var(--sx-text-2)', marginTop: 3, fontFamily: 'var(--font-mono)', wordBreak: 'break-all' }}>
           {labelFor(selected)}
         </div>
       )}
@@ -702,27 +702,27 @@ function CatalogueCombobox({ catalogue, value, onChange }) {
           ref={listRef}
           style={{
             position: 'absolute', top: '100%', left: 0, right: 0, zIndex: 9999,
-            background: '#fff', border: '1px solid #bbb', borderRadius: 4,
-            maxHeight: 240, overflowY: 'auto', boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+            background: 'var(--sx-surface)', border: '1px solid var(--sx-border-strong)', borderRadius: 4,
+            maxHeight: 240, overflowY: 'auto', boxShadow: '0 4px 12px rgba(0, 0, 40, 0.15)',
             marginTop: 2,
           }}
         >
           {!hasQuery && (
-            <div style={{ padding: '5px 8px', fontSize: 12, color: '#aaa', fontStyle: 'italic' }}>
+            <div style={{ padding: '5px 8px', fontSize: 12, color: 'var(--sx-text-disabled)', fontStyle: 'italic' }}>
               Type to search by order no or name…
             </div>
           )}
           {value && (
             <div
               onMouseDown={() => pick(null)}
-              style={{ padding: '5px 8px', fontSize: 12, color: '#888', cursor: 'pointer',
-                background: focused === -1 ? '#e8f0fe' : '#fff', borderTop: hasQuery ? '1px solid #f0f0f0' : 'none' }}
+              style={{ padding: '5px 8px', fontSize: 12, color: 'var(--sx-text-secondary)', cursor: 'pointer',
+                background: focused === -1 ? 'var(--sx-petrol-bg)' : 'var(--sx-surface)', borderTop: hasQuery ? '1px solid var(--sx-surface-3)' : 'none' }}
             >
               — Clear selection —
             </div>
           )}
           {hasQuery && filtered.length === 0 && (
-            <div style={{ padding: '5px 8px', fontSize: 12, color: '#aaa' }}>No matches</div>
+            <div style={{ padding: '5px 8px', fontSize: 12, color: 'var(--sx-text-disabled)' }}>No matches</div>
           )}
           {filtered.map((m, i) => (
             <div
@@ -730,15 +730,15 @@ function CatalogueCombobox({ catalogue, value, onChange }) {
               onMouseDown={() => pick(m)}
               style={{
                 padding: '5px 8px', fontSize: 12, cursor: 'pointer', wordBreak: 'break-all',
-                background: focused === i ? '#e8f0fe' : '#fff',
-                borderTop: '1px solid #f0f0f0',
+                background: focused === i ? 'var(--sx-petrol-bg)' : 'var(--sx-surface)',
+                borderTop: '1px solid var(--sx-surface-3)',
               }}
             >
-              <span style={{ fontFamily: 'monospace', color: '#1a56db' }}>{m.order_no}</span>
+              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--sx-petrol)' }}>{m.order_no}</span>
               {' | '}
               <span>{m.display_name}</span>
               {' | '}
-              <span style={{ color: '#888' }}>{m.hw_category || '—'}</span>
+              <span style={{ color: 'var(--sx-text-secondary)' }}>{m.hw_category || '—'}</span>
             </div>
           ))}
         </div>

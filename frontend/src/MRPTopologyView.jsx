@@ -46,9 +46,9 @@ function getDeviceCategory(dev) {
 }
 
 const CATEGORY_COLORS = {
-  fieldbus: { bg: "#1e40af", border: "#1e3a8a", text: "#fff", badge: "#3b82f6" },
-  switch:   { bg: "#c2410c", border: "#9a3412", text: "#fff", badge: "#f97316" },
-  device:   { bg: "#374151", border: "#1f2937", text: "#fff", badge: "#6b7280" },
+  fieldbus: { bg: "var(--sx-petrol)", border: "var(--sx-petrol-strong)", text: "var(--sx-on-color)", badge: "var(--sx-petrol)" },
+  switch:   { bg: "var(--sx-orange)", border: "var(--sx-orange-strong)", text: "var(--sx-on-color)", badge: "var(--sx-orange)" },
+  device:   { bg: "var(--sx-text-2)", border: "var(--sx-petrol-strong)", text: "var(--sx-on-color)", badge: "var(--sx-text-secondary)" },
 };
 
 // ─── Custom Node — per-port handles ──────────────────────────────────────────
@@ -137,7 +137,7 @@ function DeviceNode({ data, selected }) {
         return (
           <React.Fragment key={p.subslot}>
             <Handle type="source" position={Position.Left} id={`src-${p.subslot}`} isConnectable={false}
-              style={{ ...base, width: 10, height: 10, background: on ? "#16a34a" : "#9ca3af", border: "2px solid #fff" }} />
+              style={{ ...base, width: 10, height: 10, background: on ? "var(--sx-green-fill)" : "var(--sx-text-disabled)", border: "2px solid var(--sx-surface)" }} />
             <Handle type="target" position={Position.Left} id={`tgt-${p.subslot}`} isConnectable={false}
               style={{ ...base, width: 14, height: 14, background: "transparent", border: "none" }} />
           </React.Fragment>
@@ -150,7 +150,7 @@ function DeviceNode({ data, selected }) {
         return (
           <React.Fragment key={p.subslot}>
             <Handle type="source" position={Position.Right} id={`src-${p.subslot}`} isConnectable={false}
-              style={{ ...base, width: 10, height: 10, background: on ? "#16a34a" : "#9ca3af", border: "2px solid #fff" }} />
+              style={{ ...base, width: 10, height: 10, background: on ? "var(--sx-green-fill)" : "var(--sx-text-disabled)", border: "2px solid var(--sx-surface)" }} />
             <Handle type="target" position={Position.Right} id={`tgt-${p.subslot}`} isConnectable={false}
               style={{ ...base, width: 14, height: 14, background: "transparent", border: "none" }} />
           </React.Fragment>
@@ -177,8 +177,8 @@ function OrthoEdge({ id, sourceX, sourceY, targetX, targetY, data, markerEnd }) 
   const isFaded     = data?.faded;
 
   const strokeColor = isRing
-    ? (isHighlight ? "#f59e0b" : "#f97316")
-    : (isHighlight ? "#2563eb" : "#64748b");
+    ? (isHighlight ? "var(--sx-orange)" : "var(--sx-orange)")
+    : (isHighlight ? "var(--sx-petrol)" : "var(--sx-text-secondary)");
   const strokeW = isHighlight ? 3 : isRing ? 2 : 1.5;
   const opacity = isFaded ? 0.1 : 1;
 
@@ -532,10 +532,10 @@ function TopologyCanvas({ devices, links, roles, domainName }) {
           maxZoom={3}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#e2e8f0" gap={24} />
+          <Background color="var(--sx-on-color-muted)" gap={24} />
           <Controls showInteractive={false} />
           <MiniMap
-            nodeColor={n => CATEGORY_COLORS[getDeviceCategory(n.data?.dev)]?.bg ?? "#64748b"}
+            nodeColor={n => CATEGORY_COLORS[getDeviceCategory(n.data?.dev)]?.bg ?? "var(--sx-text-secondary)"}
             pannable
             zoomable
           />

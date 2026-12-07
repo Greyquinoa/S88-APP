@@ -42,7 +42,7 @@ const S = {
   },
   btnPrimary: {
     padding: '7px 16px', fontSize: 13, fontWeight: 500, cursor: 'pointer',
-    background: 'var(--color-text-primary)', color: '#fff',
+    background: 'var(--color-text-primary)', color: 'var(--sx-on-color)',
     border: 'none', borderRadius: 'var(--border-radius-md)',
   },
   btnSecondary: {
@@ -53,8 +53,8 @@ const S = {
   },
   btnDanger: {
     padding: '7px 14px', fontSize: 13, cursor: 'pointer',
-    background: 'transparent', color: '#DC2626',
-    border: '0.5px solid #FCA5A5',
+    background: 'transparent', color: 'var(--sx-red)',
+    border: '0.5px solid var(--sx-red-border)',
     borderRadius: 'var(--border-radius-md)',
   },
 };
@@ -152,8 +152,8 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
   return (
     <div>
       {error && (
-        <div style={{ background: '#FEE2E2', border: '1px solid #FCA5A5', borderRadius: 'var(--border-radius-md)',
-            padding: '8px 12px', marginBottom: '1rem', fontSize: 13, color: '#991B1B' }}>
+        <div style={{ background: 'var(--sx-red-bg)', border: '1px solid var(--sx-red-border)', borderRadius: 'var(--border-radius-md)',
+            padding: '8px 12px', marginBottom: '1rem', fontSize: 13, color: 'var(--sx-red-strong)' }}>
           {error}
         </div>
       )}
@@ -164,7 +164,7 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
           style={{ ...S.btnPrimary, opacity: saving ? 0.5 : 1 }}>
           {saving ? 'Saving…' : 'Save changes'}
         </button>
-        {savedAt && <span style={{ fontSize: 12, color: '#16A34A' }}>Saved</span>}
+        {savedAt && <span style={{ fontSize: 12, color: 'var(--sx-green-strong)' }}>Saved</span>}
         <button onClick={handleDelete} style={S.btnDanger}>Delete controller</button>
       </div>
 
@@ -197,12 +197,12 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: '0.75rem' }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <button onClick={() => fbStartNew('PROFIBUS')}
-              style={{ fontSize: 12, color: '#B45309', background: 'transparent', border: '1px solid #B45309',
+              style={{ fontSize: 12, color: 'var(--sx-orange-strong)', background: 'transparent', border: '1px solid var(--sx-orange-strong)',
                   borderRadius: 4, padding: '3px 8px', cursor: 'pointer', fontWeight: 500 }}>
               + PROFIBUS
             </button>
             <button onClick={() => fbStartNew('PROFINET')}
-              style={{ fontSize: 12, color: '#2563EB', background: 'transparent', border: '1px solid #2563EB',
+              style={{ fontSize: 12, color: 'var(--sx-petrol)', background: 'transparent', border: '1px solid var(--sx-petrol)',
                   borderRadius: 4, padding: '3px 8px', cursor: 'pointer', fontWeight: 500 }}>
               + PROFINET
             </button>
@@ -216,7 +216,7 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
           return (
             <div key={protocol} style={{ marginBottom: 16 }}>
               <div style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em',
-                  color: isDp ? '#B45309' : '#2563EB', borderLeft: `3px solid ${isDp ? '#B45309' : '#2563EB'}`,
+                  color: isDp ? 'var(--sx-orange-strong)' : 'var(--sx-petrol)', borderLeft: `3px solid ${isDp ? 'var(--sx-orange-strong)' : 'var(--sx-petrol)'}`,
                   paddingLeft: 8, marginBottom: 6 }}>
                 {isDp ? 'PROFIBUS DP' : 'PROFINET IO'}
               </div>
@@ -254,11 +254,11 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
                         {!isDp && <td style={fbTd}>{fb.T15_IP_Address || '—'}</td>}
                         <td style={{ ...fbTd, textAlign: 'right', whiteSpace: 'nowrap' }}>
                           <button onClick={() => { setFbEditingId(fb.id); setFbDraft({ ...fb }); }}
-                            style={{ fontSize: 12, color: '#2563EB', background: 'none', border: 'none', cursor: 'pointer', marginRight: 10 }}>
+                            style={{ fontSize: 12, color: 'var(--sx-petrol)', background: 'none', border: 'none', cursor: 'pointer', marginRight: 10 }}>
                             Edit
                           </button>
                           <button onClick={() => fbDelete(fb.id)}
-                            style={{ fontSize: 12, color: '#DC2626', background: 'none', border: 'none', cursor: 'pointer' }}>
+                            style={{ fontSize: 12, color: 'var(--sx-red)', background: 'none', border: 'none', cursor: 'pointer' }}>
                             Delete
                           </button>
                         </td>
@@ -304,7 +304,7 @@ export default function StepController({ controller, onSaved, onDeleted, pipMapp
             <tbody>
               {pipMappings.map((p, i) => (
                 <tr key={p.pipNo} style={{ background: i % 2 === 0 ? 'transparent' : 'var(--color-background-secondary)' }}>
-                  <td style={{ ...fbTd, fontWeight: 700, color: '#2255cc', fontFamily: 'var(--font-mono, monospace)', paddingRight: 24 }}>
+                  <td style={{ ...fbTd, fontWeight: 700, color: 'var(--sx-petrol)', fontFamily: 'var(--font-mono, monospace)', paddingRight: 24 }}>
                     PIP{p.pipNo}
                   </td>
                   <td style={{ ...fbTd, fontFamily: 'var(--font-mono, monospace)', paddingRight: 24 }}>
@@ -370,14 +370,14 @@ const fbTd = {
 function FbEditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
   const set = (field, value) => setDraft(d => ({ ...d, [field]: value }));
   const ci = {
-    width: '100%', border: '1px solid #93c5fd', borderRadius: 4,
+    width: '100%', border: '1px solid var(--sx-petrol-border)', borderRadius: 4,
     padding: '2px 6px', fontSize: '0.8125rem',
     background: 'var(--color-background-primary)', color: 'var(--color-text-primary)',
     boxSizing: 'border-box',
   };
   const td = { padding: '5px 8px', borderBottom: '0.5px solid var(--color-border-tertiary)' };
   return (
-    <tr style={{ background: 'rgba(219, 234, 254, 0.3)' }}>
+    <tr style={{ background: 'color-mix(in srgb, var(--sx-petrol-bg) 30%, transparent)' }}>
       <td style={td}><input style={ci} type="number" value={draft.INT_DP_Subsystem ?? ''}
         onChange={e => set('INT_DP_Subsystem', e.target.value === '' ? '' : Number(e.target.value))} /></td>
       <td style={td}><input style={ci} value={draft.T50_Fieldbus_Name ?? ''}
@@ -385,7 +385,7 @@ function FbEditRow({ draft, setDraft, onSave, onCancel, isDp = false }) {
       {!isDp && <td style={{ ...td, textAlign: 'right' }}><input style={ci} value={draft.T15_IP_Address ?? ''}
         onChange={e => set('T15_IP_Address', e.target.value)} /></td>}
       <td style={{ ...td, textAlign: 'right', whiteSpace: 'nowrap' }}>
-        <button onClick={onSave} style={{ fontSize: 12, color: '#16A34A', background: 'none', border: 'none',
+        <button onClick={onSave} style={{ fontSize: 12, color: 'var(--sx-green-strong)', background: 'none', border: 'none',
             cursor: 'pointer', fontWeight: 500, marginRight: 10 }}>Save</button>
         <button onClick={onCancel} style={{ fontSize: 12, color: 'var(--color-text-secondary)',
             background: 'none', border: 'none', cursor: 'pointer' }}>Cancel</button>
@@ -434,13 +434,13 @@ function HwPicker({ label, orderNo, name, library, onSelect, onChangeOrderNo, on
           <ul style={{ position: 'absolute', zIndex: 30, left: 0, right: 0, marginTop: 2,
               maxHeight: 180, overflowY: 'auto', background: 'var(--color-background-primary)',
               border: '0.5px solid var(--color-border-secondary)', borderRadius: 'var(--border-radius-md)',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.10)', listStyle: 'none', padding: 0, margin: 0 }}>
+              boxShadow: '0 4px 12px rgba(0, 0, 40, 0.10)', listStyle: 'none', padding: 0, margin: 0 }}>
             {filtered.map(hw => (
               <li key={hw.id} onMouseDown={() => pick(hw)}
                 style={{ padding: '6px 10px', cursor: 'pointer', fontSize: 12,
                     display: 'flex', justifyContent: 'space-between', gap: 8,
                     borderBottom: '0.5px solid var(--color-border-tertiary)' }}
-                onMouseEnter={e => e.currentTarget.style.background = '#F0F9FF'}
+                onMouseEnter={e => e.currentTarget.style.background = 'var(--sx-surface-2)'}
                 onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                 <span style={{ fontWeight: 500 }}>{hw.display_name}</span>
                 <span style={{ color: 'var(--color-text-secondary)', fontFamily: 'var(--font-mono)', fontSize: 11 }}>

@@ -160,12 +160,12 @@ export default function StepSfcImport({ projectId }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       {error && (
-        <div style={{ padding: '8px 14px', marginBottom: 12, borderRadius: 8, background: '#FEE2E2', color: '#991B1B', fontSize: 13, flexShrink: 0 }}>
+        <div style={{ padding: '8px 14px', marginBottom: 12, borderRadius: 4, background: 'var(--sx-red-bg)', color: 'var(--sx-red-strong)', fontSize: 13, flexShrink: 0 }}>
           {error}
         </div>
       )}
       {notice && (
-        <div style={{ padding: '8px 14px', marginBottom: 12, borderRadius: 8, background: '#DCFCE7', color: '#166534', fontSize: 13, flexShrink: 0 }}>
+        <div style={{ padding: '8px 14px', marginBottom: 12, borderRadius: 4, background: 'var(--sx-green-bg)', color: 'var(--sx-green-strong)', fontSize: 13, flexShrink: 0 }}>
           {notice}
         </div>
       )}
@@ -247,7 +247,7 @@ function ImportSelectView({ draft, selected, loading, uploadProgress, onToggle, 
             </thead>
             <tbody>
               {draft.phases.map(p => (
-                <tr key={p.folderId} style={{ borderTop: '1px solid rgba(28,27,25,0.06)' }}>
+                <tr key={p.folderId} style={{ borderTop: '1px solid rgb(var(--sx-ink) / 0.06)' }}>
                   <td style={{ padding: '10px 16px' }}>
                     <input type="checkbox" checked={selected.has(p.folderId)} onChange={() => onToggle(p.folderId)} />
                   </td>
@@ -257,7 +257,7 @@ function ImportSelectView({ draft, selected, loading, uploadProgress, onToggle, 
                   <td style={{ padding: '10px 16px' }}>{p.summary.stepCount}</td>
                   <td style={{ padding: '10px 16px' }}>{p.summary.transitionCount}</td>
                   <td style={{ padding: '10px 16px' }}>{p.summary.parameterCount}</td>
-                  <td style={{ padding: '10px 16px', fontSize: 12, color: '#92400E' }}>
+                  <td style={{ padding: '10px 16px', fontSize: 12, color: 'var(--sx-orange-strong)' }}>
                     {p.existsInPool ? 'Already in pool — will be replaced' : ''}
                   </td>
                 </tr>
@@ -290,14 +290,14 @@ function PoolView({
             onChange={e => { const f = e.target.files?.[0]; if (f) onUpload(f); e.target.value = ''; }} />
           <span style={{
             padding: '8px 18px', borderRadius: 'var(--border-radius-md)', fontSize: 13, fontWeight: 500,
-            background: 'var(--color-accent)', color: 'white', cursor: 'pointer', display: 'inline-block',
+            background: 'var(--color-accent)', color: 'var(--sx-on-color)', cursor: 'pointer', display: 'inline-block',
           }}>
             {loading ? (uploadProgress !== null ? `Uploading… ${uploadProgress}%` : 'Processing…') : 'Import SimaticML XML'}
           </span>
         </label>
         <input
           value={filter} onChange={e => setFilter(e.target.value)} placeholder="Filter by name…"
-          style={{ padding: '7px 10px', fontSize: 13, borderRadius: 'var(--border-radius-md)', border: '1px solid rgba(28,27,25,0.15)' }}
+          style={{ padding: '7px 10px', fontSize: 13, borderRadius: 'var(--border-radius-md)', border: '1px solid rgb(var(--sx-ink) / 0.15)' }}
         />
         <div style={{ flex: 1 }} />
         <Btn onClick={onSelectAll} disabled={!phases.length}>Select all</Btn>
@@ -333,7 +333,7 @@ function PoolView({
               </thead>
               <tbody>
                 {visible.map(p => (
-                  <tr key={p.id} style={{ borderTop: '1px solid rgba(28,27,25,0.06)' }}>
+                  <tr key={p.id} style={{ borderTop: '1px solid rgb(var(--sx-ink) / 0.06)' }}>
                     <td style={{ padding: '10px 16px' }}>
                       <input type="checkbox" checked={selectedIds.has(p.id)} onChange={() => onToggle(p.id)} />
                     </td>

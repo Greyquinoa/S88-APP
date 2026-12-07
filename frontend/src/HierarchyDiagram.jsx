@@ -183,7 +183,7 @@ export const HierarchyDiagram = ({
         ctx.stroke();
         if (isHov) ctx.restore();
 
-        ctx.fillStyle = isHov ? style.colorLight : '#64748b';
+        ctx.fillStyle = isHov ? style.colorLight : '#66667E';
         ctx.font = `${isHov ? '700' : '500'} ${Math.max(sz * 0.016, 9)}px Outfit,sans-serif`;
 
         if (n.level === 'mid') {
@@ -201,7 +201,7 @@ export const HierarchyDiagram = ({
           ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
 
           // Draw text
-          ctx.fillStyle = isHov ? style.colorLight : '#64748b';
+          ctx.fillStyle = isHov ? style.colorLight : '#66667E';
           ctx.textAlign = 'right';
           ctx.textBaseline = 'middle';
           ctx.fillText(n.label, n.x - (r + 12), n.y);
@@ -221,7 +221,7 @@ export const HierarchyDiagram = ({
           ctx.fillRect(boxX, boxY, boxWidth, boxHeight);
 
           // Draw text
-          ctx.fillStyle = isHov ? style.colorLight : '#64748b';
+          ctx.fillStyle = isHov ? style.colorLight : '#66667E';
           ctx.textAlign = 'center';
           ctx.textBaseline = n.level === 'top' ? 'bottom' : 'top';
           ctx.fillText(n.label, n.x, n.y + dy);
@@ -278,14 +278,14 @@ export const HierarchyDiagram = ({
           paddingRight: '24px',
           paddingTop: '8px',
           paddingBottom: '8px',
-          background: '#1e293b',
-          color: 'white',
+          background: '#0098A6',
+          color: '#FFFFFF',
           borderRadius: '9999px',
           fontSize: '12px',
           fontWeight: 'bold',
           letterSpacing: '0.1em',
           textTransform: 'uppercase',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 40, 0.1)',
         }}>
           {byId(hoveredNode)?.label}
         </div>

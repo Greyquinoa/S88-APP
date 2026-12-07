@@ -287,7 +287,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
                   Select columns from the left to see preview
                 </div>
               ) : (
-                <div style={{ overflowX: 'auto', borderRadius: 6, border: '1px solid var(--color-border-secondary)' }}>
+                <div style={{ overflowX: 'auto', borderRadius: 4, border: '1px solid var(--color-border-secondary)' }}>
                   <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: 11 }}>
                     <thead>
                       <tr style={{ background: 'var(--color-background-secondary)' }}>
@@ -342,8 +342,8 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
             disabled={selectedList.length === 0 || loading}
             style={{
               padding: '8px 16px', fontSize: 13, border: 'none', borderRadius: 4,
-              background: selectedList.length === 0 || loading ? '#ccc' : '#2255cc',
-              color: '#fff', cursor: selectedList.length === 0 || loading ? 'not-allowed' : 'pointer',
+              background: selectedList.length === 0 || loading ? 'var(--sx-border-strong)' : 'var(--sx-petrol-fill)',
+              color: 'var(--sx-on-color)', cursor: selectedList.length === 0 || loading ? 'not-allowed' : 'pointer',
               fontWeight: 600,
             }}>
             Next →
@@ -375,7 +375,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
 
         {tier2Active && (
           <div style={{
-            marginBottom: 20, padding: '10px 14px', borderRadius: 6,
+            marginBottom: 20, padding: '10px 14px', borderRadius: 4,
             background: 'rgba(230, 162, 0, 0.12)', border: '1px solid rgba(230, 162, 0, 0.4)',
             fontSize: 12, color: 'var(--color-text-primary)',
           }}>
@@ -387,7 +387,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 24 }}>
           {/* Mandatory Fields */}
           <div>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#c00', marginBottom: 16, paddingBottom: 8, borderBottom: '1px solid var(--color-border-secondary)' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--sx-red)', marginBottom: 16, paddingBottom: 8, borderBottom: '1px solid var(--color-border-secondary)' }}>
               Required Fields
             </div>
             {CORE_MANDATORY_FIELDS.map(field => (
@@ -439,7 +439,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
               <div key={field.key} style={{ marginBottom: 14 }}>
                 <label style={{
                   fontSize: 11, fontWeight: 600, marginBottom: 6, display: 'block',
-                  color: tier2Active ? '#c00' : 'var(--color-text-primary)',
+                  color: tier2Active ? 'var(--sx-red)' : 'var(--color-text-primary)',
                 }}>
                   {field.label}{tier2Active ? ' *' : ''}
                 </label>
@@ -449,7 +449,7 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
                   style={{
                     width: '100%', padding: '8px 10px', fontSize: 11,
                     border: tier2Active && !mapping[field.key]
-                      ? '1px solid #c00'
+                      ? '1px solid var(--sx-red)'
                       : '0.5px solid var(--color-border-secondary)',
                     borderRadius: 4, background: 'var(--color-background-secondary)',
                     color: 'var(--color-text-primary)',
@@ -518,8 +518,8 @@ export default function HwColumnMappingPanel({ importId, excelHeaders, selectedC
           disabled={mandatoryFieldsForValidation.some(f => !mapping[f.key]) || loading}
           style={{
             padding: '8px 16px', fontSize: 13, border: 'none', borderRadius: 4,
-            background: mandatoryFieldsForValidation.some(f => !mapping[f.key]) || loading ? '#ccc' : '#2255cc',
-            color: '#fff', cursor: mandatoryFieldsForValidation.some(f => !mapping[f.key]) || loading ? 'not-allowed' : 'pointer',
+            background: mandatoryFieldsForValidation.some(f => !mapping[f.key]) || loading ? 'var(--sx-border-strong)' : 'var(--sx-petrol-fill)',
+            color: 'var(--sx-on-color)', cursor: mandatoryFieldsForValidation.some(f => !mapping[f.key]) || loading ? 'not-allowed' : 'pointer',
             fontWeight: 600,
           }}>
           Import →

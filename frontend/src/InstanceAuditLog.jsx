@@ -8,13 +8,14 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { AgGridReact } from "ag-grid-react";
 import { AllCommunityModule, ModuleRegistry, themeQuartz } from "ag-grid-community";
 import { getInstanceAuditLog } from "./api.js";
+import { SX_GRID_PARAMS } from './gridTheme';
 
 ModuleRegistry.registerModules([AllCommunityModule]);
 
 const ACTION_CONFIG = {
-  CREATE: { color: "#DCFCE7", textColor: "#166534", label: "Created" },
-  UPDATE: { color: "#DBEAFE", textColor: "#1D4ED8", label: "Updated" },
-  DELETE: { color: "#FEE2E2", textColor: "#991B1B", label: "Deleted" },
+  CREATE: { color: "var(--sx-green-bg)", textColor: "var(--sx-green-strong)", label: "Created" },
+  UPDATE: { color: "var(--sx-petrol-bg)", textColor: "var(--sx-petrol)", label: "Updated" },
+  DELETE: { color: "var(--sx-red-bg)", textColor: "var(--sx-red-strong)", label: "Deleted" },
 };
 
 // One line per changed field. Labels and display strings are pre-rendered
@@ -77,8 +78,7 @@ function InstanceAuditLog({ projectId }) {
 
   const theme = useMemo(() => themeQuartz.withParams({
     fontSize: 12, rowHeight: 36, headerHeight: 36,
-    fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
-    accentColor: '#0C447C', browserColorScheme: 'light',
+    ...SX_GRID_PARAMS,
   }), []);
 
   const defaultColDef = useMemo(() => ({
@@ -191,12 +191,12 @@ function InstanceAuditLog({ projectId }) {
       </div>
 
       {error && (
-        <div style={{ fontSize: 12, color: "#991B1B", marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: "var(--sx-red-strong)", marginBottom: 10 }}>
           Failed to load audit log: {error}
         </div>
       )}
 
-      <div className="ig-root" style={{ width: '100%', background: '#FFFFFF' }}>
+      <div className="ig-root" style={{ width: '100%', background: 'var(--sx-surface)' }}>
         <AgGridReact
           ref={gridRef}
           theme={theme}
