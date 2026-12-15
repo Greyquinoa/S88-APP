@@ -1,7 +1,7 @@
 import React from 'react';
-import { Menu, Moon, Sun, HelpCircle, ShieldCheck, User, FolderOpen } from 'lucide-react';
+import { Menu, Moon, Sun, HelpCircle, FolderOpen } from 'lucide-react';
 import { useColorSchema } from './hooks/useColorSchema';
-import { useAuth } from './auth/AuthContext';
+import UserMenu from './auth/UserMenu';
 
 // Set to link the brand back to the landing page; renders as plain text when unset.
 const HOME_URL = import.meta.env.VITE_HOME_URL;
@@ -11,10 +11,8 @@ const HELP_URL = 'http://localhost:3001/docs/';
 // left; project, user, theme toggle and help on the right.
 export default function TitleBar({ sidebarExpanded, onToggleSidebar, projectName }) {
   const { colorSchema, toggleColorSchema } = useColorSchema();
-  const { user, isAdmin } = useAuth();
   const schemaLabel = colorSchema === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
   const SchemaIcon = colorSchema === 'dark' ? Sun : Moon;
-  const UserIcon = isAdmin ? ShieldCheck : User;
 
   const brand = (
     <>
@@ -52,12 +50,7 @@ export default function TitleBar({ sidebarExpanded, onToggleSidebar, projectName
         </div>
       )}
 
-      {user && (
-        <div className="titlebar-item" title={user.email}>
-          <UserIcon size={14} />
-          <span>{isAdmin ? 'Admin' : (user.displayName || user.email)}</span>
-        </div>
-      )}
+      <UserMenu />
 
       <button
         className="titlebar-icon-btn"

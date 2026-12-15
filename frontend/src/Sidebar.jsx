@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import UserMenu from './auth/UserMenu';
 import { BookMarked, FileText, FolderTree, Cpu, Boxes, BookOpenCheck, Home, ArrowDownToLine, LayoutPanelTop, Workflow, HelpCircle } from 'lucide-react';
 
 // Brand, theme toggle and the menu (collapse) button live in TitleBar.jsx.
@@ -113,7 +112,6 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
               <span>Help</span>
             </a>
           </div>
-          <UserMenu />
         </div>
       )}
 
@@ -150,8 +148,6 @@ export default function Sidebar({ activeStep, onStepChange, libStatus, projectNa
             >
               <HelpCircle size={20} />
             </a>
-
-            <UserMenu compact />
 
             {/* Progress indicator */}
             {libStatus?.cm_count > 0 && (
