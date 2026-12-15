@@ -70,6 +70,10 @@ const instanceIds = async (req) => {
 const RULES = [
   [/^\/health\/?$/,                                   () => GLOBAL],
   [/^\/projects\/?$/,                                 () => NONE],
+  // Save As: authorised against the project being copied; a never-saved project
+  // has no source (handler checks name ownership itself).
+  [/^\/projects\/save-as\/?$/,                        (_m, req) => (req.body?.sourceProjectId == null
+                                                        ? NONE : projects(num(req.body.sourceProjectId)))],
   [/^\/projects\/(\d+)(?:\/|$)/,                      direct],
   [/^\/unit-types\/project\/(\d+)(?:\/|$)/,           direct],
   [/^\/io\/hierarchy-levels\/?$/,                     () => GLOBAL],

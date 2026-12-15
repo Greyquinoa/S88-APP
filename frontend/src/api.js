@@ -25,6 +25,7 @@ async function request(method, path, body, isFile = false) {
   if (!res.ok) {
     const e = new Error(data?.error || `HTTP ${res.status}`);
     e.status = res.status;
+    if (data?.code) e.code = data.code;
     if (data?.conflicts) e.conflicts = data.conflicts;
     if (data?.conflictRows) e.conflictRows = data.conflictRows;
     if (data?.duplicateAddressRows) e.duplicateAddressRows = data.duplicateAddressRows;
@@ -259,6 +260,9 @@ export async function getHistoryDetail(id) {
 export async function listProjects()                          { return request('GET',    '/projects'); }
 export async function getProject(id)                          { return request('GET',    `/projects/${id}`); }
 export async function saveProject(payload)                    { return request('POST',   '/projects', payload); }
+// { sourceProjectId|null, name, overwrite, workingSet } → { id, name, overwrittenId }.
+// Errors carry e.code: NAME_EXISTS | NAME_TAKEN | SAME_PROJECT | INVALID_NAME | NOT_FOUND.
+export async function saveProjectAs(payload)                  { return request('POST',   '/projects/save-as', payload); }
 export async function deleteProject(id)                       { return request('DELETE', `/projects/${id}`); }
 export async function deleteProjectInstance(projectId, name)  { return request('DELETE', `/projects/${projectId}/instances/${encodeURIComponent(name)}`); }
 // Bulk variant — deletes many instances in one request instead of one request

@@ -29,6 +29,9 @@ const SRC = path.join(__dirname, '..');
 const EXPECTED_OPEN = new Set([
   // handler-scoped lists/creates (the handler filters by the signed-in user)
   'GET /api/projects', 'POST /api/projects', 'GET /api/io/imports/latest',
+  // Save As without a sourceProjectId (never-saved project); with one, the guard
+  // authorises against the source project. The handler enforces name ownership.
+  'POST /api/projects/save-as',
   'GET /api/generate/history', 'GET /api/generate/history/:id',
   // shared reference data
   'GET /api/io/hierarchy-levels', 'GET /api/valve-commands', 'PUT /api/valve-commands',

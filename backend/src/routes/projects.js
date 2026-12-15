@@ -11,6 +11,7 @@ const {
 } = require('../services/instanceAudit');
 
 const { authorize } = require('../auth/access');
+const { copyProjectData } = require('../services/projectCopy');
 const { audit } = require('../auth/audit');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
@@ -61,9 +62,9 @@ router.get('/', async (req, res) => {
              OR EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = p.id AND pm.user_id = ?::uuid))
       ORDER BY LOWER(p.name) ASC
     `).all(
-      // Users see the projects they own or were given access to. Admins see those by
-      // default and every project (owner shown) with ?all=true.
-      req.user.role === 'admin' && req.query.all === 'true', req.user.id, req.user.id,
+      // Users see the projects they own or were given access to. Every admin sees
+      // every live project by default (owner_email is returned so the UI can show it).
+      req.user.role === 'admin', req.user.id, req.user.id,
     );
     res.json(rows.map(r => ({
       ...r,
@@ -171,16 +172,139 @@ async function auditInstanceSave(db, projectId, priorByName, nextByName, priorFo
   }
 }
 
+// Replace a project's working set — user projects, hierarchy folders, instances
+// (incl. IO `connections`) and CM-type block profiles — with `payload`, the shape
+// the client's saveProjectNow() sends. Shared by POST /api/projects (save) and
+// POST /api/projects/save-as. Runs inside the caller's transaction.
+// Returns folderIdMap (client folder id → DB id).
+async function writeWorkingSet(db, projectId, payload) {
+const { instances = [], cmtProfiles = [], userProjects = [], hierarchy = [] } = payload;
+  // Reconciliation state is owned by the server (set by IO import / unit type
+  // expansion, and by manual accept), never round-tripped through the client.
+  // This endpoint wipes and reinserts every instance, so snapshot that state by
+  // instance name and restore it below — otherwise any save (autosave, "Generate
+  // Connections") silently resets every row to not-imported/not-generated.
+  // The audited columns ride along on this same snapshot: it is taken before the
+  // wipe below and keyed by instance_name, which is the only identity that
+  // survives a save, so it doubles as the "before" side of the audit diff.
+  const priorRecon = new Map(
+    (await db.prepare(`
+      SELECT id, instance_name, cm_type, sampling_time, user_project,
+             hw_controller_id, folder_id,
+             is_imported, is_generated, reconciliation_status,
+             accepted_at, accepted_by, last_reconciled_at
+      FROM project_instances WHERE project_id = ?
+    `).all(projectId)).map(r => [r.instance_name, r])
+  );
+
+  // Full folder paths as they stand before the folder table is rewritten, so a
+  // diff that moves an instance out of a since-deleted folder can still name
+  // where it was — as a path ("ProcessCell/Unit/CM"), not just a bare name that
+  // may exist under several parents.
+  const priorFolderRows = await db.prepare(
+    `SELECT id, parent_id, name FROM project_hierarchy_folders WHERE project_id = ?`
+  ).all(projectId);
+  const priorFoldersById = new Map(priorFolderRows.map(f => [f.id, f]));
+  const priorFolderNames = new Map(
+    priorFolderRows.map(f => [f.id, folderPath(f.id, priorFoldersById) || f.name])
+  );
+
+  await db.prepare(`DELETE FROM project_instances         WHERE project_id = ?`).run(projectId);
+  await db.prepare(`DELETE FROM project_cmt_profiles      WHERE project_id = ?`).run(projectId);
+  await db.prepare(`DELETE FROM project_user_projects     WHERE project_id = ?`).run(projectId);
+  await db.prepare(`DELETE FROM project_hierarchy_folders WHERE project_id = ?`).run(projectId);
+
+  const insUp = db.prepare(`
+    INSERT INTO project_user_projects (project_id, name, sort_order)
+    VALUES (?,?,?)
+  `);
+  for (let idx = 0; idx < userProjects.length; idx++) {
+    await insUp.run(projectId, userProjects[idx], idx);
+  }
+
+  // Hierarchy: client sends rows pre-ordered (parents before children) with
+  // clientId / parentClientId. clientIds prefixed "db" carry their existing
+  // DB id (preserved across saves so the client doesn't have to re-map after
+  // every auto-save). Others (new rows, "cf…") get a fresh autoincrement.
+  const insFolderKeep = db.prepare(`
+    INSERT INTO project_hierarchy_folders (id, project_id, parent_id, name, s88_type, sort_order)
+    VALUES (?,?,?,?,?,?)
+  `);
+  const insFolderNew = db.prepare(`
+    INSERT INTO project_hierarchy_folders (project_id, parent_id, name, s88_type, sort_order)
+    VALUES (?,?,?,?,?)
+  `);
+  const folderIdMap = {}; // clientId -> dbId
+  for (let idx = 0; idx < hierarchy.length; idx++) {
+    const f = hierarchy[idx];
+    const parentDbId = f.parentClientId != null ? folderIdMap[f.parentClientId] ?? null : null;
+    const keepId = typeof f.clientId === 'string' && f.clientId.startsWith('db')
+      ? Number(f.clientId.slice(2)) : null;
+    let dbId;
+    if (keepId != null && Number.isFinite(keepId)) {
+      await insFolderKeep.run(keepId, projectId, parentDbId, f.name, f.s88_type || null, f.sort_order ?? idx);
+      dbId = keepId;
+    } else {
+      const r = await insFolderNew.run(projectId, parentDbId, f.name, f.s88_type || null, f.sort_order ?? idx);
+      dbId = r.lastInsertRowid;
+    }
+    folderIdMap[f.clientId] = dbId;
+  }
+
+  const insInst = db.prepare(`
+    INSERT INTO project_instances (project_id, cm_type, instance_name, sampling_time, user_project, hw_controller_id, folder_id, role_assignments, sort_order, composite_group_id, composite_id, member_idx, source, connections,
+      is_imported, is_generated, reconciliation_status, accepted_at, accepted_by, last_reconciled_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+  `);
+  // The "after" side of the audit diff, keyed by name, with folder_client_id
+  // already resolved to a real folder id so the two sides are comparable.
+  const nextByName = new Map();
+
+  for (let idx = 0; idx < instances.length; idx++) {
+    const i = instances[idx];
+    const folderDbId = i.folder_client_id != null ? folderIdMap[i.folder_client_id] ?? null : null;
+    // Carry forward reconciliation state for a row that already existed under
+    // this name; a genuinely new instance starts unreconciled.
+    const rec = priorRecon.get(i.instance_name);
+    await insInst.run(projectId, i.cm_type, i.instance_name, i.sampling_time || '1000',
+      i.user_project || null, i.hw_controller_id ?? null, folderDbId,
+      JSON.stringify(i.role_assignments || {}), idx,
+      i.composite_group_id ?? null, i.composite_id ?? null, i.member_idx ?? null,
+      i.source || 'manual', JSON.stringify(i.connections || []),
+      rec?.is_imported ?? false, rec?.is_generated ?? false,
+      rec?.reconciliation_status ?? 'PENDING',
+      rec?.accepted_at ?? null, rec?.accepted_by ?? null, rec?.last_reconciled_at ?? null);
+
+    nextByName.set(i.instance_name, {
+      instance_name:    i.instance_name,
+      cm_type:          i.cm_type,
+      sampling_time:    i.sampling_time || '1000',
+      user_project:     i.user_project || null,
+      hw_controller_id: i.hw_controller_id ?? null,
+      folder_id:        folderDbId,
+    });
+  }
+
+  await auditInstanceSave(db, projectId, priorRecon, nextByName, priorFolderNames);
+
+  const insProf = db.prepare(`
+    INSERT INTO project_cmt_profiles (project_id, cm_type, enabled_blocks)
+    VALUES (?,?,?)
+  `);
+  for (const p of cmtProfiles) {
+    await insProf.run(projectId, p.cmType, JSON.stringify(p.enabledBlocks || []));
+  }
+
+  return folderIdMap;
+}
+
 // ── POST /api/projects ────────────────────────────────────────────────────────
 // Body: { name, comment, instances: [{cm_type, instance_name, sampling_time}],
 //         cmtProfiles: [{cmType, enabledBlocks: [...]}] }
 // Upserts by name — existing project with same name is replaced.
 router.post('/', async (req, res) => {
   try {
-    const {
-      name, comment,
-      instances = [], cmtProfiles = [], userProjects = [], hierarchy = [],
-    } = req.body;
+    const { name, comment } = req.body;
     if (!name) return res.status(400).json({ error: 'name required' });
 
     const db = getDb();
@@ -212,122 +336,7 @@ router.post('/', async (req, res) => {
       const row = await db.prepare(`SELECT id FROM projects WHERE name = ?`).get(name);
       const projectId = row.id;
 
-      // Reconciliation state is owned by the server (set by IO import / unit type
-      // expansion, and by manual accept), never round-tripped through the client.
-      // This endpoint wipes and reinserts every instance, so snapshot that state by
-      // instance name and restore it below — otherwise any save (autosave, "Generate
-      // Connections") silently resets every row to not-imported/not-generated.
-      // The audited columns ride along on this same snapshot: it is taken before the
-      // wipe below and keyed by instance_name, which is the only identity that
-      // survives a save, so it doubles as the "before" side of the audit diff.
-      const priorRecon = new Map(
-        (await db.prepare(`
-          SELECT id, instance_name, cm_type, sampling_time, user_project,
-                 hw_controller_id, folder_id,
-                 is_imported, is_generated, reconciliation_status,
-                 accepted_at, accepted_by, last_reconciled_at
-          FROM project_instances WHERE project_id = ?
-        `).all(projectId)).map(r => [r.instance_name, r])
-      );
-
-      // Full folder paths as they stand before the folder table is rewritten, so a
-      // diff that moves an instance out of a since-deleted folder can still name
-      // where it was — as a path ("ProcessCell/Unit/CM"), not just a bare name that
-      // may exist under several parents.
-      const priorFolderRows = await db.prepare(
-        `SELECT id, parent_id, name FROM project_hierarchy_folders WHERE project_id = ?`
-      ).all(projectId);
-      const priorFoldersById = new Map(priorFolderRows.map(f => [f.id, f]));
-      const priorFolderNames = new Map(
-        priorFolderRows.map(f => [f.id, folderPath(f.id, priorFoldersById) || f.name])
-      );
-
-      await db.prepare(`DELETE FROM project_instances         WHERE project_id = ?`).run(projectId);
-      await db.prepare(`DELETE FROM project_cmt_profiles      WHERE project_id = ?`).run(projectId);
-      await db.prepare(`DELETE FROM project_user_projects     WHERE project_id = ?`).run(projectId);
-      await db.prepare(`DELETE FROM project_hierarchy_folders WHERE project_id = ?`).run(projectId);
-
-      const insUp = db.prepare(`
-        INSERT INTO project_user_projects (project_id, name, sort_order)
-        VALUES (?,?,?)
-      `);
-      for (let idx = 0; idx < userProjects.length; idx++) {
-        await insUp.run(projectId, userProjects[idx], idx);
-      }
-
-      // Hierarchy: client sends rows pre-ordered (parents before children) with
-      // clientId / parentClientId. clientIds prefixed "db" carry their existing
-      // DB id (preserved across saves so the client doesn't have to re-map after
-      // every auto-save). Others (new rows, "cf…") get a fresh autoincrement.
-      const insFolderKeep = db.prepare(`
-        INSERT INTO project_hierarchy_folders (id, project_id, parent_id, name, s88_type, sort_order)
-        VALUES (?,?,?,?,?,?)
-      `);
-      const insFolderNew = db.prepare(`
-        INSERT INTO project_hierarchy_folders (project_id, parent_id, name, s88_type, sort_order)
-        VALUES (?,?,?,?,?)
-      `);
-      const folderIdMap = {}; // clientId -> dbId
-      for (let idx = 0; idx < hierarchy.length; idx++) {
-        const f = hierarchy[idx];
-        const parentDbId = f.parentClientId != null ? folderIdMap[f.parentClientId] ?? null : null;
-        const keepId = typeof f.clientId === 'string' && f.clientId.startsWith('db')
-          ? Number(f.clientId.slice(2)) : null;
-        let dbId;
-        if (keepId != null && Number.isFinite(keepId)) {
-          await insFolderKeep.run(keepId, projectId, parentDbId, f.name, f.s88_type || null, f.sort_order ?? idx);
-          dbId = keepId;
-        } else {
-          const r = await insFolderNew.run(projectId, parentDbId, f.name, f.s88_type || null, f.sort_order ?? idx);
-          dbId = r.lastInsertRowid;
-        }
-        folderIdMap[f.clientId] = dbId;
-      }
-
-      const insInst = db.prepare(`
-        INSERT INTO project_instances (project_id, cm_type, instance_name, sampling_time, user_project, hw_controller_id, folder_id, role_assignments, sort_order, composite_group_id, composite_id, member_idx, source, connections,
-          is_imported, is_generated, reconciliation_status, accepted_at, accepted_by, last_reconciled_at)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-      `);
-      // The "after" side of the audit diff, keyed by name, with folder_client_id
-      // already resolved to a real folder id so the two sides are comparable.
-      const nextByName = new Map();
-
-      for (let idx = 0; idx < instances.length; idx++) {
-        const i = instances[idx];
-        const folderDbId = i.folder_client_id != null ? folderIdMap[i.folder_client_id] ?? null : null;
-        // Carry forward reconciliation state for a row that already existed under
-        // this name; a genuinely new instance starts unreconciled.
-        const rec = priorRecon.get(i.instance_name);
-        await insInst.run(projectId, i.cm_type, i.instance_name, i.sampling_time || '1000',
-          i.user_project || null, i.hw_controller_id ?? null, folderDbId,
-          JSON.stringify(i.role_assignments || {}), idx,
-          i.composite_group_id ?? null, i.composite_id ?? null, i.member_idx ?? null,
-          i.source || 'manual', JSON.stringify(i.connections || []),
-          rec?.is_imported ?? false, rec?.is_generated ?? false,
-          rec?.reconciliation_status ?? 'PENDING',
-          rec?.accepted_at ?? null, rec?.accepted_by ?? null, rec?.last_reconciled_at ?? null);
-
-        nextByName.set(i.instance_name, {
-          instance_name:    i.instance_name,
-          cm_type:          i.cm_type,
-          sampling_time:    i.sampling_time || '1000',
-          user_project:     i.user_project || null,
-          hw_controller_id: i.hw_controller_id ?? null,
-          folder_id:        folderDbId,
-        });
-      }
-
-      await auditInstanceSave(db, projectId, priorRecon, nextByName, priorFolderNames);
-
-      const insProf = db.prepare(`
-        INSERT INTO project_cmt_profiles (project_id, cm_type, enabled_blocks)
-        VALUES (?,?,?)
-      `);
-      for (const p of cmtProfiles) {
-        await insProf.run(projectId, p.cmType, JSON.stringify(p.enabledBlocks || []));
-      }
-
+      const folderIdMap = await writeWorkingSet(db, projectId, req.body);
       return { projectId, folderIdMap };
     });
 
@@ -336,6 +345,154 @@ router.post('/', async (req, res) => {
   } catch (err) {
     console.error('[Projects] Save error:', err.message);
     res.status(500).json({ error: err.message });
+  }
+});
+
+// Project names for Save As. Kept filesystem-safe because project names end up in
+// exported file names. Mirrored in the frontend (validateProjectName in App.jsx).
+const PROJECT_NAME_MAX = 100;
+// eslint-disable-next-line no-control-regex
+const PROJECT_NAME_FORBIDDEN = /[\\/:*?"<>|\u0000-\u001f\u007f]/;
+function validateProjectName(raw) {
+  const name = typeof raw === 'string' ? raw.trim() : '';
+  if (!name) return { error: 'Project name is required.' };
+  if (name.length > PROJECT_NAME_MAX) return { error: `Project name must be at most ${PROJECT_NAME_MAX} characters.` };
+  if (PROJECT_NAME_FORBIDDEN.test(name)) return { error: 'Project name cannot contain \\ / : * ? " < > | or control characters.' };
+  return { name };
+}
+
+// Translate the client's working set from source-project ids to the copy's ids.
+// The unsaved working set references folders ("db<id>"), controllers and
+// composites by the SOURCE project's DB ids; writeWorkingSet would otherwise
+// re-insert folders under the source's primary keys.
+function remapWorkingSet(ws, idMaps) {
+  const folders = idMaps?.project_hierarchy_folders || new Map();
+  const ctrls   = idMaps?.hw_controllers || new Map();
+  const comps   = idMaps?.composite_cm_types || new Map();
+  const folder = (cid) => {
+    if (typeof cid !== 'string' || !cid.startsWith('db')) return cid ?? null;
+    const mapped = folders.get(Number(cid.slice(2)));
+    // A "db" id we didn't copy (e.g. already gone server-side) must not be kept
+    // as an explicit primary key — demote it to a client-only id so it's inserted fresh.
+    return mapped != null ? `db${mapped}` : `x${cid}`;
+  };
+  const viaMap = (map, v) => (v == null || v === '' ? null : map.get(Number(v)) ?? null);
+  return {
+    ...ws,
+    hierarchy: (ws.hierarchy || []).map(f => ({
+      ...f, clientId: folder(f.clientId), parentClientId: folder(f.parentClientId),
+    })),
+    instances: (ws.instances || []).map(i => ({
+      ...i,
+      folder_client_id: folder(i.folder_client_id),
+      hw_controller_id: viaMap(ctrls, i.hw_controller_id),
+      composite_id:     viaMap(comps, i.composite_id),
+    })),
+  };
+}
+
+// ── POST /api/projects/save-as ────────────────────────────────────────────────
+// Body: { sourceProjectId | null, name, overwrite?, workingSet }
+//   sourceProjectId — project to copy (null for a project that was never saved:
+//                     then only the working set is written).
+//   workingSet      — same shape as the POST /api/projects body; the client's
+//                     current (possibly unsaved) state. It is written to the COPY;
+//                     the source project is never modified.
+//   overwrite       — replace an existing project of that name. The existing one
+//                     is moved to the trash (admin-restorable), not destroyed.
+// Errors (409 unless noted) carry a `code`:
+//   NAME_EXISTS  — a project you can replace has that name; resend with overwrite
+//   NAME_TAKEN   — the name belongs to someone else's project; pick another
+//   SAME_PROJECT — the name is the source project's own name
+//   INVALID_NAME (400), NOT_FOUND (404)
+// Everything runs in one transaction: on any failure nothing is written.
+router.post('/save-as', async (req, res) => {
+  const { sourceProjectId = null, overwrite = false, workingSet = null } = req.body || {};
+  const { name, error: nameError } = validateProjectName(req.body?.name);
+  if (nameError) return res.status(400).json({ error: nameError, code: 'INVALID_NAME' });
+
+  const db = getDb();
+  const projectRow = (where, ...params) => db.prepare(`SELECT id, name, comment, owner_id, deleted_at,
+      EXISTS (SELECT 1 FROM project_members pm WHERE pm.project_id = projects.id AND pm.user_id = ?::uuid) AS is_member
+    FROM projects WHERE ${where}`).get(req.user.id, ...params);
+
+  class SaveAsError extends Error {
+    constructor(status, code, message) { super(message); this.status = status; this.code = code; }
+  }
+
+  try {
+    const run = db.transaction(async () => {
+      let source = null;
+      if (sourceProjectId != null) {
+        // accessGuard already authorised the id; re-check here for admins with an
+        // unparsable id and for a project deleted since the dialog opened.
+        source = await projectRow('id = ?', Number(sourceProjectId) || 0);
+        if (authorize(req.user, source) !== 'allow' || source.deleted_at) {
+          throw new SaveAsError(404, 'NOT_FOUND', 'The project to copy no longer exists or you no longer have access to it.');
+        }
+      }
+
+      let overwrittenId = null;
+      const clash = await projectRow('name = ?', name);
+      if (clash) {
+        if (source && clash.id === source.id) {
+          throw new SaveAsError(409, 'SAME_PROJECT', `'${name}' is the current project's name. Choose a different name.`);
+        }
+        if (clash.deleted_at) {
+          // A trashed project still holds the (globally unique) name. Free it by
+          // renaming the trashed one — it stays in the trash and is still restorable.
+          await db.prepare(`UPDATE projects SET name = name || ' (deleted #' || id || ')' WHERE id = ?`).run(clash.id);
+        } else if (authorize(req.user, clash) !== 'allow') {
+          throw new SaveAsError(409, 'NAME_TAKEN', `A project named '${name}' already exists and belongs to another user. Choose a different name.`);
+        } else if (!overwrite) {
+          throw new SaveAsError(409, 'NAME_EXISTS', `A project named '${name}' already exists.`);
+        } else {
+          // Overwrite = move the existing project to the trash under a freed name.
+          await db.prepare(`
+            UPDATE projects SET deleted_at = NOW(), deleted_by = ?,
+                   name = name || ' (overwritten #' || id || ')'
+            WHERE id = ?
+          `).run(req.user.id, clash.id);
+          overwrittenId = clash.id;
+        }
+      }
+
+      const ins = await db.prepare(
+        `INSERT INTO projects (name, comment, owner_id) VALUES (?, ?, ?)`
+      ).run(name, source?.comment || workingSet?.comment || '', req.user.id);
+      const projectId = ins.lastInsertRowid;
+
+      let rowsCopied = {};
+      let idMaps = null;
+      if (source) ({ rowsCopied, idMaps } = await copyProjectData(db, source.id, projectId, { newProjectName: name }));
+
+      let folderIdMap = {};
+      if (workingSet) {
+        folderIdMap = await writeWorkingSet(db, projectId, source ? remapWorkingSet(workingSet, idMaps) : workingSet);
+      }
+
+      const totalRows = Object.values(rowsCopied).reduce((a, b) => a + b, 0);
+      return { projectId, sourceId: source?.id ?? null, overwrittenId, folderIdMap, totalRows };
+    });
+
+    const { projectId, sourceId, overwrittenId, folderIdMap, totalRows } = await run();
+    // Audited after commit: a failed audit insert inside the transaction would
+    // abort the whole save even though audit() catches the JS error.
+    if (overwrittenId) {
+      await audit(req, { action: 'project.delete', targetType: 'project', targetId: overwrittenId,
+                         details: { reason: 'overwritten by save-as', replaced_by: projectId } });
+    }
+    await audit(req, { action: 'project.save_as', targetType: 'project', targetId: projectId,
+                       details: { source_id: sourceId, name, overwritten_id: overwrittenId, rows_copied: totalRows } });
+    res.json({ id: projectId, name, overwrittenId, folderIdMap });
+  } catch (err) {
+    if (err instanceof SaveAsError) return res.status(err.status).json({ error: err.message, code: err.code });
+    // Lost a race with another save of the same name between our check and insert.
+    if (err.code === '23505' && /projects_name_key/.test(err.constraint || err.message)) {
+      return res.status(409).json({ error: `A project named '${name}' already exists.`, code: 'NAME_EXISTS' });
+    }
+    console.error('[Projects] Save As error:', err.message);
+    res.status(500).json({ error: `Could not save the copy: ${err.message}. Nothing was written.` });
   }
 });
 

@@ -8,7 +8,7 @@ import {
   getLibraryStatus, previewLibraryUpload, computeLibraryDiff, importLibrary,
   getCmTypes, getCmTypeBlocks, getCmTypeBlockPrefs, saveCmTypeBlockPrefs, patchVarDefault, patchVarValid, toggleBlockConditional,
   generateXML, generateXMLStream, getHistory,
-  listProjects, getProject, saveProject, deleteProject, deleteProjectInstance, deleteProjectInstances,
+  listProjects, getProject, saveProject, saveProjectAs, deleteProject, deleteProjectInstance, deleteProjectInstances,
   deleteCmType,
   getUnitTypes, getUnitType, createUnitType, updateUnitType, updateUnitTypeNameSeparator, deleteUnitType,
   getUnitTypeConnections, saveUnitTypeConnections, deleteUnitTypeConnection, getCmTypeVariablesForUnit,
@@ -346,6 +346,10 @@ export default function App() {
   // The `loading` flag also suppresses auto-save while we're hydrating state
   // from the server — otherwise the partial loads would each trigger a save.
   const hydratingRef = useRef(false);
+  // Save As coordination with auto-save (see handleSaveAs / suspendAutoSave).
+  const pendingSaveRef       = useRef(null);  // last saveProject() promise
+  const autoSaveSuspendedRef = useRef(false);
+  const autoSaveSkippedRef   = useRef(false);
 
   // Deep link used by the admin area ("Open" on any project): /projects?open=<id>
   useEffect(() => {
@@ -419,17 +423,16 @@ export default function App() {
   }
 
   // ── Save ──────────────────────────────────────────────────────────────────
-  // Persist the entire working set (user projects, hierarchy, instances incl.
-  // their IO `connections`, block prefs). Returns a promise so callers that need
-  // the DB to be current — e.g. "Generate Connections" — can await it first.
-  async function saveProjectNow() {
-    if (!savedProjectName.trim()) return;
+  // Serialize the entire working set (user projects, hierarchy, instances incl.
+  // their IO `connections`, block prefs) into the POST /api/projects shape.
+  // Shared by saveProjectNow() and Save As (which sends it as `workingSet`).
+  function buildSavePayload(name) {
     // Hierarchy: send in topological order (parents before children) so the
     // backend can resolve parentClientId → dbId in a single pass.
     const orderedHierarchy = topoSortHierarchy(hierarchy);
 
-    const resp = await saveProject({
-      name:         savedProjectName,
+    return {
+      name,
       comment:      "",
       userProjects,
       hierarchy:    orderedHierarchy.map((f, idx) => ({
@@ -456,7 +459,17 @@ export default function App() {
       cmtProfiles:  cmtProfiles
         .filter(p => p.enabledBlocks)
         .map(p => ({ cmType: p.id, enabledBlocks: p.enabledBlocks })),
-    });
+    };
+  }
+
+  // Persist the working set. Returns a promise so callers that need the DB to be
+  // current — e.g. "Generate Connections" — can await it first.
+  async function saveProjectNow() {
+    if (!savedProjectName.trim()) return;
+    const pending = saveProject(buildSavePayload(savedProjectName));
+    // Save As waits on this so it never races an in-flight auto-save.
+    pendingSaveRef.current = pending;
+    const resp = await pending;
 
     // A brand-new project has no DB id until this first save round-trips —
     // adopt it now, otherwise savedProjectId stays null (and any action that
@@ -494,14 +507,66 @@ export default function App() {
 
   // ── Auto-save ───────────────────────────────────────────────────────────
   // Debounce every change to the working set; persists transparently.
+  // While the Save As dialog is open, auto-save is held back so pending edits go
+  // into the copy rather than the original; a held-back save runs if the dialog
+  // is cancelled (see resumeAutoSave).
   useEffect(() => {
     if (!savedProjectName.trim()) return;
     if (hydratingRef.current) return;
     const handle = setTimeout(() => {
+      if (autoSaveSuspendedRef.current) { autoSaveSkippedRef.current = true; return; }
       saveProjectNow().catch(e => setError(`Auto-save failed: ${e.message}`));
     }, 600);
     return () => clearTimeout(handle);
   }, [savedProjectName, userProjects, instances, cmtProfiles, hierarchy]);
+
+  // ── Save As ─────────────────────────────────────────────────────────────
+  function suspendAutoSave() {
+    autoSaveSuspendedRef.current = true;
+    autoSaveSkippedRef.current = false;
+  }
+  // Dialog closed without saving a copy: the original keeps auto-saving as usual,
+  // starting with any save that was held back while the dialog was open.
+  function resumeAutoSave() {
+    autoSaveSuspendedRef.current = false;
+    if (autoSaveSkippedRef.current) {
+      autoSaveSkippedRef.current = false;
+      saveProjectNow().catch(e => setError(`Auto-save failed: ${e.message}`));
+    }
+  }
+
+  // Write a full copy of the current project — server-side data plus the current
+  // (possibly unsaved) working set — under `name`, then switch to it. The original
+  // is not modified. Throws the API error (e.code) for the dialog to handle.
+  async function handleSaveAs(name, { overwrite = false } = {}) {
+    // An auto-save already in flight may be the one that gives a brand-new
+    // project its id; wait for it so we copy rather than duplicate.
+    let sourceProjectId = savedProjectId;
+    if (pendingSaveRef.current) {
+      const r = await pendingSaveRef.current.catch(() => null);
+      if (sourceProjectId == null && r?.id != null && r.name === savedProjectName) sourceProjectId = r.id;
+    }
+    const resp = await saveProjectAs({
+      sourceProjectId,              // null → project was never saved: write working set only
+      name,
+      overwrite,
+      workingSet: buildSavePayload(name),
+    });
+    // Switch to the copy. Hydration suppresses auto-save, and the name change
+    // cancels any held-back save of the original.
+    autoSaveSkippedRef.current = false;
+    try {
+      await loadProjectIntoState(resp.id);
+    } catch (e) {
+      const err = new Error(`Saved as '${resp.name}', but opening it failed: ${e.message}. Open it from Saved projects.`);
+      err.code = "OPEN_FAILED";
+      setProjectListVersion(v => v + 1);
+      throw err;
+    }
+    autoSaveSuspendedRef.current = false;
+    setProjectListVersion(v => v + 1);
+    return resp;
+  }
 
   function toggleBlock(profileId, blockName) {
     setProfiles(prev => prev.map(p => {
@@ -883,6 +948,9 @@ export default function App() {
             setProfiles([]);
           }}
           onLoadProject={loadProjectIntoState}
+          onSaveAs={handleSaveAs}
+          onSaveAsOpen={suspendAutoSave}
+          onSaveAsCancel={resumeAutoSave}
           setError={setError} />
       )}
           {step === 1 && (
@@ -1116,11 +1184,12 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
     projectConfig, onProjectConfigChange,
     userProjectConfigModal, setUserProjectConfigModal,
     userProjectConfigRefresh, setUserProjectConfigRefresh,
-    onCreateProject, onLoadProject, setError }) {
+    onCreateProject, onLoadProject, onSaveAs, onSaveAsOpen, onSaveAsCancel, setError }) {
   const [projects, setProjects]   = useState([]);
   const [busy, setBusy]           = useState(false);
   const [creating, setCreating]   = useState(false);
   const [newName, setNewName]     = useState("");
+  const [savingAs, setSavingAs]   = useState(false);   // Save As dialog open
   const [sortKey, setSortKey]     = useState("name");   // "name" | "updated_at"
   const [sortDir, setSortDir]     = useState("asc");     // "asc" | "desc"
   const hasActive = !!savedProjectName.trim();
@@ -1175,6 +1244,15 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
     onCreateProject(name);
   }
 
+  function openSaveAs() {
+    onSaveAsOpen();
+    setSavingAs(true);
+  }
+  function closeSaveAs(saved) {
+    setSavingAs(false);
+    if (!saved) onSaveAsCancel();
+  }
+
   // ── User-projects editor (only meaningful once a project is active) ──
   function addUserProject() {
     const next = `AS${String(userProjects.length + 1).padStart(2, "0")}`;
@@ -1206,9 +1284,16 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
               <p style={{ color: "#CCCCD4", fontSize: "14px", lineHeight: 1.5, margin: "0" }}>Resume a saved project or create a new one. Changes save automatically.</p>
             </div>
             {!creating && (
-              <Btn primary onClick={() => setCreating(true)} disabled={busy} style={{ background: "#00CCCC", color: "#000028", padding: "8px 16px", fontWeight: 600, fontSize: "13.5px", borderRadius: "2px", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap", flexShrink: 0, marginTop: "2px", boxShadow: "0 2px 8px rgba(0, 0, 40, 0.12)" }}>
-                <i className="ti ti-plus" /> New project
-              </Btn>
+              <div style={{ display: "flex", gap: "8px", flexShrink: 0, marginTop: "2px" }}>
+                <span title={hasActive ? "Save a copy of this project under a new name" : "Create or open a project first"}>
+                  <Btn onClick={openSaveAs} disabled={busy || !hasActive} style={{ color: "var(--sx-on-color)", border: "1px solid rgb(255 255 255 / 0.6)", padding: "8px 16px", fontWeight: 600, fontSize: "13.5px", borderRadius: "2px", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap" }}>
+                    <i className="ti ti-copy" /> Save As...
+                  </Btn>
+                </span>
+                <Btn primary onClick={() => setCreating(true)} disabled={busy} style={{ background: "#00CCCC", color: "#000028", padding: "8px 16px", fontWeight: 600, fontSize: "13.5px", borderRadius: "2px", border: "none", cursor: "pointer", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px", whiteSpace: "nowrap", boxShadow: "0 2px 8px rgba(0, 0, 40, 0.12)" }}>
+                  <i className="ti ti-plus" /> New project
+                </Btn>
+              </div>
             )}
           </div>
         </div>
@@ -1396,7 +1481,133 @@ function StepProjects({ loading, savedProjectName, savedProjectId, projectListVe
           />
         )}
 
+        {savingAs && (
+          <SaveAsProjectModal
+            currentName={savedProjectName}
+            neverSaved={savedProjectId == null}
+            onSave={onSaveAs}
+            onClose={closeSaveAs} />
+        )}
+
         <Nimbus />
+    </div>
+  );
+}
+
+// ── Save As dialog ───────────────────────────────────────────────────────────
+// Mirrors validateProjectName in backend/src/routes/projects.js (the server
+// re-validates; this just gives instant feedback).
+const PROJECT_NAME_MAX = 100;
+// eslint-disable-next-line no-control-regex
+const PROJECT_NAME_FORBIDDEN = /[\\/:*?"<>|\u0000-\u001f\u007f]/;
+function validateProjectName(raw) {
+  const name = raw.trim();
+  if (!name) return "Project name is required.";
+  if (name.length > PROJECT_NAME_MAX) return `Project name must be at most ${PROJECT_NAME_MAX} characters.`;
+  if (PROJECT_NAME_FORBIDDEN.test(name)) return 'Project name cannot contain \\ / : * ? " < > | or control characters.';
+  return "";
+}
+
+// Steps: "name" (enter a name) → optional "confirm" (name exists: overwrite?) →
+// saving. Cancel is available at every step except while the copy is being
+// written — that's one server transaction which either completes or leaves
+// nothing behind.
+function SaveAsProjectModal({ currentName, neverSaved, onSave, onClose }) {
+  const [name, setName]       = useState(currentName ? `${currentName} copy` : "");
+  const [step, setStep]       = useState("name");    // "name" | "confirm"
+  const [saving, setSaving]   = useState(false);
+  const [error, setError]     = useState("");
+  const inputRef = useRef(null);
+
+  useEffect(() => { inputRef.current?.select(); }, []);
+  useEffect(() => {
+    const onKey = e => { if (e.key === "Escape" && !saving) onClose(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [saving, onClose]);
+
+  const trimmed = name.trim();
+  const liveError = name ? validateProjectName(name) : "";
+
+  async function submit(overwrite) {
+    const invalid = validateProjectName(name);
+    if (invalid) { setError(invalid); return; }
+    if (!neverSaved && trimmed === currentName) {
+      setError(`'${trimmed}' is the current project's name. Choose a different name.`);
+      return;
+    }
+    setSaving(true);
+    setError("");
+    try {
+      await onSave(trimmed, { overwrite });
+      onClose(true);
+    } catch (e) {
+      setSaving(false);
+      if (e.code === "NAME_EXISTS") { setStep("confirm"); return; }
+      setStep("name");
+      // Coded errors (NAME_TAKEN, SAME_PROJECT, INVALID_NAME, NOT_FOUND, OPEN_FAILED)
+      // already carry a user-facing message; the rest are permission/write errors.
+      setError(e.code ? e.message
+        : e.status === 401 || e.status === 403 ? `You don't have permission to save this project: ${e.message}`
+        : `Could not save the copy: ${e.message}`);
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onMouseDown={e => { if (e.target === e.currentTarget && !saving) onClose(false); }}>
+      <div className="modal-content" role="dialog" aria-label="Save project as" style={{ width: 480 }}>
+        <div className="modal-header">
+          <h2>Save project as</h2>
+          <button className="close-btn" onClick={() => onClose(false)} disabled={saving} aria-label="Close">✕</button>
+        </div>
+        <div className="modal-body">
+          {step === "name" ? (
+            <>
+              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginBottom: 12 }}>
+                {neverSaved
+                  ? "This project hasn't been saved yet. It will be saved under the name below."
+                  : <>Saves a full copy of <b>{currentName}</b>, including unsaved changes, library, hardware and imports. The original is not changed. You'll switch to the copy afterwards.</>}
+              </div>
+              <label style={{ fontSize: 12, color: "var(--color-text-secondary)", display: "block", marginBottom: 4 }}>New project name</label>
+              <input ref={inputRef} value={name} disabled={saving} autoFocus
+                onChange={e => { setName(e.target.value); setError(""); }}
+                onKeyDown={e => { if (e.key === "Enter" && !saving) submit(false); }}
+                placeholder="e.g. Plant_A_v2" maxLength={PROJECT_NAME_MAX + 20}
+                style={{ width: "100%", boxSizing: "border-box", padding: "6px 10px", border: `1px solid ${liveError ? "var(--sx-red-border)" : "var(--color-border-secondary)"}`,
+                  borderRadius: "var(--border-radius-md)", fontSize: 13,
+                  background: "var(--color-background-primary)", color: "var(--color-text-primary)" }} />
+              {liveError && !error && (
+                <div style={{ fontSize: 12, color: "var(--sx-red-strong)", marginTop: 4 }}>{liveError}</div>
+              )}
+            </>
+          ) : (
+            <div style={{ fontSize: 13, lineHeight: 1.5 }}>
+              A project named <b>{trimmed}</b> already exists. Overwrite it?
+              <div style={{ fontSize: 12, color: "var(--color-text-secondary)", marginTop: 6 }}>
+                The existing project will be moved to the trash (an administrator can restore it) and replaced by this copy.
+              </div>
+            </div>
+          )}
+
+          {error && (
+            <div style={{ background: "var(--sx-red-bg)", border: "1px solid var(--sx-red-border)", borderRadius: "var(--border-radius-md)",
+                padding: "8px 12px", marginTop: 12, fontSize: 13, color: "var(--sx-red-strong)" }}>
+              {error}
+            </div>
+          )}
+
+          <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8, marginTop: 20 }}>
+            {saving && <span style={{ fontSize: 12, color: "var(--color-text-secondary)", marginRight: "auto" }}>Saving copy…</span>}
+            {step === "confirm" && !saving && (
+              <Btn onClick={() => { setStep("name"); setError(""); }}>Choose another name</Btn>
+            )}
+            <Btn onClick={() => onClose(false)} disabled={saving}>Cancel</Btn>
+            {step === "name"
+              ? <Btn primary onClick={() => submit(false)} disabled={saving || !trimmed || !!liveError}>Save</Btn>
+              : <Btn primary onClick={() => submit(true)} disabled={saving} style={{ background: "var(--sx-red)" }}>Overwrite</Btn>}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
